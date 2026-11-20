@@ -220,6 +220,10 @@ def main(argv=None):
     for f in a.figs:
         if f.startswith("test"):
             fig_test(f)
+        elif f.startswith("profiles_"):
+            fig_profiles(f.split("_")[1])
+        elif f.startswith("tracers_"):
+            fig_tracers(f.split("_")[1])
         else:
             globals()[f"fig_{f}"]()
 
@@ -446,6 +450,100 @@ def fig_overview():
     fig.tight_layout()
     save(fig, "overview")
 
+
+
+# --------------------------------------------------------------------------- manuscript-style figures
+def _curve(test, key, t, grid):
+    for c in FF.curves(test, "paper"):
+        if c.key == key:
+            runs = FF.runs_of(test, c, t)
+            return FF.mean_frame(runs, t, grid) if runs else None
+    return None
+
+
+def fig_profiles(test, times=(1e-9, 1.5e-9, 2e-9)):
+    """rho, p, u, T against the Lagrangian mass at 1, 1.5 and 2 ns: solution, relayed diffusion, relayed IMC."""
+    fig, ax = plt.subplots(2, 2, figsize=(W2, 4.2))
+    grid = FF.grid_of(test, max(times))
+    shades = ("#9ec1ea", "#4a8bd8", "#123f86")
+    for t, sh in zip(times, ("0.45", "0.25", "0")):
+        ref, mf, ms = FF.solver_on_grid(test, t, grid)
+        d = _curve(test, "relay_2T", t, grid)
+        m = _curve(test, "relay_imc", t, grid)
+        for a, k, sc in ((ax[0, 0], "rho", 1), (ax[0, 1], "p", 1e-12), (ax[1, 0], "u", 1e-5), (ax[1, 1], "T", 1 / K)):
+            a.plot(grid * 1e3, ref[k] * sc, color=sh, lw=1.3, label=f"solution, {t * 1e9:g} ns")
+            if d is not None:
+                a.plot(grid * 1e3, d[k] * sc, color="#2a78d6", lw=0.9, ls="--", label="diffusion" if t == times[-1] else None)
+            if m is not None:
+                y = m[k] * sc
+                a.plot(grid * 1e3, _smooth(y, 3), color="#eb6834", lw=0.8, ls=":", label="IMC" if t == times[-1] else None)
+    for a, lab in zip(ax.flat, (r"$\rho$ [g cm$^{-3}$]", r"$p$ [Mbar]", r"$u$ [km s$^{-1}$]", r"$T$ [HeV]")):
+        a.set_xscale("log")
+        a.set_xlim(grid[0] * 3e3, grid[-1] * 1e3)
+        a.set_xlabel(r"$m$ [mg cm$^{-2}$]")
+        a.set_ylabel(lab)
+    for a in (ax[0, 0], ax[0, 1], ax[1, 1]):
+        a.set_yscale("log")
+    ax[0, 0].set_ylim(bottom=1e-3)
+    ax[1, 1].set_ylim(1e-3, 2)
+    ax[0, 1].set_ylim(bottom=1e-4)
+    h, l = ax[0, 0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=5, frameon=False, fontsize=7, bbox_to_anchor=(0.5, -0.01))
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    save(fig, f"profiles_{test}")
+
+
+def fig_tracers(test, n=40, t_max=2e-9):
+    """Eulerian paths x(t) of Lagrangian cells (relayed diffusion run) with the fronts of the solution:
+    (a) the whole flow, (b) the shocked region."""
+    import numpy as np
+    d = FF._load_npz(FF.run_file(test, "cold_chi1000"))   # one-temperature limit, from t = 0
+    if d is None or d["m"].ndim != 1 or d["t"].size < 20:   # Test 3: chi = 1000 kept as snapshots only
+        d = FF._load_npz(FF.run_file(test, "relay_2T"))
+    tt = d["t"]
+    ok = (tt > 0) & (tt <= t_max * 1.001)
+    x = d["x"][ok] * 1e4
+    mnode = np.concatenate([[0.0], np.cumsum(np.diff(np.concatenate([[0.0], d["m"]])))]) if d["m"].ndim == 1 else None
+    s = FF.solver(test)
+    ms_end = float(np.ravel(s.shock_solver.shocked_mass(time=t_max))[0])
+    mf_end = float(s.heat_solver.ablated_mass(time=t_max))
+    m = d["m"]
+    nodes = x.shape[1]
+    mm = np.interp(np.arange(nodes), np.arange(m.size), m) if m.size != nodes else m
+    targets = np.concatenate([np.linspace(0.04, 1, n // 3) * mf_end, np.linspace(mf_end, 1.25 * ms_end, n - n // 3)[1:]])
+    sel = np.unique(np.searchsorted(mm, targets).clip(0, nodes - 1))
+    ts = np.geomspace(1e-11, t_max, 90)
+    xf, xs, xb = [], [], []
+    for t in ts:
+        mf = float(s.heat_solver.ablated_mass(time=t))
+        ms = float(np.ravel(s.shock_solver.shocked_mass(time=t))[0])
+        if ms < 1.05 * mf:     # Test 4 before ~0.1 ns: the ablated mass exceeds the shocked mass
+            xf.append(np.nan); xs.append(np.nan); xb.append(np.nan)
+            continue
+        r = s.solve(mass=np.array([0.05 * mf, mf * 1.0001, 0.5 * (mf + ms), 0.999 * ms]), time=t)
+        xf.append(r["heat_position"])
+        xs.append(r["shock_position"])
+        xb.append(r["position"][0])
+    xf, xs, xb = (np.ravel(v) * 1e4 for v in (xf, xs, xb))
+    fig, ax = plt.subplots(2, 1, figsize=(W1, 4.4), sharex=True)
+    for k, a in enumerate(ax):
+        for j in sel:
+            a.plot(tt[ok] * 1e9, x[:, j], color="#9aa4b1", lw=0.45)
+        a.plot(ts * 1e9, xf, color="#e34948", lw=1.2, label=r"ablation front $x_f$")
+        a.plot(ts * 1e9, xs, color="#2a78d6", lw=1.2, label=r"shock $x_s$")
+        if k == 0:
+            a.plot(ts * 1e9, xb, color="#1baf7a", lw=1.2, label=r"$x$ at $m=0.05\,m_f$")
+        a.set_ylabel(r"$x$ [$\mu$m]")
+        a.set_xlim(0, t_max * 1e9)
+    ax[0].set_ylim(min(np.nanmin(x[-1, sel]), xb[-1]) * 1.05, xs[-1] * 1.3)
+    ax[0].set_ylim(top=xs[-1] * 1.3)
+    ax[1].set_ylim(-0.1 * xs[-1], xs[-1] * 1.3)
+    ax[1].set_xlabel(r"$t$ [ns]")
+    ax[0].legend(frameon=False, fontsize=6.5, loc="lower left")
+    for i, a in enumerate(ax):
+        a.text(0.97, 0.9, f"({'ab'[i]})", transform=a.transAxes, ha="right")
+    fig.tight_layout()
+    save(fig, f"tracers_{test}")
 
 if __name__ == "__main__":
     main()

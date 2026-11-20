@@ -254,8 +254,22 @@ def run(test: str, name: str, t_end: float | None = None, n_frames: int = 400, f
     return path
 
 
+def priority(name: str) -> int:
+    """Queue order: diffusion first (minutes), then the final IMC runs, then the rest."""
+    if "imc" not in name and "h2" not in name:
+        return 0
+    if name in ("relay_imc1", "seeded_imc1"):
+        return 1
+    if name in ("relay_imc2", "relay_imc3", "seeded_imc2", "seeded_imc3", "cold_imc1_fcal"):
+        return 2
+    if name in ("cold_imc1", "seeded_2T_h2", "cold_chi1000_h2"):
+        return 3
+    return 4
+
+
 def missing(tests):
-    return [(t, n) for t in tests for n in SPECS[t].runs if not run_path(t, n).exists()]
+    pairs = [(t, n) for t in tests for n in SPECS[t].runs if not run_path(t, n).exists()]
+    return sorted(pairs, key=lambda p: (priority(p[1]), tests.index(p[0])))
 
 
 def queue(pairs, jobs: int):

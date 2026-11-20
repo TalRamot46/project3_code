@@ -38,6 +38,6 @@ restyle()
 def save(fig, path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
-    fig.savefig(path, facecolor="white")
+    fig.savefig(path, facecolor="white", bbox_inches="tight")
     plt.close(fig)
     print(f"  wrote {path.relative_to(REPO)}")

@@ -18,7 +18,7 @@ Numbers: `summary.md`. Runs: `python -m sn.verification.phase_d --study {angle,s
     surface needs finer cells than the fronts do. Diffusion's intake is mesh-converged at 8.66e10.
     The transport-vs-diffusion gap in absorbed energy is therefore ~1.7% at convergence (not the 4.8% of
     the 400-cell runs).
-  * The fixup fires in the cold, optically thick matter ahead of the front (1e6-2e7 sweeps over a run),
+  * The fixup fires in the cold, optically thick matter ahead of the front (1e6-2e7 fixup events over a run),
     where psi is negligible; the converged fronts show it does no harm there.
 * **S10, Newton re-linearization**: newton_outer = 2 changes the Test 1-2 fronts by 1e-4 relative and the
   energy by 1e-4. The L1/L2 lag (shared with IMC) is negligible at these time steps.

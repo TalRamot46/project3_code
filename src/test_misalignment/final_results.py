@@ -342,6 +342,7 @@ def main(argv=None):
     ap.add_argument("--tag", default="", help="probe runs: results/final/<test>/runs/probes/<run><tag>.npz")
     ap.add_argument("--queue", nargs="+", metavar="TEST")
     ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--pairs", nargs="+", metavar="TEST:RUN", help="explicit queue order (missing runs only)")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
@@ -354,6 +355,9 @@ def main(argv=None):
         run(test, name, a.t_end, force=a.force, tag=a.tag)
     if a.queue:
         queue(missing(a.queue), a.jobs)
+    if a.pairs:
+        pairs = [tuple(x.split(":")) for x in a.pairs]
+        queue([(t, n) for t, n in pairs if not run_path(t, n).exists()], a.jobs)
 
 
 if __name__ == "__main__":

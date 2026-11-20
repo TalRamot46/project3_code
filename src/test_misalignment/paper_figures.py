@@ -246,7 +246,7 @@ def fig_memory():
             ("cold_chi1000", r"2T diffusion, $\chi=1000$", "#6250d6", "--"),
             ("relay_imc", "IMC, relay at 0.1 ns", "#1baf7a", "-"),
             ("seeded_imc", "IMC, analytic start at 0.1 ns", "#888888", ":"))
-    fig, ax = plt.subplots(1, 3, figsize=(W2, 2.35))
+    fig, ax = plt.subplots(1, 3, figsize=(W2, 2.6))
     for key, lab, col, ls in runs:
         names = [key] if not key.endswith("imc") else [f"{key}{k}" for k in range(1, 6)]
         ds = [FF._load_npz(F.run_path(test, n)) for n in names]
@@ -288,8 +288,9 @@ def fig_memory():
     for i, a in enumerate(ax):
         a.axhline(1.0, color="#555", lw=0.6)
         a.text(0.05, 0.9, f"({'abc'[i]})", transform=a.transAxes)
-    ax[0].legend(frameon=False, fontsize=6, loc="lower right")
-    fig.tight_layout()
+    h, l = ax[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=len(l), frameon=False, fontsize=6.5, bbox_to_anchor=(0.5, -0.01))
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     save(fig, "memory")
 
 

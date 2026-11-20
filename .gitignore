@@ -47,6 +47,8 @@ Thumbs.db
 !/results/hydro_sim_verification/png/**
 !/results/rad_hydro_sim/figures/png/**
 !/results/steinberg_comparison/**
+!/results/sn/**/figures/**
+!/results/sn/**/*.md
 
 # Large binary outputs (prevent accidental commits of generated data)
 *.npz

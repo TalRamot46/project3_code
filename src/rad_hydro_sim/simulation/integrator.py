@@ -31,10 +31,15 @@ def _radiation_options(config: SimulationConfig) -> dict:
 
 
 def _radiate(state, dt, case, config, T_left, imc_solver, diagnostics):
-    """The radiation-matter step, by the diffusion solver or by IMC."""
-    if getattr(config, "radiation_solver", "diffusion") == "imc":
+    """The radiation-matter step, by the diffusion solver, by IMC or by S_N.
+
+    imc_solver is the persistent transport solver: an IMCSolver or an SNSolver
+    (src/sn/hydro_step.py), both with radiation_step's signature."""
+    solver_name = getattr(config, "radiation_solver", "diffusion")
+    if solver_name in ("imc", "sn"):
         if imc_solver is None:
-            raise ValueError("radiation_solver='imc' needs an IMCSolver (created by simulate_rad_hydro).")
+            raise ValueError(f"radiation_solver={solver_name!r} needs its transport solver "
+                             "(created by simulate_rad_hydro).")
         return imc_solver.step(state, dt, case, T_left, diagnostics=diagnostics)
     return radiation_step(state, dt, case, T_left, diagnostics=diagnostics, **_radiation_options(config))
 

@@ -122,13 +122,21 @@ class SimulationConfig:
     # omega >~ 0.6) needs a smaller one, or the first step's heating breaks the compatible
     # energy update.
     dt_first_frac: float = 1e-10
-    # Radiation solver: "diffusion" (original) or "imc" (src/imc; radiation_only
-    # and, since Phase C, full_rad_hydro).
+    # Radiation solver: "diffusion" (original), "imc" (src/imc; radiation_only
+    # and, since Phase C, full_rad_hydro) or "sn" (src/sn, deterministic S_N).
     radiation_solver: str = "diffusion"
     imc_n_emission: int = 20000      # target emission packets per step
     imc_n_bath: int = 20000          # bath packets per step
     imc_max_census: int = 200000     # comb trigger
     imc_seed: int = 1
+    # S_N radiation solver (radiation_solver="sn", src/sn/hydro_step.py; md/plans/full_plan_sn_comparison.md).
+    sn_n_mu: int = 16                    # number of ordinates (even)
+    sn_quadrature: str = "double-gauss"  # or "gauss"
+    sn_scheme: str = "dd"                # "dd" (diamond difference + fixup) or "ld" (lumped linear discontinuous)
+    sn_bath_norm: str = "current"        # "current" (exact discrete inflow) or "naive" (psi_b = 4 F)
+    sn_tol: float = 1e-10                # source-iteration tolerance (the energy ledger is exact for any)
+    sn_max_iters: int = 2000
+    sn_newton_outer: int = 0             # re-linearizations per step (0 = the F&C lag, as IMC)
 
     # --- IMC plan, Phase C (md/phase_c/phase_c_changes.md). ---
     # Radiation-hydro coupling in full_rad_hydro: "matched" (the manuscript's

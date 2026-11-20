@@ -801,12 +801,17 @@ def simulate_rad_hydro(
     bath_factor = bath_correction_for(rad_hydro_case, simulation_config) if solver is not None else None
 
     # Phase B: optional IMC radiation solver and energy budget.
+    # imc_solver holds the persistent transport solver: IMC, or S_N (same interface).
     imc_solver = None
-    if (getattr(simulation_config, "radiation_solver", "diffusion") == "imc"
-            and rad_hydro_case.scenario != "hydro_only"):    # hydro_only has no radiation to solve
+    radiation_solver = getattr(simulation_config, "radiation_solver", "diffusion")
+    if radiation_solver == "imc" and rad_hydro_case.scenario != "hydro_only":   # hydro_only has no radiation
         from imc.coupling.rad_hydro import IMCSolver
         imc_solver = IMCSolver(rad_hydro_case, simulation_config, state, bath_solver=solver,
                                bath_factor=bath_factor)
+    elif radiation_solver == "sn" and rad_hydro_case.scenario != "hydro_only":
+        from sn.hydro_step import SNSolver
+        imc_solver = SNSolver(rad_hydro_case, simulation_config, state, bath_solver=solver,
+                              bath_factor=bath_factor)
     track_energy = getattr(simulation_config, "energy_diagnostics", False)
     imc_E_rad_track = []          # IMC track-length E_rad at each stored frame
     budget = {k: [] for k in ("t", "E_material", "E_kinetic", "E_radiation",
@@ -943,7 +948,7 @@ def simulate_rad_hydro(
     if track_energy:
         meta["energy_budget"] = energy_budget_summary(budget)
     if imc_solver is not None:
-        meta["imc"] = imc_solver.summary()
+        meta["sn" if radiation_solver == "sn" else "imc"] = imc_solver.summary()
         meta["imc_E_rad_track"] = np.stack(imc_E_rad_track, axis=0)   # same frames as history
 
     return x_cells, state, meta, history

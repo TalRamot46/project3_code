@@ -66,3 +66,7 @@ Thumbs.db
 *.fls
 *.synctex.gz
 *.synctex(busy)
+results/final/*/figures/slider/slider_data.json
+!/results/final/paper/
+!/results/final/paper/**
+!/results/final/convergence.md

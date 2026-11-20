@@ -38,7 +38,7 @@ TEST_LABEL = {"test1": "test1_full", "test2": "test2_full", "test3": "test3_smoo
 SOLVER_PKL = {"test1": "test1_full", "test2": "test2_full", "test3": "test3_smooth", "test4": "test4_full",
               "test5": "test5_full", "test6": "test6_full"}
 T_SEED = {"test1": 1e-10, "test2": 2e-10, "test3": 1e-10, "test4": 3e-10, "test5": 1.5e-9, "test6": 2e-9}
-T_END = {"test1": 2e-9, "test2": 2e-9, "test3": 2e-9, "test4": 50e-9, "test5": 50e-9, "test6": 50e-9}
+T_END = {"test1": 20e-9, "test2": 20e-9, "test3": 2e-9, "test4": 50e-9, "test5": 50e-9, "test6": 50e-9}
 TITLE = {"test1": r"Test 1: Au, $\omega = 0$, $T_s = 1$ HeV",
          "test2": r"Test 2: Au, $\omega = 0$, $T_s \propto t^{\tau}$, $\tau = 158/1285$",
          "test3": r"Test 3: Au, $\omega = +0.5$", "test4": r"Test 4: Au, $\omega = -0.5$",

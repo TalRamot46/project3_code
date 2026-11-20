@@ -162,6 +162,20 @@ def initialize_problem(case: RadHydroCase, config: SimulationConfig) -> RadHydro
         T_rad = T_material.copy()
         E_rad = a_Kelvin * T_rad**4
 
+    elif case.initial_condition == "from_state":
+        # A state saved by an earlier run (SimulationConfig.save_state_at): mesh, velocities, density,
+        # specific energy and radiation as they were; the run continues from its time.
+        st = np.load(config.initial_state_path)
+        x_nodes = np.asarray(st["x"], dtype=float)
+        u = np.asarray(st["u"], dtype=float)
+        rho = np.asarray(st["rho"], dtype=float)
+        e = np.asarray(st["e_material"], dtype=float)
+        T_material = np.asarray(st["T_material"], dtype=float)
+        T_rad = np.asarray(st["T_rad"], dtype=float)
+        E_rad = np.asarray(st["E_rad"], dtype=float)
+        p = case.r * rho * e
+        x_cells = 0.5 * (x_nodes[:-1] + x_nodes[1:])
+        case = replace(case, t_sec_start=float(st["t"]))
     if getattr(config, "subtract_radiation_energy", False) and case.initial_condition != "temperature, density":
         raise NotImplementedError("subtract_radiation_energy needs initial_condition='temperature, density'.")
 
@@ -868,6 +882,7 @@ def simulate_rad_hydro(
         if tqdm_desc:
             pbar_kw["desc"] = tqdm_desc
 
+    state_saved = False
     with MarshakMonitor(case_name, enabled=enable_monitoring, full_diagnostics=full_monitoring) as monitor, tqdm(**pbar_kw) as pbar:
         while state.t < t_end:
             dt = compute_adaptive_dt(
@@ -907,6 +922,12 @@ def simulate_rad_hydro(
             pbar.update(new_state.t - state.t)
             prev_E_rad, prev_T_rad = state.E_rad, state.T_rad
             state = new_state
+            if (getattr(simulation_config, "save_state_at", None) is not None and not state_saved
+                    and state.t >= simulation_config.save_state_at):
+                np.savez(simulation_config.save_state_path, t=state.t, x=state.x, u=state.u, rho=state.rho,
+                         e_material=state.e_material, T_material=state.T_material, T_rad=state.T_rad,
+                         E_rad=state.E_rad, m_cells=state.m_cells)
+                state_saved = True
             if track_energy:
                 cumulative["rad_in_left"] += dt * step_diag["F_left"]
                 cumulative["rad_out_right"] += dt * step_diag["F_right"]

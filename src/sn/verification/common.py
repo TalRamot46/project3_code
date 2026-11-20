@@ -68,6 +68,14 @@ def simulate(case, path: Path, rerun=False, **cfg):
         fr = np.array([fronts_of_profile(h.m[k], h.T_material[k], h.rho[k], h.p[k], rho_init)
                        for k in range(h.t.size)])
         out.update(m_heat=fr[:, 0], m_shock=fr[:, 1], p_abl=fr[:, 2])
+        mc = h.m - 0.5 * np.diff(h.m, axis=1, prepend=0.0)
+        out["x_heat"] = np.array([np.interp(fr[k, 0], mc[k], h.x[k]) for k in range(h.t.size)])
+        out["x_shock"] = np.array([np.interp(fr[k, 1], mc[k], h.x[k]) for k in range(h.t.size)])
+        # x-t tracers: 16 Lagrangian cells, equally spaced in log mass over the domain
+        mm = h.m[0]
+        pick = np.unique(np.searchsorted(mm, np.geomspace(max(mm[0], mm[-1] * 1e-4), mm[-1], 16)).clip(0, mm.size - 1))
+        out["tracer_m"] = mm[pick]
+        out["tracer_x"] = h.x[:, pick]
     path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(path, **out)
     print(f"  ran {path.name:34s} wall {wall:7.1f} s  steps {len(b['t']) - 1}  "

@@ -47,6 +47,9 @@ class VerificationMode(str, Enum):
     RADIATION_ONLY = "radiation_only"   # vs 1D Diffusion
     HYDRO_ONLY = "hydro_only"            # vs hydro_sim (and later Shussman)
     FULL_RAD_HYDRO = "full_rad_hydro"   # vs Shussman subsonic + shock (constant T drive)
+    # S_N vs diffusion vs IMC vs semi-analytic, Tests 1-6 (md/plans/full_plan_sn_comparison.md, S11):
+    # run with `python -m rad_hydro_sim.verification.transport_vs_diffusion`.
+    TRANSPORT_VS_DIFFUSION = "transport_vs_diffusion"
 
 
 class ReferenceSolver(str, Enum):

@@ -184,9 +184,10 @@ def fig_patch():
             continue
         o = np.argsort(mfms)
         P, err_s, err_a, mfms = (np.asarray(x)[o] for x in (P, err_s, err_a, mfms))
-        ax[0].plot(mfms, P - 1, MK[test], color=COL[test], ms=3, label=NAME[test])
-        ax[1].plot(P - 1, 1 - err_s, MK[test], color=COL[test], ms=3)
-        ax[2].plot(P - 1, 1 - err_a, MK[test], color=COL[test], ms=3)
+        z = 6 if test == "test1" else 3
+        ax[0].plot(mfms, P - 1, MK[test], color=COL[test], ms=3, label=NAME[test], zorder=z)
+        ax[1].plot(P - 1, 1 - err_s, MK[test], color=COL[test], ms=3, zorder=z)
+        ax[2].plot(P - 1, 1 - err_a, MK[test], color=COL[test], ms=3, zorder=z)
     x = np.geomspace(1e-3, 0.5, 50)
     ax[2].plot(x, 1 - 1 / (1 + x), color="#555", lw=0.8, ls="--", label=r"$1 - 1/\Pi$")
     ax[0].set_xscale("log")

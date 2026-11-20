@@ -482,11 +482,71 @@ def slider_data(test, n_cold=110, n_seeded=90):
     print(f"  wrote   {path.relative_to(REPO)} ({path.stat().st_size / 1e6:.1f} MB)")
 
 
+# --------------------------------------------------------------------------- convergence
+def metrics(test, runs, t):
+    """(heat front, shock, median rho, median entropy) of the runs' mean profile, over the solution's; None if absent."""
+    s = solver(test)
+    hs, ps = s.heat_solver, s.shock_solver
+    g = gamma(test)
+    if not runs or min(abs(np.log(frame(d, t)[0] / t)) for d in runs) > 0.03:
+        return None
+    mf = float(hs.ablated_mass(time=t))
+    ms = float(np.ravel(ps.shocked_mass(time=t))[0])
+    st = lambda d, k: np.interp(np.log(t), np.log(np.maximum(d["series_t"][1:], 1e-30)), d[k][1:])
+    mh = np.nanmean([st(d, "m_heat") for d in runs])
+    msh = np.nanmean([st(d, "m_shock") for d in runs])
+    rr, aa = [], []
+    for d in runs:
+        t0, m, rho, p, u, T, _ = frame(d, t)
+        mc = m - 0.5 * np.diff(m, prepend=0.0)
+        sh = (mc > 1.5 * mf) & (mc < 0.97 * min(ms, msh))
+        if sh.sum() < 3:
+            continue
+        ref = ps.solve(mass=np.asarray(mc[sh], float), time=t0)
+        rr.append(np.median(rho[sh] / ref["density"]))
+        aa.append(np.median((p[sh] / rho[sh]**g) / (ref["pressure"] / ref["density"]**g)))
+    return mh / mf, msh / ms, float(np.mean(rr)), float(np.mean(aa))
+
+
+CONV_PAIRS = (("cold_chi1000", "cold_chi1000_h2"), ("seeded_2T", "seeded_2T_h2"), ("seeded_imc1", "seeded_imc1_h2"))
+
+
+def convergence(tests=("test1", "test2", "test4", "test5", "test6")):
+    """Halved-mesh differences and IMC seed spread, written to results/final/convergence.md."""
+    lines = ["# Convergence", "", "Halved cell masses (h/2) against the base mesh: difference of the ratios to the solution "
+             "(h/2 minus h). Seeds: standard deviation of single-seed ratios (relay_imc1..3).", "",
+             "| test | t [ns] | runs | Δ heat front | Δ shock | Δ ρ shocked | Δ entropy shocked |", "|---|---|---|---|---|---|---|"]
+    for test in tests:
+        for t_ns in sorted({2.0, T_END[test] * 1e9}):
+            t = t_ns * 1e-9
+            for a, b in CONV_PAIRS:
+                da, db = _load_npz(run_file(test, a)), _load_npz(run_file(test, b))
+                if da is None or db is None:
+                    continue
+                ma, mb = metrics(test, [da], t), metrics(test, [db], t)
+                if ma is None or mb is None:
+                    continue
+                lines.append(f"| {test} | {t_ns:g} | {a} vs h/2 | " + " | ".join(f"{y - x:+.4f}" for x, y in zip(ma, mb)) + " |")
+            seeds = [d for d in (_load_npz(run_file(test, f"relay_imc{k}")) for k in (1, 2, 3)) if d is not None]
+            if len(seeds) > 1:
+                ms_ = [metrics(test, [d], t) for d in seeds]
+                ms_ = [m for m in ms_ if m is not None]
+                if len(ms_) > 1:
+                    sd = np.std(np.array(ms_), axis=0, ddof=1)
+                    lines.append(f"| {test} | {t_ns:g} | relay IMC, {len(ms_)} seeds (σ) | " + " | ".join(f"{x:.4f}" for x in sd) + " |")
+    text = "\n".join(lines) + "\n"
+    (REPO / "results" / "final" / "convergence.md").write_text(text, encoding="utf-8")
+    print(text)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tests", nargs="+")
-    ap.add_argument("--only", choices=("final", "fronts", "table", "slider", "readme"))
+    ap.add_argument("--only", choices=("final", "fronts", "table", "slider", "readme", "convergence"))
     a = ap.parse_args(argv)
+    if a.only == "convergence":
+        convergence(tuple(a.tests))
+        return
     for test in a.tests:
         for what, fn in (("table", table), ("final", fig_final), ("fronts", fig_fronts), ("slider", slider_data),
                          ("readme", readme)):
@@ -505,9 +565,9 @@ EXPLAIN = {
                   "so the paper bath already delivers the solution's flux; calibration changes the fronts by < 2%",
                   "analytic start: it imposes the patched profile with its pressure step at m_f; the 2T code relaxes "
                   "from it and leaves entropy marks down to 0.82 of the solution's"],
-        why="Gold is opaque and strongly coupled: equilibrium is reached by ~10 ps. The remaining 2-4% entropy "
+        why="Gold is opaque and strongly coupled: equilibrium is reached by ~10 ps. The remaining 3.5-5% entropy "
             "deficit of the shocked matter at 2 ns is the patching error (Pi - 1 = 0.027), present identically in the "
-            "one-temperature limit, and it shrinks toward 20 ns as Pi -> 1."),
+            "one-temperature limit (~1% more is the matter shocked before t/t_eq ~ 7), and it shrinks toward 20 ns as Pi -> 1."),
     "test2": dict(
         uses=["30 K target", "graded surface mesh", "relay start at 0.2 ns (t/t_eq = 9.8)", "late time (20 ns)"],
         not_used=["calibrated baths (gold, equilibrium)", "analytic start (patched-profile marks)"],
@@ -515,7 +575,7 @@ EXPLAIN = {
             "= 0.006 although m_f/m_s = 8%: the patch is nearly exact and the test is the cleanest benchmark of the set."),
     "test3": dict(
         uses=["30 K target", "graded surface mesh (first cell 1e-4 mg/cm^2, 3% growth)", "0.3% growth in the shocked region",
-              "chi = 100-1000 cold start (diffusion), or a start at 0.1 ns (IMC): relay or analytic"],
+              "relay start at 0.1 ns (chi = 1000 to 0.1 ns, then chi = 1 / IMC)"],
         not_used=["calibrated baths (gold, equilibrium)", "late time: Pi - 1 < 1e-3, the patch is exact"],
         why="omega = +1/2: the shock sweeps ~200 times the ablated mass, so the matter shocked during the "
             "non-equilibrium first ~0.1 ns is 21% of the shocked mass and fills half of a log-mass plot. Its entropy "
@@ -541,7 +601,10 @@ EXPLAIN = {
         why="Copper's ablated plasma is marginally thin (optical depth ~3 at 2 ns) and its coupling slow: t/t_eq "
             "reaches 7 only at 1.3 ns. At 2 ns the paper bath leaves the matter 6% colder than the radiation at the "
             "surface and the energy 10% short; the flux-calibrated bath delivers the solution's energy. From the relay "
-            "at 1.5 ns the runs stay in equilibrium; what remains (~1% shock, ~2% entropy) is the patch."),
+            "at 1.5 ns the runs stay in equilibrium. What remains at 2 ns (shock 1.6% behind, shocked entropy 3.5% low) is "
+            "mostly the patch (1 - 1/Pi = 3%); at 50 ns the relayed runs keep a ~1% larger entropy deficit than the "
+            "one-temperature limit, the imprint of the finite coupling just after the relay. IMC's heat front is ~1% "
+            "behind diffusion's at late times: the ablated copper is only a few optical depths thick."),
     "test6": dict(
         uses=["30 K target", "graded surface mesh", "relay / analytic start at 2 ns (t/t_eq = 7.5)",
               "flux-calibrated bath for the cold start at 2 ns", "late time (50 ns)"],
@@ -549,8 +612,10 @@ EXPLAIN = {
                   "start at 0.1 ns (t/t_eq = 0.6): relaxes to non-equilibrium within ~1 ns"],
         why="Aluminum is the least coupled material: its solution is self-consistent only after ~2 ns, i.e. at the "
             "paper's time itself. The paper-time comparison therefore needs the flux-calibrated bath; the late-time "
-            "comparison uses the relay at 2 ns. The ~2% shock and ~5% entropy residual at any coupling is the patch "
-            "(Pi - 1 = 0.059 at 2 ns, 0.029 at 50 ns)."),
+            "comparison uses the relay at 2 ns. At 2 ns the shock is 3% behind and the shocked entropy 7% low at any "
+            "coupling, consistent with the patch (1 - 1/Pi = 5.6%); at 50 ns the one-temperature limit is within 2% "
+            "(shock) and 4.6% (entropy), the relayed runs keep ~2% more entropy deficit (finite coupling after the "
+            "relay), and IMC's heat front is ~1% behind diffusion's (marginally thin ablated layer)."),
 }
 
 

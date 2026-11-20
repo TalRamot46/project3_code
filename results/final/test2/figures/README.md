@@ -43,7 +43,7 @@ Fronts and pressure: run over the solution's. Shocked region (1.5 m_f to 0.97 of
 | 2T diffusion, analytic start at 0.2 ns | 5 | 0.992 | 0.990 | 1.012 | 1.009 (0.959–1.047) | 0.985 (0.952–0.992) | 0.9956 |
 | 2T diffusion, analytic start at 0.2 ns | 10 | 0.991 | 0.992 | 0.999 | 1.004 (0.961–1.036) | 0.989 (0.970–0.993) | 0.9961 |
 | 2T diffusion, analytic start at 0.2 ns | 20 | 0.990 | 0.994 | 0.995 | 1.001 (0.969–1.033) | 0.991 (0.982–0.993) | 0.9957 |
-| IMC, analytic start at 0.2 ns | 2 | 0.989 | 0.980 | 1.058 | 1.016 (0.940–1.114) | 0.959 (0.861–1.073) | 0.9869 |
+| IMC, analytic start at 0.2 ns (3 seeds) | 2 | 0.988 | 0.980 | 1.053 | 1.022 (0.943–1.096) | 0.957 (0.881–1.048) | 0.9883 |
 
 
 ## Reproduce

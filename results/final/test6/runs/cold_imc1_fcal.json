@@ -1,0 +1,73 @@
+{
+ "test": "test6",
+ "run": "cold_imc1_fcal",
+ "case": {
+  "g_Kelvin": 1.064981733255454e-22,
+  "alpha": 3.1,
+  "lambda_": 0.3685,
+  "f_Kelvin": 4771059.16638019,
+  "beta_Rosen": 1.2,
+  "mu": 0,
+  "chi": 1,
+  "T0_Kelvin": 1160454.250138884,
+  "P0_Barye": null,
+  "tau": 0.0,
+  "rho0": 2.78,
+  "p0": null,
+  "u0": null,
+  "T_initial_Kelvin": 30.0,
+  "r": 0.3,
+  "x_min": 0,
+  "x_max": 0.0683453237410072,
+  "t_sec_end": 2e-09,
+  "initial_condition": "temperature, density",
+  "scenario": "full_rad_hydro",
+  "title": "Aluminum constant temprature ($T_0 = 1$ HeV, $\\tau = 0$, $Al$)",
+  "geom": "Geometry(alpha=0, beta=1.0, zeta=1.0)",
+  "force_black": null,
+  "times_for_png": "array([1.0e-09, 1.5e-09, 2.0e-09])",
+  "T_left": null,
+  "bc_type": "Marshak",
+  "omega": 0.0,
+  "t_sec_start": 0.0,
+  "Q_point_source": null,
+  "bath_table": null,
+  "bath_correction": "/home/claude/project3_code/src/rad_hydro_sim/data/bath_correction/aluminum_const_temperature.txt"
+ },
+ "config": {
+  "store_every": 50,
+  "show_plot": false,
+  "energy_diagnostics": true,
+  "dt_ramp_max": 2e-12,
+  "bath_drive": "calibrated_flux",
+  "material_update": "conservative",
+  "right_rad_bc": "marshak_vacuum",
+  "rad_energy_per_mass": true,
+  "hydro_energy": "compatible",
+  "mesh": "log_mass",
+  "log_mass_first": 1e-07,
+  "log_mass_segments": [
+   [
+    1.03,
+    2e-05,
+    0.02
+   ],
+   [
+    1.003,
+    0.0002,
+    Infinity
+   ]
+  ],
+  "dt_first_frac": 2.5e-16,
+  "radiation_solver": "imc",
+  "imc_n_emission": 5000,
+  "imc_n_bath": 5000,
+  "imc_max_census": 50000,
+  "imc_seed": 1
+ },
+ "command": "uv run python -m test_misalignment.final_results --run test6 cold_imc1_fcal",
+ "steps": 20062,
+ "wall_s": 343.7630569934845,
+ "max_energy_error": 7.754287648064237e-13,
+ "cells": 2466
+}

@@ -76,7 +76,9 @@ def curves(test: str, when: str):
                 Curve("fcal_imc", "IMC, cold, flux-calibrated bath", PURPLE, ("cold_imc1_fcal",), "-.", 1.3)]
     out += [Curve("chi1000", r"2T, $\chi = 1000$ (one-temperature limit), cold", PURPLE if test not in ("test5", "test6")
                   or when == "late" else "#7d7d00", ("cold_chi1000",), ":", 1.6)]
-    if not (test == "test6" and when == "paper") and not (test == "test5" and when == "paper" and False):
+    out += [Curve("relay_2T", f"2T diffusion, relay at {seed_ns:g} ns", GREEN, ("relay_2T",), "-", 1.5),
+            Curve("relay_imc", f"IMC, relay at {seed_ns:g} ns", RED, tuple(f"relay_imc{k}" for k in range(1, 6)), "-", 1.8)]
+    if not (test == "test6" and when == "paper"):
         out += [Curve("seeded_2T", f"2T diffusion, seeded at {seed_ns:g} ns", BLUE, ("seeded_2T",), "-", 1.5),
                 Curve("seeded_imc", f"IMC (mean of seeds), seeded at {seed_ns:g} ns", ORANGE, seeded_imc, "-", 1.8)]
     return out

@@ -58,3 +58,10 @@ uv run python -m test_misalignment.final_figures test1 test2 test3 test4 test5 t
 uv run python -m test_misalignment.final_figures test1 test2 test4 test5 test6 --only convergence
 uv run python -m test_misalignment.paper_figures coupling memory patch structure test1 test2 test3 test4 test5 test6
 ```
+
+## Open item: the long χ = 1000 runs (21 Nov)
+
+`cold_chi1000_L500/L1000` (to 0.5–1 µs, Tests 1, 4, 5, 6) were run for the patch-collapse figure. Two findings, not yet resolved, so the paper's `patch` figure uses only the standard runs (to 20–50 ns):
+- **Test 1**: at late times the entropy deficit levels off at ≈ 2% while 1 − 1/Π falls below 1%. Either a residual early-time memory or the coarser shocked-region cells of the long runs.
+- **Test 4**: at equal Π the long run gives a larger deficit than the standard run, i.e. the long runs are not mesh-converged.
+Figure with the long runs: `results/final/paper/patch_with_long_runs.png` (`PATCH_LONG=1 python -m test_misalignment.paper_figures patch`). Next step: rerun the long runs with the standard 0.3%-growth mesh (and h/2) before using them.

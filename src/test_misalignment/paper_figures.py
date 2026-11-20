@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import logging
 import pickle
 from dataclasses import replace
@@ -166,7 +167,11 @@ def entropy_median(test, d, t, g):
 def fig_patch():
     fig, ax = plt.subplots(1, 3, figsize=(W2, 2.4))
     for test in TESTS:
-        names = [EQ_RUNS[test]] + [n for n in (F.SPECS.get(test).runs if test in F.SPECS else ()) if n.startswith("cold_chi1000_L")]
+        # The long runs (cold_chi1000_L*) use coarser shocked-region cells and are not yet mesh-converged:
+        # at the same Pi they give a larger entropy deficit than the standard runs (Test 4), so the paper
+        # figure uses the standard runs only. Set PATCH_LONG=1 to include them.
+        longs = [n for n in (F.SPECS.get(test).runs if test in F.SPECS else ()) if n.startswith("cold_chi1000_L")]
+        names = [EQ_RUNS[test]] + (longs if os.environ.get("PATCH_LONG") else [])
         g = FF.gamma(test)
         P, err_s, err_a, mfms = [], [], [], []
         for name in names:

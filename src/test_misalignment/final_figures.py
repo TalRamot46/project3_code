@@ -106,9 +106,13 @@ def run_file(test, name, source="final"):
     return F.run_path(test, name)
 
 
-def runs_of(test, curve):
+def runs_of(test, curve, t=None):
+    """Loaded runs of a curve. A relay run before its seed time is the cold chi=1000 run (same state)."""
     out = []
-    for n in curve.runs:
+    names = curve.runs
+    if t is not None and curve.key.startswith("relay") and t <= 1.01 * T_SEED[test]:
+        names = ("cold_chi1000",)
+    for n in names:
         d = _load_npz(run_file(test, n, curve.source))
         if d is not None:
             out.append(d)
@@ -427,6 +431,7 @@ def slider_data(test, n_cold=110, n_seeded=90):
     records = [dict(kind="grid", m_mg=(grid * 1e3).round(7).tolist(), gamma=g),
                dict(kind="meta", title=f"{PLAIN[test]}: solver, 2T diffusion and IMC with every correction",
                     seed_ns=seed * 1e9, t_end_ns=t_end * 1e9, test=test, start_labels=start_labels,
+                    explain=EXPLAIN[test]["why"], uses=EXPLAIN[test]["uses"], not_used=EXPLAIN[test]["not_used"],
                     runs=[dict(key=k, name=n, color=c) for k, n, c, _ in
                           {x[0]: x for st in run_sets.values() for x in st}.values()])]
 
@@ -480,12 +485,89 @@ def slider_data(test, n_cold=110, n_seeded=90):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tests", nargs="+")
-    ap.add_argument("--only", choices=("final", "fronts", "table", "slider"))
+    ap.add_argument("--only", choices=("final", "fronts", "table", "slider", "readme"))
     a = ap.parse_args(argv)
     for test in a.tests:
-        for what, fn in (("table", table), ("final", fig_final), ("fronts", fig_fronts), ("slider", slider_data)):
+        for what, fn in (("table", table), ("final", fig_final), ("fronts", fig_fronts), ("slider", slider_data),
+                         ("readme", readme)):
             if a.only in (None, what):
                 fn(test)
+
+
+
+# --------------------------------------------------------------------------- per-test explanation
+EXPLAIN = {
+    "test1": dict(
+        uses=["30 K target (cold-target limit of the solution)", "graded surface mesh (first cell 1e-4 mg/cm^2)",
+              "relay start at 0.1 ns (t/t_eq = 6.7 on the solution): chi = 1000 to 0.1 ns, then chi = 1 / IMC",
+              "late time (20 ns) where the patch indicator Pi - 1 falls from 0.027 to 0.015"],
+        not_used=["calibrated baths: the gold surface is in equilibrium after ~0.1 ns (T_rad/T_m = 1.003 at 2 ns), "
+                  "so the paper bath already delivers the solution's flux; calibration changes the fronts by < 2%",
+                  "analytic start: it imposes the patched profile with its pressure step at m_f; the 2T code relaxes "
+                  "from it and leaves entropy marks down to 0.82 of the solution's"],
+        why="Gold is opaque and strongly coupled: equilibrium is reached by ~10 ps. The remaining 2-4% entropy "
+            "deficit of the shocked matter at 2 ns is the patching error (Pi - 1 = 0.027), present identically in the "
+            "one-temperature limit, and it shrinks toward 20 ns as Pi -> 1."),
+    "test2": dict(
+        uses=["30 K target", "graded surface mesh", "relay start at 0.2 ns (t/t_eq = 9.8)", "late time (20 ns)"],
+        not_used=["calibrated baths (gold, equilibrium)", "analytic start (patched-profile marks)"],
+        why="The rising surface temperature keeps the shocked pressure profile nearly flat (tau_s = -0.12), so Pi - 1 "
+            "= 0.006 although m_f/m_s = 8%: the patch is nearly exact and the test is the cleanest benchmark of the set."),
+    "test3": dict(
+        uses=["30 K target", "graded surface mesh (first cell 1e-4 mg/cm^2, 3% growth)", "0.3% growth in the shocked region",
+              "chi = 100-1000 cold start (diffusion), or a start at 0.1 ns (IMC): relay or analytic"],
+        not_used=["calibrated baths (gold, equilibrium)", "late time: Pi - 1 < 1e-3, the patch is exact"],
+        why="omega = +1/2: the shock sweeps ~200 times the ablated mass, so the matter shocked during the "
+            "non-equilibrium first ~0.1 ns is 21% of the shocked mass and fills half of a log-mass plot. Its entropy "
+            "deficit (0.83 diffusion, 0.79 IMC) is frozen in the adiabatic shocked region. Equilibrium from the start "
+            "removes it completely; the patch is exact here."),
+    "test4": dict(
+        uses=["30 K target", "graded surface mesh", "relay start at 0.3 ns (m_f ~ m_s before 0.1 ns)",
+              "late time (50 ns): Pi - 1 falls from 0.20 to 0.047"],
+        not_used=["calibrated baths: the flux-calibrated bath halves the shock gap but moves the heat front and the "
+                  "front pressure further off; no drive reconciles a structural error",
+                  "analytic start: the patched profile carries a 20% pressure step at m_f; its relaxation leaves "
+                  "entropy 0.70 of the solution's"],
+        why="omega = -1/2: the medium is light near the surface and the piston sweeps little mass, so m_f/m_s = 28% and "
+            "the patched solution's pressure at the cut is 1.20 p_f. The simulations (diffusion, IMC and the "
+            "one-temperature limit alike) have their shock 12% behind and the shocked entropy 20% below the patched "
+            "solution: this is the patch, not the codes. It converges slowly, as m_f/m_s ~ t^-0.42."),
+    "test5": dict(
+        uses=["30 K target", "graded surface mesh", "relay start at 1.5 ns (t/t_eq = 7.9; surface 4.1)",
+              "flux-calibrated bath for the cold start at 2 ns", "late time (50 ns)"],
+        not_used=["T-calibrated bath: forcing the matter at the surface to T_s puts the radiation at 1.06 T_s and "
+                  "overdrives the ablation (+24% energy)",
+                  "analytic start before ~1.3 ns: the seeded equilibrium decays to the cold start's non-equilibrium"],
+        why="Copper's ablated plasma is marginally thin (optical depth ~3 at 2 ns) and its coupling slow: t/t_eq "
+            "reaches 7 only at 1.3 ns. At 2 ns the paper bath leaves the matter 6% colder than the radiation at the "
+            "surface and the energy 10% short; the flux-calibrated bath delivers the solution's energy. From the relay "
+            "at 1.5 ns the runs stay in equilibrium; what remains (~1% shock, ~2% entropy) is the patch."),
+    "test6": dict(
+        uses=["30 K target", "graded surface mesh", "relay / analytic start at 2 ns (t/t_eq = 7.5)",
+              "flux-calibrated bath for the cold start at 2 ns", "late time (50 ns)"],
+        not_used=["T-calibrated bath (overdrives: heat front +14%, front pressure +30%)",
+                  "start at 0.1 ns (t/t_eq = 0.6): relaxes to non-equilibrium within ~1 ns"],
+        why="Aluminum is the least coupled material: its solution is self-consistent only after ~2 ns, i.e. at the "
+            "paper's time itself. The paper-time comparison therefore needs the flux-calibrated bath; the late-time "
+            "comparison uses the relay at 2 ns. The ~2% shock and ~5% entropy residual at any coupling is the patch "
+            "(Pi - 1 = 0.059 at 2 ns, 0.029 at 50 ns)."),
+}
+
+
+def readme(test):
+    e = EXPLAIN[test]
+    tab = (REPO / "results" / "final" / test / "figures" / "table.md")
+    lines = [f"# {PLAIN[test]}: final comparison with the semi-analytic solution", "",
+             f"![final](final_{test}.png)", "", "## Why this test needs what it needs", "", e["why"], "",
+             "**Corrections used**", ""] + [f"- {x}" for x in e["uses"]] + ["", "**Not used, and why**", ""] + \
+            [f"- {x}" for x in e["not_used"]] + ["", "## Fronts against time", "", "![fronts](fronts.png)", "",
+             "## Numbers", "", tab.read_text(encoding="utf-8").split("\n", 2)[2] if tab.exists() else "", "",
+             "## Reproduce", "", "```", f"uv run python -m test_misalignment.final_results --queue {test} --jobs 2",
+             f"uv run python -m test_misalignment.final_figures {test}", "```",
+             "Every run is cached as `results/final/" + test + "/runs/<run>.npz` with `<run>.json` (configuration, "
+             "command); cached runs are never recomputed. Interactive slider: `slider/index.html`."]
+    out = REPO / "results" / "final" / test / "figures" / "README.md"
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

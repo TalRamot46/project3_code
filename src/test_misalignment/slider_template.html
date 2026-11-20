@@ -39,6 +39,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
 #status { color: var(--muted); font-size: 0.85rem; }
+.explain { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 16px; font-size: 0.88rem; line-height: 1.45; }
+.explain p { margin: 4px 0 8px; max-width: 120ch; }
+.explain .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.explain ul { margin: 4px 0; padding-left: 18px; color: var(--muted); }
+@media (max-width: 900px) { .explain .cols { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -47,6 +52,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     <h1 id="h1">__TITLE__</h1>
     <p class="sub" id="sub">30 K target, graded surface mesh. Cold start from t = 0 (paper bath, and for Cu and Al also the temperature- and flux-calibrated baths), or the semi-analytic profile seeded at t<sub>0</sub>, where the solution's own matter–radiation coupling t/t<sub>eq</sub> is large enough for a two-temperature medium to stay in equilibrium. χ = 1000 multiplies the absorption: the one-temperature limit the solution assumes. Lagrangian mass on the horizontal axis, axes fixed over all frames. Click a legend entry to hide a curve; drag to zoom, double-click to reset.</p>
   </header>
+  <section id="explain" class="explain"></section>
   <div class="bar" role="group" aria-label="Controls">
     <div class="seg" role="group" aria-label="Start">
       <span id="starts"></span>
@@ -246,6 +252,12 @@ fetch("slider_data.json").then(r => r.json()).then(recs => {
       document.getElementById("h1").textContent = r.title;
       document.title = r.title;
       START_LABEL = r.start_labels || START_LABEL;
+      if (r.explain) {
+        const box = document.getElementById("explain");
+        const li = a => a.map(x => "<li>" + x + "</li>").join("");
+        box.innerHTML = "<p>" + r.explain + "</p><div class='cols'><div><b>Corrections used</b><ul>" + li(r.uses) +
+          "</ul></div><div><b>Not used, and why</b><ul>" + li(r.not_used) + "</ul></div></div>";
+      }
     }
     else if (r.kind === "times") D.times[r.start] = r;
     else if (r.kind === "data") D.data[r.start + "|" + r.run + "|" + r.qty] = decode(r.b64);

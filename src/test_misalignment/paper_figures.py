@@ -217,7 +217,10 @@ def main(argv=None):
     a = ap.parse_args(argv)
     style()
     for f in a.figs:
-        globals()[f"fig_{f}"]()
+        if f.startswith("test"):
+            fig_test(f)
+        else:
+            globals()[f"fig_{f}"]()
 
 
 
@@ -326,6 +329,119 @@ def fig_structure():
               handlelength=1.5, columnspacing=0.8)
     fig.tight_layout()
     save(fig, "structure")
+
+
+
+# --------------------------------------------------------------------------- per-test ratio figures
+PAPER_CURVES = {"pc_2T", "pc_imc", "fcal_2T", "fcal_imc", "chi1000", "relay_2T", "relay_imc"}
+SHORT = {"pc_2T": "2T, before", "pc_imc": "IMC, before", "fcal_2T": "2T, flux bath", "fcal_imc": "IMC, flux bath",
+         "chi1000": r"2T, $\chi=1000$", "relay_2T": "2T, relay", "relay_imc": "IMC, relay"}
+
+
+def _ratio_rows(test, when, t, grid, ref, mf, ms):
+    out = []
+    for c in FF.curves(test, when):
+        if c.key not in PAPER_CURVES:
+            continue
+        runs = FF.runs_of(test, c, t)
+        if not runs:
+            continue
+        f = FF.mean_frame(runs, t, grid)
+        if f is None:
+            continue
+        out.append((c, f))
+    return out
+
+
+def _smooth(y, n):
+    """Running mean over n cells that ignores NaN (IMC noise only; the shock is not smeared by more than n cells)."""
+    ok = np.isfinite(y)
+    k = np.ones(n)
+    num = np.convolve(np.where(ok, y, 0.0), k, "same")
+    den = np.convolve(ok.astype(float), k, "same")
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = num / den
+    return np.where(ok, out, np.nan)
+
+
+def fig_test(test):
+    whens = ["paper"] + (["late"] if FF.T_END[test] > 2.1e-9 else [])
+    times = {"paper": 2e-9, "late": FF.T_END[test]}
+    qty = (("rho", r"$\rho/\rho_{\rm sol}$"), ("p", r"$p/p_{\rm sol}$"), ("u", r"$1+\delta u/|u_{\rm sol}|_{\max}$"),
+           ("T", r"$T/T_{\rm sol}$"))
+    fig, axes = plt.subplots(len(whens), 4, figsize=(W2, 1.55 * len(whens) + 0.75), squeeze=False, sharex="row")
+    handles = {}
+    for i, when in enumerate(whens):
+        lims = [[] for _ in qty]
+        t = times[when]
+        grid = FF.grid_of(test, t)
+        ref, mf, ms = FF.solver_on_grid(test, t, grid)
+        for c, f in _ratio_rows(test, when, t, grid, ref, mf, ms):
+            for j, (k, lab) in enumerate(qty):
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    y = f[k] / ref[k]
+                if k == "u":  # velocity error relative to the peak speed (u_sol passes through zero)
+                    y = 1 + (f["u"] - ref["u"]) / np.nanmax(np.abs(ref["u"][grid < 0.97 * ms]))
+                y = np.where(grid < 0.97 * ms, y, np.nan)
+                if "imc" in c.key:
+                    y = _smooth(y, 5)
+                lims[j].append(y)
+                h, = axes[i, j].plot(grid * 1e3, y, color=c.color, ls=c.ls, lw=0.8 if "imc" in c.key else 0.9)
+                handles[c.key] = h
+        for j, (k, lab) in enumerate(qty):
+            a = axes[i, j]
+            a.set_xscale("log")
+            a.set_xlim(max(grid[0] * 3e3, 0.05 * mf * 1e3), grid[-1] * 1e3 * 0.98)
+            a.ticklabel_format(axis="y", useOffset=False, style="plain")
+            v = np.concatenate([np.ravel(y) for y in lims[j]]) if lims[j] else np.array([1.0])
+            v = v[np.isfinite(v) & np.tile(grid > 0.05 * mf, max(1, len(lims[j])))[: v.size]]
+            d = np.nanpercentile(np.abs(v - 1), 97) if v.size else 0.1
+            d = float(np.clip(1.25 * d, 0.05, 0.45))
+            a.set_ylim(1 - d, 1 + d)
+            a.axhline(1, color="k", lw=0.6)
+            a.axvline(mf * 1e3, color="#999", lw=0.5, ls=":")
+            if i == len(whens) - 1:
+                a.set_xlabel(r"$m$ [mg cm$^{-2}$]")
+            a.set_ylabel(lab)
+        axes[i, 0].text(0.04, 0.85, f"$t$ = {t * 1e9:g} ns", transform=axes[i, 0].transAxes, fontsize=7.5)
+    keys = [k for k in ("pc_2T", "pc_imc", "fcal_2T", "fcal_imc", "chi1000", "relay_2T", "relay_imc") if k in handles]
+    fig.legend([handles[k] for k in keys], [SHORT[k] for k in keys], loc="lower center", ncol=len(keys),
+               frameon=False, fontsize=6.5, bbox_to_anchor=(0.5, -0.01), handlelength=1.8, columnspacing=1.0)
+    fig.tight_layout(rect=(0, 0.05 if len(whens) > 1 else 0.09, 1, 1), w_pad=0.6, h_pad=0.4)
+    save(fig, f"final_{test}")
+
+
+def fig_overview():
+    """Density and temperature of all six tests: the solution and the final IMC run, at 2 ns."""
+    fig, axes = plt.subplots(2, 3, figsize=(W2, 4.0))
+    for a, test in zip(axes.flat, TESTS):
+        t = 2e-9 if test not in ("test6",) else 2e-9
+        grid = FF.grid_of(test, t)
+        ref, mf, ms = FF.solver_on_grid(test, t, grid)
+        a.plot(grid * 1e3, ref["rho"], color="k", lw=1.4, label=r"$\rho$ solution")
+        a.plot(grid * 1e3, ref["T"] / K, color="k", lw=1.0, ls="--", label=r"$T$ solution")
+        key = "relay_imc" if test != "test6" else "fcal_imc"
+        cs = [c for c in FF.curves(test, "paper") if c.key == key] or [c for c in FF.curves(test, "paper") if c.key == "relay_imc"]
+        if test == "test3":
+            cs = [FF.Curve("seeded_imc", "IMC", FF.ORANGE, tuple(f"seeded_imc{k}" for k in (1, 2, 3)))]
+        for c in cs:
+            runs = FF.runs_of(test, c)
+            f = FF.mean_frame(runs, t, grid) if runs else None
+            if f is not None:
+                a.plot(grid * 1e3, f["rho"], color="#eb6834", lw=0.9, label=r"$\rho$ IMC")
+                a.plot(grid * 1e3, f["T"] / K, color="#eb6834", lw=0.8, ls="--", label=r"$T$ IMC")
+        a.set_xscale("log")
+        a.set_yscale("log")
+        a.set_xlim(grid[0] * 3e3, grid[-1] * 1e3)
+        a.set_ylim(1e-4 if test != "test4" else 1e-4, 3e3)
+        a.set_title(NAME[test] + {"test1": r" (Au, $\omega=0$)", "test2": r" (Au, $\tau>0$)", "test3": r" (Au, $\omega=\frac12$)",
+                                  "test4": r" (Au, $\omega=-\frac12$)", "test5": " (Cu)", "test6": " (Al)"}[test], fontsize=8)
+        a.set_xlabel(r"$m$ [mg cm$^{-2}$]")
+    axes[0, 0].set_ylabel(r"$\rho$ [g cm$^{-3}$], $T$ [HeV]")
+    axes[1, 0].set_ylabel(r"$\rho$ [g cm$^{-3}$], $T$ [HeV]")
+    axes[0, 0].legend(frameon=False, fontsize=6, loc="lower left")
+    fig.tight_layout()
+    save(fig, "overview")
 
 
 if __name__ == "__main__":

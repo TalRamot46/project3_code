@@ -59,6 +59,7 @@ class TestSpec:
     imc: dict = field(default_factory=lambda: dict(IMC))
     store_every: int = 50
     existing: dict = field(default_factory=dict)     # run name -> cached file elsewhere (same code)
+    imc_t_end: float | None = None                   # IMC runs end here (when the late time adds nothing)
 
 
 def _seeds(prefix, n=3):
@@ -78,7 +79,8 @@ SPECS = {
     "test1": TestSpec("test1_full", r"Test 1: Au, $\omega=0$, $T_s$ = 1 HeV", 2e-9, 20e-9, 1e-10,
                       0.143, 2.16e-5, 5.3e-3, 2e-4, (*GOLD_RUNS, "cold_chi1000_L500"), store_every=100),
     "test2": TestSpec("test2_full", r"Test 2: Au, $\omega=0$, $T_s\propto t^{\tau}$", 2e-9, 20e-9, 2e-10,
-                      0.174, 1.78e-5, 8.7e-3, 2e-4, (*GOLD_RUNS, "cold_chi1000_L500"), store_every=100),
+                      0.174, 1.78e-5, 8.7e-3, 2e-4, (*GOLD_RUNS, "cold_chi1000_L500"), store_every=100,
+                      imc_t_end=2e-9),    # Pi - 1 = 0.006 already at 2 ns; IMC to 20 ns would take ~1 h per run
     # omega = -0.5: m_f ~ m_s before 0.1 ns (the patched solution needs t >> 0.1 ns); seeded at 0.3 ns
     # (t/t_eq = 16, m_f/m_s = 0.62).  Run to 50 ns, where m_f/m_s = 0.074: the patch fades.
     "test4": TestSpec("test4_full", r"Test 4: Au, $\omega=-0.5$", 2e-9, 50e-9, 3e-10,
@@ -211,6 +213,9 @@ def case_and_config(test: str, name: str, t_end: float | None = None):
         case = replace(case, chi=float(physics[3:]))
     elif physics.startswith("imc"):
         cfg.update(spec.imc, imc_seed=int(physics[3:]))
+        if spec.imc_t_end:
+            t_end = min(t_end, spec.imc_t_end)
+            case = replace(case, t_sec_end=t_end)
     return case, cfg
 
 

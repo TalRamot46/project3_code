@@ -28,23 +28,23 @@ Run names: `<start>_<physics>[_<bath>][_h2][_L<ns>]` with start cold | seeded | 
 
 | test | t | before (2T) shock / entropy | χ=1000 | relay 2T | relay IMC (3 seeds) | Π⁻¹ |
 |---|---|---|---|---|---|---|
-| 1 | 2 ns | 0.986 / 0.968 | 0.984 / 0.965 | 0.980 / 0.953 | 0.975 / 0.944 | 0.974 |
-| 1 | 20 ns | | 0.990 / 0.976 | 0.988 / 0.970 | 0.986 / 0.964 | 0.985 |
-| 2 | 2 ns | 0.999 / 0.996 | 0.995 / 0.995 | 0.990 / 0.983 | 0.985 / 0.970 | 0.994 |
-| 3 | 2 ns | 1.000 / 1.077 | 0.999 / 1.006 | see slider | see slider | 1.000 |
-| 4 | 2 ns | 0.875 / 0.782 | 0.879 / 0.785 | 0.877 / 0.780 | 0.876 / 0.776 | 0.833 |
-| 4 | 50 ns | | 0.952 / 0.904 | 0.951 / 0.902 | 0.950 / 0.897 | 0.955 |
+| 1 | 2 ns | 0.986 / 0.968 | 0.984 / 0.965 | 0.980 / 0.953 | 0.975 / 0.943 | 0.974 |
+| 1 | 20 ns | | 0.990 / 0.976 | 0.988 / 0.970 | 0.986 / 0.965 | 0.985 |
+| 2 | 2 ns | 0.999 / 0.996 | 0.995 / 0.995 | 0.990 / 0.983 | 0.985 / 0.971 | 0.994 |
+| 3 | 2 ns | 1.000 / 1.077 | 0.999 / 1.006 | 0.996 / 1.004 | 0.993 / 1.005 | 1.000 |
+| 4 | 2 ns | 0.875 / 0.782 | 0.879 / 0.785 | 0.877 / 0.780 | 0.876 / 0.773 | 0.833 |
+| 4 | 50 ns | | 0.952 / 0.904 | 0.951 / 0.902 | 0.950 / 0.900 | 0.955 |
 | 5 | 2 ns | 0.946 / 0.877 | 0.985 / 0.964 | 0.984 / 0.964 | 0.984 / 0.965 | 0.971 |
-| 5 | 50 ns | | 0.990 / 0.977 | 0.986 / 0.967 | 0.982 / 0.956 | 0.987 |
+| 5 | 50 ns | | 0.990 / 0.977 | 0.986 / 0.967 | 0.981 / 0.956 | 0.987 |
 | 6 | 2 ns | 0.916 / 0.825 | 0.971 / 0.931 | 0.971 / 0.930 | (= χ1000 at relay) | 0.944 |
 | 6 | 50 ns | | 0.980 / 0.954 | 0.975 / 0.937 | 0.970 / 0.924 | 0.972 |
 
-(IMC numbers are from the seeds finished at the time of writing; the per-test `table.md` files are regenerated from the caches and are authoritative.)
+(IMC: mean of three seeds, except Test 3: one relay seed; its three analytic-start seeds give 0.994 / 1.001. The per-test `table.md` files are regenerated from the caches and are authoritative.)
 
 **Reading it.**
 - Gold (1–4): the relay is almost free (equilibrium by ~10 ps); what remains is the patch, ≈ 1 − Π⁻¹, plus ~1% from matter shocked before t/t_eq ≈ 7. Test 2 (Π − 1 = 0.006) is the percent-level benchmark; Test 3 (Π − 1 < 10⁻³) sits on the solution once the start is right.
 - Test 4: every run — before, χ = 1000, relay, IMC — is within 1.5% of every other and 12% behind the solution at 2 ns. The error is the solution's patch, not the codes; it decays slowly (5% at 50 ns).
-- Cu, Al: equilibrium only at 1.3–2 ns. Relay (or flux-calibrated bath at 2 ns) recovers the fronts; the remaining entropy deficit follows Π. At 50 ns the relayed runs keep ~1–2% more entropy deficit than χ = 1000 (finite coupling just after t₀), and IMC's heat front is ~1% behind diffusion's: the ablated layer is only a few optical depths thick, the one real transport effect in the study.
+- Cu, Al: equilibrium only at 1.3–2 ns. Relay (or flux-calibrated bath at 2 ns) recovers the fronts; the remaining entropy deficit follows Π. At 50 ns the relayed runs keep ~1–2% more entropy deficit than χ = 1000 (finite coupling just after t₀), and IMC's heat front is 0.5–1% behind diffusion's: the ablated layer is only a few optical depths thick, the one real transport effect in the study.
 
 Per-test pages with figures, "uses / not used / why" and the full tables: `results/final/test{1..6}/figures/README.md`.
 

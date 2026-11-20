@@ -248,6 +248,9 @@ def run(test: str, name: str, t_end: float | None = None, n_frames: int = 400, f
     if path.exists() and not force:
         print(f"  cached  {path.relative_to(REPO)}", flush=True)
         return path
+    if path.with_suffix(".skip").exists() and not force:  # deferred by hand (too slow for this pass)
+        print(f"  skipped {path.relative_to(REPO)} ({path.with_suffix('.skip').read_text().strip()})", flush=True)
+        return None
     path.parent.mkdir(parents=True, exist_ok=True)
     if name.startswith("relay"):
         ensure_relay_state(test)

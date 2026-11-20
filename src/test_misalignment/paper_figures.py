@@ -367,7 +367,7 @@ def _smooth(y, n):
 def fig_test(test):
     whens = ["paper"] + (["late"] if FF.T_END[test] > 2.1e-9 else [])
     times = {"paper": 2e-9, "late": FF.T_END[test]}
-    qty = (("rho", r"$\rho/\rho_{\rm sol}$"), ("p", r"$p/p_{\rm sol}$"), ("u", r"$1+\delta u/|u_{\rm sol}|_{\max}$"),
+    qty = (("rho", r"$\rho/\rho_{\rm sol}$"), ("p", r"$p/p_{\rm sol}$"), ("u", r"$1+\delta u/\max(|u_{\rm sol}|,u_p)$"),
            ("T", r"$T/T_{\rm sol}$"))
     fig, axes = plt.subplots(len(whens), 4, figsize=(W2, 1.55 * len(whens) + 0.75), squeeze=False, sharex="row")
     handles = {}
@@ -381,7 +381,8 @@ def fig_test(test):
                 with np.errstate(divide="ignore", invalid="ignore"):
                     y = f[k] / ref[k]
                 if k == "u":  # velocity error relative to the peak speed (u_sol passes through zero)
-                    y = 1 + (f["u"] - ref["u"]) / np.nanmax(np.abs(ref["u"][grid < 0.97 * ms]))
+                    up = abs(np.interp(np.log(mf), np.log(grid), ref["u"]))
+                    y = 1 + (f["u"] - ref["u"]) / np.maximum(np.abs(ref["u"]), up)
                 y = np.where(grid < 0.97 * ms, y, np.nan)
                 if "imc" in c.key:
                     y = _smooth(y, 5)

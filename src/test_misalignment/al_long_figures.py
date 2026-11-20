@@ -18,20 +18,22 @@ import matplotlib.pyplot as plt
 
 from rad_hydro_sim.verification import imc_vs_diffusion as ivd
 from test_misalignment import light_analytic_start_figures as LF
-from test_misalignment.al_long import FIGURES, OUT, T_SEED, case_and_config
+from test_misalignment.al_long import DOMAIN_MASS, FIGURES, M, MAT, OUT, T_END, T_SEED, case_and_config
 
 K = ivd.K_PER_HEV
 INK = "#1a1a1a"
 COLORS = {"2T": "#2a78d6", "chi1000": "#eb6834", "imc": "#1baf7a"}
 LABELS = {"2T": "2T diffusion, χ = 1", "chi1000": "2T diffusion, χ = 1000", "imc": "IMC (mean of seeds)"}
 QTY = ("rho", "p", "u", "T", "Trad", "A")
-GRID = np.geomspace(1e-5, 0.185, 320)          # mass grid of the slider [g/cm^2]
+GRID = np.geomspace(1e-5, 0.97 * DOMAIN_MASS, 320)          # mass grid of the slider [g/cm^2]
 
 
 def solver():
     from dataclasses import replace
+    from rad_hydro_sim.verification import bath_calibration as bc
     from test_misalignment.al_long import T_TARGET
-    s, case = LF.solver("al")
+    s = bc.solver_for(M["spec"])
+    case = ivd._hydro_case(ivd.HYDRO_CASES[M["spec"]])
     return s, replace(case, T_initial_Kelvin=T_TARGET)
 
 
@@ -106,7 +108,7 @@ def slider_data(path, n_cold=110, n_seeded=80):
     as base64 float32 [n_times x n_grid] (log10 for rho, p, T, Trad, A; u in km/s)."""
     s, case = solver()
     g = gamma()
-    times = {"cold": np.geomspace(1e-11, 5e-8, n_cold), "seeded": np.geomspace(T_SEED * 1.002, 5e-8, n_seeded)}
+    times = {"cold": np.geomspace(1e-11, T_END, n_cold), "seeded": np.geomspace(T_SEED * 1.002, T_END, n_seeded)}
     records = [dict(kind="grid", m_mg=(GRID * 1e3).round(6).tolist(), gamma=g)]
 
     def pack(arr, key):
@@ -141,6 +143,7 @@ def slider_data(path, n_cold=110, n_seeded=80):
                 msh = np.nanmean(vals[1::2])
                 rows.append([round(mh / mf, 4), round(msh / ms, 4)])
             records.append(dict(kind="fronts", start=start, run=phys, rows=rows))
+    path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write("[\n" + ",\n".join(json.dumps(r) for r in records) + "\n]\n")
     print(f"  wrote   {path} ({path.stat().st_size / 1e6:.1f} MB)")
@@ -150,11 +153,11 @@ def slider_data(path, n_cold=110, n_seeded=80):
 def fig_profiles():
     s, case = solver()
     g = gamma()
-    times_ns = (2.0, 10.0, 50.0)
+    times_ns = tuple(np.round(T_END * 1e9 * np.array([0.04, 0.2, 1.0]) if MAT != "be" else (150.0, 400.0, 1000.0), 3))
     keys = (("rho", r"$\rho$ [g/cm$^3$]", True), ("p", r"$P$ [Mbar]", True), ("u", r"$u$ [km/s]", False),
             ("T", r"$T$ [HeV] (dashed: radiation)", True), ("A", r"entropy $P/\rho^\gamma$ / solver's", False))
     fig, axes = plt.subplots(2, 5, figsize=(22, 8.2))
-    tcol = {2.0: 0.35, 10.0: 0.65, 50.0: 1.0}
+    tcol = dict(zip(times_ns, (0.35, 0.65, 1.0)))
     for row, start in enumerate(("cold", "seeded")):
         for t_ns in times_ns:
             t = t_ns * 1e-9
@@ -164,7 +167,7 @@ def fig_profiles():
                 unit = {"rho": 1, "p": 1e-12, "u": 1e-5, "T": 1 / K, "A": 1}[key]
                 if key != "A":
                     ax.plot(GRID * 1e3, ref[key] * unit, color=INK, lw=1.3, alpha=tcol[t_ns],
-                            label="solver" if t_ns == 50.0 else None)
+                            label="solver" if t_ns == times_ns[-1] else None)
                 for phys in ("2T", "chi1000", "imc"):
                     runs = load(start, phys)
                     if runs is None:
@@ -176,11 +179,11 @@ def fig_profiles():
                     else:
                         y = f[key] * unit
                     ax.plot(GRID * 1e3, y, color=COLORS[phys], lw=1.2, alpha=tcol[t_ns],
-                            label=LABELS[phys] if t_ns == 50.0 else None)
+                            label=LABELS[phys] if t_ns == times_ns[-1] else None)
                     if key == "T":
                         ax.plot(GRID * 1e3, f["Trad"] * unit, color=COLORS[phys], lw=0.9, ls="--", alpha=tcol[t_ns])
                 ax.set_xscale("log")
-                ax.set_xlim(1e-2, 190)
+                ax.set_xlim(1e-2, DOMAIN_MASS * 1e3)
                 if log:
                     ax.set_yscale("log")
                 ax.set_ylabel(lab)
@@ -189,10 +192,10 @@ def fig_profiles():
         axes[row, 3].set_ylim(1e-5, 3.0)
         axes[row, 4].axhline(1.0, color="#888", lw=0.8)
         axes[row, 4].set_ylim(0.8, 1.3)
-        axes[row, 0].set_title(("cold start (t = 0)" if start == "cold" else "solver's profile seeded at 2 ns")
-                               + "; 2, 10, 50 ns (light to dark)", loc="left", fontsize=10)
+        axes[row, 0].set_title(("cold start (t = 0)" if start == "cold" else f"solver's profile seeded at {T_SEED * 1e9:g} ns")
+                               + "; " + ", ".join(f"{x:g}" for x in times_ns) + " ns (light to dark)", loc="left", fontsize=10)
     axes[0, 0].legend(frameon=False, fontsize=8)
-    fig.suptitle("Al (Test 6), 30 K target, paper bath", x=0.01, ha="left", fontweight="bold")
+    fig.suptitle(f"{M['name']}, 30 K target, paper bath", x=0.01, ha="left", fontweight="bold")
     fig.tight_layout()
     FIGURES.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIGURES / "profiles.png", dpi=130)
@@ -224,9 +227,9 @@ def fig_fronts():
     for ax, lab in zip(axes, ("heat front mass / solver's", "shock mass / solver's",
                               "front pressure (dense side) / solver's", r"$T_m / T_{rad}$, first cell")):
         ax.set_xscale("log")
-        ax.set_xlim(1e-2, 50)
+        ax.set_xlim(1e-2, T_END * 1e9)
         ax.axhline(1.0, color="#888", lw=0.8)
-        ax.axvline(2.0, color="#bbb", lw=0.8, ls=":")
+        ax.axvline(T_SEED * 1e9, color="#bbb", lw=0.8, ls=":")
         ax.set_xlabel("t [ns]")
         ax.set_ylabel(lab)
         ivd.style_axes(ax)
@@ -252,7 +255,7 @@ def table():
             runs = load(start, phys)
             if runs is None:
                 continue
-            for t_ns in (2.0, 5.0, 10.0, 20.0, 50.0):
+            for t_ns in ((T_SEED * 1e9, 5.0, 10.0, 20.0, 50.0) if MAT != "be" else (100.0, 200.0, 400.0, 700.0, 1000.0)):
                 t = t_ns * 1e-9
                 if t < runs[0]["t"][0] * 0.999:
                     continue
@@ -276,9 +279,32 @@ def table():
     print(text)
 
 
+def slider_page():
+    """The slider page of this material, from the Al page (results/misalignment/al_long/figures/slider)."""
+    tpl = (OUT.parent.parent / "al_long" / "figures" / "slider" / "index.html").read_text(encoding="utf-8")
+    if MAT == "al":
+        return
+    seed = f"{T_SEED * 1e9:g} ns"
+    end = f"{T_END * 1e9:g} ns" if T_END < 1e-6 else f"{T_END * 1e6:g} μs"
+    coupling = {"cu": "≈ 7.9, surface 4.1", "be": "≈ 7.3, surface 5.8"}[MAT]
+    dom = DOMAIN_MASS * 1e3
+    rep = [("<title>Al ablation to 50 ns</title>", f"<title>{M['name'].split(' ')[0]} ablation to {end}</title>"),
+           ("<h1>Al (Test 6) to 50 ns:", f"<h1>{M['name']} to {end}:"),
+           ("seeded at 2 ns, the first time Al's coupling t/t<sub>eq</sub> on the solver's own profile (≈ 7.5)",
+            f"seeded at {seed}, the first time {M['name'].split(' ')[0]}'s coupling t/t<sub>eq</sub> on the solver's own profile ({coupling})"),
+           ('aria-pressed="false">Seeded at 2 ns', f'aria-pressed="false">Seeded at {seed}'),
+           ("range: xlog ? [-2, Math.log10(190)] : [0, 190]", f"range: xlog ? [-2, Math.log10({dom:g})] : [0, {dom:g}]")]
+    for a, b in rep:
+        assert a in tpl, a
+        tpl = tpl.replace(a, b)
+    (FIGURES / "slider").mkdir(parents=True, exist_ok=True)
+    (FIGURES / "slider" / "index.html").write_text(tpl, encoding="utf-8")
+
+
 if __name__ == "__main__":
     FIGURES.mkdir(parents=True, exist_ok=True)
     table()
     fig_profiles()
     fig_fronts()
     slider_data(FIGURES / "slider" / "slider_data.json")
+    slider_page()

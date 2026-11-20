@@ -110,6 +110,11 @@ EXISTING = {
               **{f"seeded_imc{k}": f"misalignment/test3_on_the_solver/runs/seeded_IMC_30K_smeared_seed{k}.npz"
                  for k in (1, 2, 3)},
               **{f"cold_imc{k}": f"misalignment/test3_on_the_solver/runs/cold_IMC_30K_seed{k}.npz" for k in (1, 2, 3)}},
+    # Cu: al_long.py with LONG_MAT=cu (seeded at 1.5 ns, 320 mg/cm^2, to 50 ns), the same configuration
+    "test5": {**{n: f"misalignment/cu_long/runs/{n}.npz" for n in ("cold_2T", "cold_chi1000", "seeded_2T",
+                                                                    "seeded_chi1000")},
+              **{f"seeded_imc{k}": f"misalignment/cu_long/runs/seeded_imc{k}.npz" for k in (1, 2, 3)},
+              **{f"cold_imc{k}": f"misalignment/cu_long/runs/cold_imc{k}.npz" for k in (1, 2, 3)}},
     "test6": {"cold_2T": "misalignment/al_long/runs/cold_2T.npz",
               "cold_chi1000": "misalignment/al_long/runs/cold_chi1000.npz",
               "seeded_2T": "misalignment/al_long/runs/seeded_2T.npz",

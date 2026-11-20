@@ -1,0 +1,474 @@
+"""Figures, tables and slider data of the final results (final_results.py), one test at a time.
+
+    uv run python -m test_misalignment.final_figures test1 [test2 ...]       # all outputs
+    uv run python -m test_misalignment.final_figures test5 --only slider
+
+Outputs in results/final/<test>/figures/: final_<test>.png/.pdf (profiles and ratios to the solver
+at the paper's time and, if the runs go on, at the late time), fronts.png, table.md, and
+slider/{index.html, slider_data.json} (the interactive page, also published as an artifact).
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import logging
+import pickle
+from dataclasses import dataclass, replace
+
+import numpy as np
+
+logging.disable(logging.INFO)
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from rad_hydro_sim.verification import imc_vs_diffusion as ivd
+from test_misalignment import final_results as F
+
+K = ivd.K_PER_HEV
+REPO = F.REPO
+INK = "#1a1a1a"
+GAMMA = {}
+
+# --------------------------------------------------------------------------- test metadata
+TEST_LABEL = {"test1": "test1_full", "test2": "test2_full", "test3": "test3_smooth", "test4": "test4_full",
+              "test5": "test5_full", "test6": "test6_full"}
+SOLVER_PKL = {"test1": "test1_full", "test2": "test2_full", "test3": "test3_smooth", "test4": "test4_full",
+              "test5": "test5_full", "test6": "test6_full"}
+T_SEED = {"test1": 1e-10, "test2": 2e-10, "test3": 1e-10, "test4": 3e-10, "test5": 1.5e-9, "test6": 2e-9}
+T_END = {"test1": 2e-9, "test2": 2e-9, "test3": 2e-9, "test4": 50e-9, "test5": 50e-9, "test6": 50e-9}
+TITLE = {"test1": r"Test 1: Au, $\omega = 0$, $T_s = 1$ HeV",
+         "test2": r"Test 2: Au, $\omega = 0$, $T_s \propto t^{\tau}$, $\tau = 158/1285$",
+         "test3": r"Test 3: Au, $\omega = +0.5$", "test4": r"Test 4: Au, $\omega = -0.5$",
+         "test5": r"Test 5: Cu, $\omega = 0$", "test6": r"Test 6: Al, $\omega = 0$"}
+PLAIN = {k: v.replace("$", "").replace(r"\omega", "ω").replace(r"\propto", "∝").replace(r"\tau", "τ")
+         .replace("t^{τ}", "t^τ") for k, v in TITLE.items()}
+
+
+@dataclass(frozen=True)
+class Curve:
+    key: str          # slider / legend key
+    label: str
+    color: str
+    runs: tuple       # run names (several = IMC seeds, averaged)
+    ls: str = "-"
+    lw: float = 1.5
+    source: str = "final"     # final | phasec:<bath>
+
+
+# dataviz palette slots (categorical, fixed order); the solver is ink
+BLUE, ORANGE, GREEN, PURPLE, GREY, RED, GOLD = "#2a78d6", "#eb6834", "#1baf7a", "#6250d6", "#8a8f98", "#e34948", "#eda100"
+
+
+def curves(test: str, when: str):
+    """The curves of the final figure at the paper's time ('paper') or the late time ('late')."""
+    seeded_imc = tuple(f"seeded_imc{k}" for k in range(1, 6))
+    seed_ns = T_SEED[test] * 1e9
+    out = []
+    if when == "paper":
+        out += [Curve("pc_2T", "before: 2T diffusion, cold, 300 K, paper bath", GREY, ("diffusion",), "--", 1.1, "phasec:paper"),
+                Curve("pc_imc", "before: IMC, cold, 300 K, paper bath", GOLD, ("imc1", "imc2", "imc3"), "--", 1.1,
+                      "phasec:paper")]
+    if test in ("test5", "test6") and when == "paper":
+        out += [Curve("fcal_2T", "2T, cold, flux-calibrated bath", RED, ("cold_2T_fcal",), "-.", 1.3),
+                Curve("fcal_imc", "IMC, cold, flux-calibrated bath", PURPLE, ("cold_imc1_fcal",), "-.", 1.3)]
+    out += [Curve("chi1000", r"2T, $\chi = 1000$ (one-temperature limit), cold", PURPLE if test not in ("test5", "test6")
+                  or when == "late" else "#7d7d00", ("cold_chi1000",), ":", 1.6)]
+    if not (test == "test6" and when == "paper") and not (test == "test5" and when == "paper" and False):
+        out += [Curve("seeded_2T", f"2T diffusion, seeded at {seed_ns:g} ns", BLUE, ("seeded_2T",), "-", 1.5),
+                Curve("seeded_imc", f"IMC (mean of seeds), seeded at {seed_ns:g} ns", ORANGE, seeded_imc, "-", 1.8)]
+    return out
+
+
+# --------------------------------------------------------------------------- loading (three run formats)
+_cache = {}
+
+
+def _load_npz(path):
+    if path not in _cache:
+        _cache[path] = dict(np.load(path)) if path.exists() else None
+    return _cache[path]
+
+
+def run_file(test, name, source="final"):
+    if source.startswith("phasec"):
+        bath = source.split(":")[1]
+        return REPO / "results" / F.PHASE_C_DIRS[bath] / f"{F.PHASE_C[test]}_{name}.npz"
+    return F.run_path(test, name)
+
+
+def runs_of(test, curve):
+    out = []
+    for n in curve.runs:
+        d = _load_npz(run_file(test, n, curve.source))
+        if d is not None:
+            out.append(d)
+    return out
+
+
+def frame(d, t):
+    """(t, cell-centre mass, rho, p, u, T, Trad or None) of one run at the stored time nearest t."""
+    if "frames_t" in d:                      # test3_on_the_solver: snapshots + frames
+        k = int(np.argmin(np.abs(np.log(d["frames_t"] / t))))
+        ks = int(np.argmin(np.abs(np.log(d["t"] / t))))
+        if abs(np.log(d["t"][ks] / t)) <= abs(np.log(d["frames_t"][k] / t)) + 1e-12:
+            m = d["m"][ks]
+            g = lambda q: d[q][ks]
+            tt, Tr = d["t"][ks], d["T_rad"][ks] if "T_rad" in d else None
+            return tt, m, g("rho"), g("p"), g("u"), g("T_material"), Tr
+        m = d["m"][0]
+        return d["frames_t"][k], m, d["frames_rho"][k], d["frames_p"][k], d["frames_u"][k], d["frames_T"][k], None
+    k = int(np.argmin(np.abs(np.log(np.maximum(d["t"], 1e-30) / t))))
+    m = d["m"] if d["m"].ndim == 1 else d["m"][k]
+    Tr = d["T_rad"][k] if "T_rad" in d else None
+    return d["t"][k], m, d["rho"][k], d["p"][k], d["u"][k], d["T_material"][k], Tr
+
+
+def mean_frame(runs, t, grid):
+    """IMC seeds averaged on the grid; returns dict of arrays on the grid and the frame time."""
+    acc, tt = None, []
+    for d in runs:
+        t0, m, rho, p, u, T, Tr = frame(d, t)
+        if abs(np.log(t0 / t)) > 0.03:
+            continue
+        mc = m - 0.5 * np.diff(m, prepend=0.0)
+        f = on_grid(mc, rho, p, u, T, Tr, grid)
+        tt.append(t0)
+        acc = f if acc is None else {k: acc[k] + f[k] for k in acc}
+    if acc is None:
+        return None
+    return {k: v / len(tt) for k, v in acc.items()} | {"t": float(np.mean(tt)), "n": len(tt)}
+
+
+def on_grid(mc, rho, p, u, T, Tr, grid):
+    lg = np.log(grid)
+    lm = np.log(np.maximum(mc, 1e-30))
+    res = {}
+    for key, a in (("rho", rho), ("p", p), ("T", T), ("Trad", Tr if Tr is not None else T)):
+        a = np.maximum(np.asarray(a, float), 1e-300 if key in ("rho", "p") else 1.0)
+        res[key] = np.exp(np.interp(lg, lm, np.log(a), left=np.nan, right=np.nan))
+    res["u"] = np.interp(lg, lm, np.asarray(u, float), left=np.nan, right=np.nan)
+    if Tr is None:
+        res["Trad"] = np.full(grid.size, np.nan)
+    return res
+
+
+# --------------------------------------------------------------------------- the solver
+def solver(test):
+    p = F.SOLVERS / f"solver_{SOLVER_PKL[test]}.pkl"
+    with open(p, "rb") as f:
+        return pickle.load(f)
+
+
+def case_of(test):
+    return replace(ivd._hydro_case(ivd.HYDRO_CASES[TEST_LABEL[test]]), T_initial_Kelvin=F.T_TARGET)
+
+
+def gamma(test):
+    return case_of(test).r + 1.0
+
+
+def solver_on_grid(test, t, grid):
+    s, case = solver(test), case_of(test)
+    hs, ps = s.heat_solver, s.shock_solver
+    mf = float(hs.ablated_mass(time=t))
+    ms = float(np.ravel(ps.shocked_mass(time=t))[0])
+    res = {k: np.full(grid.size, np.nan) for k in ("rho", "p", "u", "T")}
+    ok = (grid > 2e-3 * mf) & (grid < 0.999 * ms)
+    if ok.sum() > 3 and (grid[ok] > mf).sum() > 2:
+        sol = s.solve(mass=grid[ok], time=t)
+        for key, name in (("rho", "density"), ("p", "pressure"), ("u", "velocity"), ("T", "temperature")):
+            res[key][ok] = np.asarray(sol[name])
+    ahead = grid >= ms
+    w = case.omega
+    x = ((1 - w) * grid[ahead] / case.rho0) ** (1 / (1 - w))
+    rho_a = case.rho0 * x ** (-w)
+    res["rho"][ahead] = rho_a
+    res["T"][ahead] = case.T_initial_Kelvin
+    res["u"][ahead] = 0.0
+    res["p"][ahead] = case.r * rho_a * case.f_Kelvin * case.T_initial_Kelvin**case.beta_Rosen * rho_a**(-case.mu)
+    res["Trad"] = res["T"].copy()
+    return res, mf, ms
+
+
+def grid_of(test, t_max):
+    s = solver(test)
+    ms = float(np.ravel(s.shock_solver.shocked_mass(time=t_max))[0])
+    mf0 = float(s.heat_solver.ablated_mass(time=1e-12))
+    return np.geomspace(max(mf0, 1e-7), 1.12 * ms, 360)
+
+
+# --------------------------------------------------------------------------- the final figure
+QTY = (("rho", r"$\rho$ [g cm$^{-3}$]", True, 1.0), ("p", r"$P$ [Mbar]", True, 1e-12),
+       ("u", r"$u$ [km s$^{-1}$]", False, 1e-5), ("T", r"$T$ [HeV]", True, 1 / K))
+
+
+def available(test, c):
+    return len(runs_of(test, c)) > 0
+
+
+def fig_final(test):
+    s = solver(test)
+    whens = ["paper"] + (["late"] if T_END[test] > 2e-9 * 1.01 else [])
+    times = {"paper": 2e-9, "late": T_END[test]}
+    nrow = 2 * len(whens)
+    fig, axes = plt.subplots(nrow, 4, figsize=(17, 3.3 * nrow), squeeze=False)
+    g = gamma(test)
+    for iw, when in enumerate(whens):
+        t = times[when]
+        grid = grid_of(test, t)
+        ref, mf, ms = solver_on_grid(test, t, grid)
+        prof, rat = axes[2 * iw], axes[2 * iw + 1]
+        for j, (key, lab, log, unit) in enumerate(QTY):
+            prof[j].plot(grid * 1e3, ref[key] * unit, color=INK, lw=2.0, label="semi-analytic solution", zorder=5)
+        for c in curves(test, when):
+            runs = runs_of(test, c)
+            if not runs:
+                continue
+            f = mean_frame(runs, t, grid)
+            if f is None:
+                continue
+            n = f"{c.label}" + (f" ({f['n']} seeds)" if f["n"] > 1 else "")
+            for j, (key, lab, log, unit) in enumerate(QTY):
+                prof[j].plot(grid * 1e3, f[key] * unit, color=c.color, ls=c.ls, lw=c.lw, label=n)
+                if key == "u":
+                    y = np.where(np.abs(ref["u"]) > 0.05 * np.nanmax(np.abs(ref["u"])), f["u"] / ref["u"], np.nan)
+                    y = np.where(grid > 1.3 * mf, y, np.nan)       # the blow-off velocity changes sign
+                elif key == "T":
+                    y = np.where(grid < 0.97 * ms, f[key] / ref[key], np.nan)
+                else:
+                    y = np.where(grid < 0.97 * ms, f[key] / ref[key], np.nan)
+                rat[j].plot(grid * 1e3, y, color=c.color, ls=c.ls, lw=c.lw)
+        for j, (key, lab, log, unit) in enumerate(QTY):
+            for ax in (prof[j], rat[j]):
+                ax.set_xscale("log")
+                ax.set_xlim(grid[0] * 1e3 * 3, grid[-1] * 1e3)
+                ax.axvline(mf * 1e3, color="#bbb", lw=0.7, ls=":")
+                ax.axvline(ms * 1e3, color="#bbb", lw=0.7, ls=":")
+                ivd.style_axes(ax, labelsize=9.5)
+            if log:
+                prof[j].set_yscale("log")
+            prof[j].set_ylabel(lab)
+            rat[j].set_ylabel(lab.split(" [")[0] + " / solution")
+            rat[j].axhline(1.0, color=INK, lw=0.9)
+            rat[j].set_ylim(0.8, 1.2)
+            rat[j].set_xlabel(r"$m$ [mg cm$^{-2}$]")
+        if test == "test3" or True:
+            prof[3].set_ylim(1e-4 if test != "test3" else 1e-5, 2.0)
+        prof[0].set_title(f"t = {t * 1e9:g} ns  (m$_f$/m$_s$ = {mf / ms:.3f}; dotted: heat front, shock)",
+                          loc="left", fontsize=10)
+    h, l = axes[0, 0].get_legend_handles_labels()
+    if len(whens) > 1:
+        h2, l2 = axes[2, 0].get_legend_handles_labels()
+        for hh, ll in zip(h2, l2):
+            if ll not in l:
+                h.append(hh)
+                l.append(ll)
+    fig.legend(h, l, loc="lower center", ncol=3, frameon=False, fontsize=9, bbox_to_anchor=(0.5, -0.005))
+    fig.suptitle(TITLE[test] + ": every correction", x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout(rect=(0, 0.06 + 0.02 * (len(whens) == 1), 1, 1))
+    out = REPO / "results" / "final" / test / "figures"
+    out.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out / f"final_{test}.png", dpi=150)
+    fig.savefig(out / f"final_{test}.pdf")
+    plt.close(fig)
+    print(f"  wrote   final_{test}.png")
+
+
+# --------------------------------------------------------------------------- fronts against time
+def fig_fronts(test):
+    s = solver(test)
+    hs, ps = s.heat_solver, s.shock_solver
+    p0 = hs.Pf * hs.A**hs.a3 * hs.B**hs.b3
+    fig, axes = plt.subplots(1, 4, figsize=(19, 4.2))
+    seen = set()
+    for when in ("paper", "late"):
+        for c in curves(test, when):
+            if c.key in seen or c.source != "final":
+                continue
+            seen.add(c.key)
+            for i, d in enumerate(runs_of(test, c)):
+                t = d["series_t"][1:]
+                ok = (t > 1e-12) & np.isfinite(d["m_heat"][1:])
+                t = t[ok]
+                if t.size < 3:
+                    continue
+                idx = np.unique(np.geomspace(1, t.size, 400).astype(int) - 1)
+                t = t[idx]
+                mf = np.array([float(hs.ablated_mass(time=x)) for x in t])
+                ms = np.array([float(np.ravel(ps.shocked_mass(time=x))[0]) for x in t])
+                kw = dict(color=c.color, ls=c.ls, lw=1.2, alpha=1.0 if i == 0 else 0.45, label=c.label if i == 0 else None)
+                axes[0].plot(t * 1e9, d["m_heat"][1:][ok][idx] / mf, **kw)
+                axes[1].plot(t * 1e9, d["m_shock"][1:][ok][idx] / ms, **kw)
+                pd = d["p_dense"] if "p_dense" in d else d["p_abl"]
+                axes[2].plot(t * 1e9, pd[1:][ok][idx] / (p0 * t**hs.c3), **kw)
+                if "Trad_surface" in d:
+                    axes[3].plot(t * 1e9, d["T_surface"][1:][ok][idx] / d["Trad_surface"][1:][ok][idx], **kw)
+    for ax, lab in zip(axes, ("heat front mass / solution", "shock mass / solution",
+                              "front pressure (dense side) / solution", r"$T_m / T_{rad}$ at the surface")):
+        ax.set_xscale("log")
+        ax.axhline(1.0, color="#888", lw=0.8)
+        ax.axvline(2.0, color="#bbb", lw=0.8, ls=":")
+        ax.set_xlabel("t [ns]")
+        ax.set_ylabel(lab)
+        ivd.style_axes(ax, labelsize=9.5)
+    axes[0].set_ylim(0.7, 1.4)
+    axes[1].set_ylim(0.8, 1.1)
+    axes[2].set_ylim(0.7, 1.3)
+    axes[3].set_ylim(0.3, 1.2)
+    axes[0].legend(frameon=False, fontsize=7.5)
+    fig.suptitle(TITLE[test] + ": fronts against time", x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout()
+    out = REPO / "results" / "final" / test / "figures"
+    fig.savefig(out / "fronts.png", dpi=140)
+    plt.close(fig)
+
+
+# --------------------------------------------------------------------------- table
+def table(test, times_ns=None):
+    s = solver(test)
+    hs, ps = s.heat_solver, s.shock_solver
+    p0 = hs.Pf * hs.A**hs.a3 * hs.B**hs.b3
+    g = gamma(test)
+    times_ns = times_ns or sorted({2.0, *([5.0, 10.0, 20.0, 50.0] if T_END[test] > 2.1e-9 else [1.0])})
+    lines = [f"# {PLAIN[test]}: final runs against the semi-analytic solution", "",
+             "Fronts and pressure: run over the solution's. Shocked region (1.5 m_f to 0.97 m_s): median (range) over "
+             "cells. IMC: mean of the seeds' profiles. Pressure: the largest in 15 cells beyond the heat front.", "",
+             "| run | t [ns] | heat front | shock | front pressure | ρ shocked | entropy shocked | u shocked |",
+             "|---|---|---|---|---|---|---|---|"]
+    seen = set()
+    for when in ("paper", "late"):
+        for c in curves(test, when):
+            if c.key in seen:
+                continue
+            seen.add(c.key)
+            runs = runs_of(test, c)
+            if not runs:
+                continue
+            for t_ns in times_ns:
+                t = t_ns * 1e-9
+                ts = [frame(d, t)[0] for d in runs]
+                if min(abs(np.log(x / t)) for x in ts) > 0.03:
+                    continue
+                mf = float(hs.ablated_mass(time=t))
+                ms = float(np.ravel(ps.shocked_mass(time=t))[0])
+                pdk = "p_dense" if "p_dense" in runs[0] else "p_abl"
+                v = [np.interp(np.log(t), np.log(np.maximum(d["series_t"][1:], 1e-30)), d[k][1:])
+                     for d in runs for k in ("m_heat", "m_shock", pdk)]
+                mh, msh, pd = np.nanmean(v[0::3]), np.nanmean(v[1::3]), np.nanmean(v[2::3])
+                rr, aa, uu = [], [], []
+                for d in runs:
+                    t0, m, rho, p, u, T, _ = frame(d, t)
+                    mc = m - 0.5 * np.diff(m, prepend=0.0)
+                    sh = (mc > 1.5 * mf) & (mc < 0.97 * ms)
+                    if sh.sum() < 3:
+                        continue
+                    ref = ps.solve(mass=np.asarray(mc[sh], float), time=t0)
+                    rr.append(rho[sh] / ref["density"])
+                    aa.append((p[sh] / rho[sh]**g) / (ref["pressure"] / ref["density"]**g))
+                    uu.append(u[sh] / ref["velocity"])
+                if not rr:
+                    continue
+                q = lambda a: f"{np.median(a):.3f} ({np.min(a):.3f}–{np.max(a):.3f})"
+                r_, a_, u_ = (np.mean(np.stack(x), axis=0) if len({len(y) for y in x}) == 1 else np.concatenate(x)
+                              for x in (rr, aa, uu))
+                lab = c.label + (f" ({len(runs)} seeds)" if len(runs) > 1 else "")
+                lines.append(f"| {lab} | {t_ns:g} | {mh / mf:.3f} | {msh / ms:.3f} | {pd / (p0 * t**hs.c3):.3f} | "
+                             f"{q(r_)} | {q(a_)} | {np.median(u_):.4f} |")
+    text = "\n".join(lines) + "\n"
+    out = REPO / "results" / "final" / test / "figures"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "table.md").write_text(text, encoding="utf-8")
+    print(text)
+
+
+# --------------------------------------------------------------------------- slider
+SLIDER_QTY = ("rho", "p", "u", "T", "Trad", "A")
+
+
+def slider_data(test, n_cold=110, n_seeded=90):
+    """Records for the slider page (results/misalignment/al_long/figures/slider/index.html format,
+    generalized): grid, meta, per start the times, solver fronts, and per run and quantity the frames as
+    base64 float32 [n_times x n_grid] (log10 for rho, p, T, Trad, A; u in km/s)."""
+    g = gamma(test)
+    t_end = T_END[test]
+    grid = grid_of(test, t_end)
+    seed = T_SEED[test]
+    starts = {"cold": np.geomspace(1e-11, t_end, n_cold), "seeded": np.geomspace(seed * 1.003, t_end, n_seeded)}
+    run_sets = {"cold": [("2T", "2T diffusion, χ = 1", BLUE, ("cold_2T",)),
+                         ("chi1000", "2T diffusion, χ = 1000", PURPLE, ("cold_chi1000",)),
+                         ("imc", "IMC", ORANGE, tuple(f"cold_imc{k}" for k in range(1, 6)))],
+                "seeded": [("2T", "2T diffusion, χ = 1", BLUE, ("seeded_2T",)),
+                           ("chi1000", "2T diffusion, χ = 1000", PURPLE, ("seeded_chi1000",)),
+                           ("imc", "IMC, mean of seeds", ORANGE, tuple(f"seeded_imc{k}" for k in range(1, 6)))]}
+    if test in ("test5", "test6"):
+        run_sets["cold"] += [("fcal", "2T, flux-calibrated bath", RED, ("cold_2T_fcal",)),
+                             ("tcal", "2T, T-calibrated bath", GOLD, ("cold_2T_tcal",))]
+    records = [dict(kind="grid", m_mg=(grid * 1e3).round(7).tolist(), gamma=g),
+               dict(kind="meta", title=f"{PLAIN[test]}: solver, 2T diffusion and IMC with every correction",
+                    seed_ns=seed * 1e9, t_end_ns=t_end * 1e9, test=test,
+                    runs=[dict(key=k, name=n, color=c) for k, n, c, _ in
+                          {x[0]: x for st in run_sets.values() for x in st}.values()])]
+
+    def pack(arr, key):
+        a = np.asarray(arr, dtype=float)
+        a = a * 1e-5 if key == "u" else np.log10(np.maximum(a, 1e-300))
+        a = np.where(np.isfinite(a), a, np.nan).astype(np.float32)
+        return base64.b64encode(a.tobytes()).decode()
+
+    for start, tt in starts.items():
+        sol = [solver_on_grid(test, t, grid) for t in tt]
+        for x in sol:
+            x[0]["A"] = x[0]["p"] / x[0]["rho"]**g
+        records.append(dict(kind="times", start=start, t_ns=(tt * 1e9).round(7).tolist(),
+                            mf_mg=[round(x[1] * 1e3, 7) for x in sol], ms_mg=[round(x[2] * 1e3, 7) for x in sol]))
+        for key in SLIDER_QTY:
+            records.append(dict(kind="data", start=start, run="solver", qty=key,
+                                b64=pack(np.stack([x[0][key] for x in sol]), key)))
+        for key_, name, color, names in run_sets[start]:
+            runs = [d for d in (_load_npz(F.run_path(test, n)) for n in names) if d is not None]
+            if not runs:
+                continue
+            frs = []
+            for t in tt:
+                f = mean_frame(runs, t, grid)
+                if f is None:
+                    f = {k: np.full(grid.size, np.nan) for k in ("rho", "p", "u", "T", "Trad")}
+                f["A"] = f["p"] / f["rho"]**g
+                frs.append(f)
+            for key in SLIDER_QTY:
+                records.append(dict(kind="data", start=start, run=key_, qty=key,
+                                    b64=pack(np.stack([x[key] for x in frs]), key)))
+            rows = []
+            pdk = "p_dense" if "p_dense" in runs[0] else "p_abl"
+            for t, (_, mf, ms) in zip(tt, sol):
+                vals = [np.interp(np.log(t), np.log(np.maximum(d["series_t"][1:], 1e-30)), d[k][1:], left=np.nan)
+                        for d in runs for k in ("m_heat", "m_shock")]
+                rows.append([round(float(np.nanmean(vals[0::2]) / mf), 4) if np.isfinite(np.nanmean(vals[0::2])) else None,
+                             round(float(np.nanmean(vals[1::2]) / ms), 4) if np.isfinite(np.nanmean(vals[1::2])) else None])
+            records.append(dict(kind="fronts", start=start, run=key_, rows=rows))
+    out = REPO / "results" / "final" / test / "figures" / "slider"
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "slider_data.json"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("[\n" + ",\n".join(json.dumps(r, allow_nan=True).replace("NaN", "null") for r in records) + "\n]\n")
+    html = (REPO / "src" / "test_misalignment" / "slider_template.html").read_text(encoding="utf-8")
+    (out / "index.html").write_text(html.replace("__TITLE__", PLAIN[test]), encoding="utf-8")
+    print(f"  wrote   {path.relative_to(REPO)} ({path.stat().st_size / 1e6:.1f} MB)")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("tests", nargs="+")
+    ap.add_argument("--only", choices=("final", "fronts", "table", "slider"))
+    a = ap.parse_args(argv)
+    for test in a.tests:
+        for what, fn in (("table", table), ("final", fig_final), ("fronts", fig_fronts), ("slider", slider_data)):
+            if a.only in (None, what):
+                fn(test)
+
+
+if __name__ == "__main__":
+    main()

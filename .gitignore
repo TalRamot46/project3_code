@@ -41,6 +41,9 @@ Thumbs.db
 !/results/phase_b/**
 !/results/phase_c/**
 !/results/misalignment/*/figures/**
+!/results/final/*/figures/**
+!/results/final/*/runs/*.json
+!/results/final/README.md
 !/results/misalignment/README.md
 !/results/imc_code/**
 !/results/hydro_sim/png/**

@@ -5,7 +5,7 @@
   angle   S8: N in {4, 8, 16, 32, 64} (double-Gauss) on Tests 1, 4, 6.
   space   S9: DD + fixup vs lumped LD on Test 1 at 250, 500, 1000 cells (and 2500).
   newton  S10: newton_outer = 0 vs 2 on Tests 1, 2 (the L1/L2 lag shared with IMC).
-  time    dt_ramp_max / 2 and / 4 on Test 1 (time discretization).
+  time    CFL and dt_ramp_max / 2 and / 4 on Test 1 (time discretization).
 Runs: results/sn/phase_d/runs; figures and tables: results/sn/phase_d.
 """
 from __future__ import annotations
@@ -49,10 +49,14 @@ def variants(study, test):
             out.append((f"N{N}_diffusion", dict(_cfg(test, N, store_scale=sc))))
         return out
     if study == "newton":
-        return [(f"newton{k}", dict(_cfg(test), **sn, sn_n_mu=16, sn_newton_outer=k)) for k in (0, 2)] + \
-               [("newton0_imc_dt", dict(_cfg(test), **sn, sn_n_mu=16))]
+        return [(f"newton{k}", dict(_cfg(test), **sn, sn_n_mu=16, sn_newton_outer=k)) for k in (0, 2)]
     if study == "time":
-        return [(f"dt{f}", dict(_cfg(test, dt_scale=1 / f, store_scale=f), **sn, sn_n_mu=16)) for f in (1, 2, 4)]
+        # dt is set by min(ramp cap, acoustic CFL); in the full runs the CFL binds, so the time
+        # step is refined through the CFL number (and the ramp cap with it).
+        from hydro_sim.problems.simulation_config import SimulationConfig
+        cfl = SimulationConfig().CFL
+        return [(f"dt{f}", dict(_cfg(test, dt_scale=1 / f, store_scale=f), CFL=cfl / f, **sn, sn_n_mu=16))
+                for f in (1, 2, 4)]
     raise ValueError(study)
 
 
@@ -80,6 +84,7 @@ def front(run, key="m_heat", t=2e-9):
 
 
 def report_angle(tests):
+    load_c(tests[0])          # imports rad_hydro_sim (which sets the 'classic' style) before restyling
     restyle()
     lines = ["## S8: convergence in the number of ordinates (Tests 1, 4, 6; DD, double-Gauss)", "",
              "| test | quantity at 2 ns | " + " | ".join(f"S_{n}" for n in ANGLES) + " | diffusion |",
@@ -107,15 +112,24 @@ def report_angle(tests):
     ax[1].set_title(rf"surface $T_s$: $|S_N/S_{{{ANGLES[-1]}}}-1|$ at 2 ns", loc="left", color=INK)
     for a in ax:
         a.set_xlabel("N")
+        a.set_xticks(ANGLES[:-1], [str(n) for n in ANGLES[:-1]])
+        a.minorticks_off()
         a.legend(fontsize=8)
     save(fig, OUT / "figures" / "s8_angular_convergence.png")
     return lines
 
 
 def report_space(test="test1"):
-    restyle()
+    from sn.verification.phase_c import IMC_DIR
     r = _load("space", test)
     imc = load_c(test)["imc"]
+    imc_fine = [dict(np.load(f)) for f in sorted(IMC_DIR.glob(f"{test}_fine_imc[0-9].npz"))]
+    laws = analytic_laws(test, [2e-9])
+    imc_pts = []                                   # (cells, fronts dict, energy) of the IMC runs
+    for runs_, cells in ((imc, RO.spec(test).N), (imc_fine, int(round(2.5 * RO.spec(test).N)))):
+        if runs_:
+            imc_pts.append((cells, imc_fronts(test, runs_), np.mean([q["budget_rad_in_left"][-1] for q in runs_])))
+    restyle()
     lines = [f"## S9: DD + fixup vs lumped LD vs diffusion on {test}, by mesh (S_16)", "",
              "| cells | DD heat front | LD heat front | diffusion heat front | DD shock | LD shock | diffusion shock "
              "| DD energy in | LD energy in | DD fixups |", "|---|---|---|---|---|---|---|---|---|---|"]
@@ -124,28 +138,30 @@ def report_space(test="test1"):
         Ns = [N for N in CELLS if f"N{N}_{scheme}" in r]
         for a, key in zip(ax, ("m_heat", "m_shock", "energy")):
             if key == "energy":
-                v = [r[f"N{N}_{scheme}"]["budget_rad_in_left"][-1] for N in Ns]
+                v = [r[f"N{N}_{scheme}"]["budget_rad_in_left"][-1] / 1e10 for N in Ns]
             else:
                 v = [front(r[f"N{N}_{scheme}"], key) * 1e3 for N in Ns]
             a.semilogx(Ns, v, mk, color=col, label={"dd": "S_16 DD + fixup", "ld": "S_16 lumped LD",
                                                     "diffusion": "diffusion"}[scheme])
-    laws = analytic_laws(test, [2e-9])
-    fr = imc_fronts(test, imc) if imc else {}
+    from sn.verification.phase_c import imc_at
     for a, key, j in zip(ax, ("m_heat", "m_shock", "energy"), (0, 1, None)):
         if key == "energy":
-            a.axhline(laws["energy_in"][0], color=MUTED, lw=1, label="paper closed form")
-            if imc:
-                a.axhline(np.mean([q["budget_rad_in_left"][-1] for q in imc]), color=IMC_COLOR, ls="-.",
-                          label="IMC, 400 cells")
+            a.axhline(laws["energy_in"][0] / 1e10, color=MUTED, lw=1, label="paper closed form")
+            a.plot([c for c, _, _ in imc_pts], [e / 1e10 for _, _, e in imc_pts], "D", color=IMC_COLOR, ms=8,
+                   label="IMC (3 seeds)")
         else:
             a.axhline(laws[key][0] * 1e3, color=MUTED, lw=1, label="semi-analytic")
-            if 2.0 in fr:
-                a.axhline(fr[2.0][0][j] * 1e3, color=IMC_COLOR, ls="-.", label="IMC, 400 cells")
+            pts = [(c, imc_at(fr, 2.0)) for c, fr, _ in imc_pts]
+            a.errorbar([c for c, h in pts if h is not None], [h[0][j] * 1e3 for c, h in pts if h is not None],
+                       yerr=[2e3 * h[1][j] for c, h in pts if h is not None], fmt="D", color=IMC_COLOR, ms=8,
+                       label="IMC (3 seeds, 2 s.e.)")
         a.set_xlabel("cells")
+        a.set_xscale("log")
+        a.set_xlim(180, 3500)
     ax[0].set_ylabel(r"$m$ [mg/cm$^2$]")
     ax[0].set_title("heat front at 2 ns", loc="left", color=INK)
     ax[1].set_title("shock at 2 ns", loc="left", color=INK)
-    ax[2].set_title(r"net energy in by 2 ns [erg/cm$^2$]", loc="left", color=INK)
+    ax[2].set_title(r"net energy in by 2 ns [$10^{10}$ erg/cm$^2$]", loc="left", color=INK)
     ax[0].legend(fontsize=8)
     ax[2].legend(fontsize=8)
     save(fig, OUT / "figures" / f"s9_{test}_mesh_dd_vs_ld.png")

@@ -16,9 +16,10 @@ Numbers: `summary.md`. Figures: `figures/test*_radiation_only.png` (one per test
   expected Test 4 above Test 5. Without hydro, however, Test 4's low-density surface layer
   is not thinner than Cu's hot layer (15 vs 11.7 mean free paths), so the ordering by 1/T
   is the expected one. Test 3 (w=+0.5) is the outlier: T = 179, yet it shows -0.7%. Its
-  front difference comes from the 25-cell graded mesh, where each cell at the front
-  is many mean free paths thick (the DD fixup region, plan finding 5), not from the
-  layer. Phase D (DD vs LD) quantifies this.
+  graded mesh leaves cells many mean free paths thick at the front (the DD fixup
+  region, plan finding 5). That is the likely cause, but it was not isolated here.
+  Phase D's mesh study shows the same mechanism on Test 1: DD + fixup's front
+  differs from LD's by 13% at 250 cells and by 0.4% at 2500.
 * **<mu^2> at the surface** stays at 1/3 to within 2.5% (0.325 in Al, the thinnest).
   At the bath face the incoming half-range is isotropic by construction, and the
   outgoing half is close to isotropic because the hot layer is >5 mean free paths thick.

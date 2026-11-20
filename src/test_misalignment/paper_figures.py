@@ -290,5 +290,43 @@ def fig_memory():
     save(fig, "memory")
 
 
+
+# --------------------------------------------------------------------------- structure of the solution
+def fig_structure():
+    """The solution of Test 1 at 1 ns against the Lagrangian mass: density, pressure, temperature, velocity."""
+    test, t = "test1", 1e-9
+    s = solver(test)
+    hs, ps = s.heat_solver, s.shock_solver
+    mf = float(hs.ablated_mass(time=t))
+    msh = float(np.ravel(ps.shocked_mass(time=t))[0])
+    m = np.concatenate((np.geomspace(0.02 * mf, 0.9999 * mf, 300), np.geomspace(1.0001 * mf, 0.9999 * msh, 300)))
+    sol = s.solve(mass=m, time=t)
+    rho, p, T, u = (np.asarray(sol[k]) for k in ("density", "pressure", "temperature", "velocity"))
+    c = case(test)
+    ma = np.geomspace(msh * 1.0001, 3 * msh, 30)
+    M = np.r_[m, ma] * 1e3
+    fig, ax = plt.subplots(figsize=(W1, 2.4))
+    ax.plot(M, np.r_[rho, np.full(ma.size, c.rho0)], color="#1a1a1a", label=r"$\rho$ [g cm$^{-3}$]")
+    ax.plot(M, np.r_[p / 1e12, np.full(ma.size, np.nan)], color="#2a78d6", label=r"$p$ [Mbar]")
+    ax.plot(M, np.r_[T / K * 10, np.full(ma.size, np.nan)], color="#eb6834", label=r"$10\,T$ [HeV]")
+    ax.plot(M, np.r_[np.abs(u) / 1e5, np.full(ma.size, np.nan)], color="#1baf7a", ls="--", label=r"$|u|$ [km s$^{-1}$]")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_ylim(5e-3, 2e3)
+    ax.set_xlim(M[0], M[-1])
+    for mv in (mf, msh):
+        ax.axvline(mv * 1e3, color="#888", lw=0.6, ls=":")
+    ax.text(np.sqrt(M[0] * mf * 1e3), 900, "ablated", ha="center", fontsize=7)
+    ax.text(np.sqrt(mf * msh) * 1e3, 900, "shocked", ha="center", fontsize=7)
+    ax.text(np.sqrt(msh * 3 * msh) * 1e3, 900, "cold", ha="center", fontsize=7)
+    ax.text(mf * 1e3 * 1.08, 1.5e-2, r"$m_f$", fontsize=7)
+    ax.text(msh * 1e3 * 1.08, 1.5e-2, r"$m_s$", fontsize=7)
+    ax.set_xlabel(r"$m$ [mg cm$^{-2}$]")
+    ax.legend(frameon=False, fontsize=6.3, loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=4,
+              handlelength=1.5, columnspacing=0.8)
+    fig.tight_layout()
+    save(fig, "structure")
+
+
 if __name__ == "__main__":
     main()

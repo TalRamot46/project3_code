@@ -62,25 +62,30 @@ class Curve:
 BLUE, ORANGE, GREEN, PURPLE, GREY, RED, GOLD = "#2a78d6", "#eb6834", "#1baf7a", "#6250d6", "#8a8f98", "#e34948", "#eda100"
 
 
-def curves(test: str, when: str):
-    """The curves of the final figure at the paper's time ('paper') or the late time ('late')."""
-    seeded_imc = tuple(f"seeded_imc{k}" for k in range(1, 6))
+def curves(test: str, when: str, everything: bool = False):
+    """The curves of the final figure at the paper's time ('paper') or the late time ('late').
+    everything=True adds the analytic (seeded) starts, for the tables and the slider."""
     seed_ns = T_SEED[test] * 1e9
+    imc = lambda start: tuple(f"{start}_imc{k}" for k in range(1, 6))
     out = []
     if when == "paper":
-        out += [Curve("pc_2T", "before: 2T diffusion, cold, 300 K, paper bath", GREY, ("diffusion",), "--", 1.1, "phasec:paper"),
-                Curve("pc_imc", "before: IMC, cold, 300 K, paper bath", GOLD, ("imc1", "imc2", "imc3"), "--", 1.1,
+        out += [Curve("pc_2T", "before: 2T diffusion, cold, 300 K, paper bath", GREY, ("diffusion",), "--", 1.0,
+                      "phasec:paper"),
+                Curve("pc_imc", "before: IMC, cold, 300 K, paper bath", GOLD, ("imc1", "imc2", "imc3"), "--", 1.0,
                       "phasec:paper")]
-    if test in ("test5", "test6") and when == "paper":
-        out += [Curve("fcal_2T", "2T, cold, flux-calibrated bath", RED, ("cold_2T_fcal",), "-.", 1.3),
-                Curve("fcal_imc", "IMC, cold, flux-calibrated bath", PURPLE, ("cold_imc1_fcal",), "-.", 1.3)]
-    out += [Curve("chi1000", r"2T, $\chi = 1000$ (one-temperature limit), cold", PURPLE if test not in ("test5", "test6")
-                  or when == "late" else "#7d7d00", ("cold_chi1000",), ":", 1.6)]
-    out += [Curve("relay_2T", f"2T diffusion, relay at {seed_ns:g} ns", GREEN, ("relay_2T",), "-", 1.5),
-            Curve("relay_imc", f"IMC, relay at {seed_ns:g} ns", RED, tuple(f"relay_imc{k}" for k in range(1, 6)), "-", 1.8)]
+        if test in ("test5", "test6"):
+            out += [Curve("fcal_2T", "2T, cold, flux-calibrated bath", RED, ("cold_2T_fcal",), "-.", 1.2),
+                    Curve("fcal_imc", "IMC, cold, flux-calibrated bath", "#c2185b", imc("cold")[:0] + tuple(
+                        f"cold_imc{k}_fcal" for k in range(1, 4)), "-.", 1.2)]
+    out += [Curve("chi1000", r"2T, $\chi = 1000$ (one-temperature limit), cold", PURPLE, ("cold_chi1000",), ":", 1.6)]
     if not (test == "test6" and when == "paper"):
-        out += [Curve("seeded_2T", f"2T diffusion, seeded at {seed_ns:g} ns", BLUE, ("seeded_2T",), "-", 1.5),
-                Curve("seeded_imc", f"IMC (mean of seeds), seeded at {seed_ns:g} ns", ORANGE, seeded_imc, "-", 1.8)]
+        out += [Curve("relay_2T", f"2T diffusion, relay at {seed_ns:g} ns", BLUE, ("relay_2T",), "-", 1.3),
+                Curve("relay_imc", f"IMC, relay at {seed_ns:g} ns", ORANGE, imc("relay"), "-", 1.7)]
+    if everything and not (test == "test6" and when == "paper"):
+        out += [Curve("seeded_2T", f"2T diffusion, analytic start at {seed_ns:g} ns", GREEN, ("seeded_2T",), "-", 1.0),
+                Curve("seeded_imc", f"IMC, analytic start at {seed_ns:g} ns", "#7d7d00", imc("seeded"), "-", 1.0)]
+    if everything and when == "paper" and test in ("test5", "test6"):
+        out += [Curve("tcal_2T", "2T, cold, T-calibrated bath", "#999900", ("cold_2T_tcal",), "-.", 1.0)]
     return out
 
 
@@ -236,8 +241,9 @@ def fig_final(test):
             for j, (key, lab, log, unit) in enumerate(QTY):
                 prof[j].plot(grid * 1e3, f[key] * unit, color=c.color, ls=c.ls, lw=c.lw, label=n)
                 if key == "u":
-                    y = np.where(np.abs(ref["u"]) > 0.05 * np.nanmax(np.abs(ref["u"])), f["u"] / ref["u"], np.nan)
-                    y = np.where(grid > 1.3 * mf, y, np.nan)       # the blow-off velocity changes sign
+                    with np.errstate(divide="ignore", invalid="ignore"):
+                        y = np.where(np.abs(ref["u"]) > 5e4, f["u"] / ref["u"], np.nan)   # |u| > 0.5 km/s
+                    y = np.where((grid < 0.8 * mf) | (grid > 1.3 * mf), y, np.nan)   # u changes sign at the front
                 elif key == "T":
                     y = np.where(grid < 0.97 * ms, f[key] / ref[key], np.nan)
                 else:
@@ -342,7 +348,7 @@ def table(test, times_ns=None):
              "|---|---|---|---|---|---|---|---|"]
     seen = set()
     for when in ("paper", "late"):
-        for c in curves(test, when):
+        for c in curves(test, when, everything=True):
             if c.key in seen:
                 continue
             seen.add(c.key)
@@ -399,19 +405,28 @@ def slider_data(test, n_cold=110, n_seeded=90):
     t_end = T_END[test]
     grid = grid_of(test, t_end)
     seed = T_SEED[test]
-    starts = {"cold": np.geomspace(1e-11, t_end, n_cold), "seeded": np.geomspace(seed * 1.003, t_end, n_seeded)}
+    starts = {"cold": np.geomspace(1e-11, t_end, n_cold), "relay": np.geomspace(seed * 1.003, t_end, n_seeded),
+              "seeded": np.geomspace(seed * 1.003, t_end, n_seeded)}
+    imc = lambda st: tuple(f"{st}_imc{k}" for k in range(1, 6))
     run_sets = {"cold": [("2T", "2T diffusion, χ = 1", BLUE, ("cold_2T",)),
-                         ("chi1000", "2T diffusion, χ = 1000", PURPLE, ("cold_chi1000",)),
-                         ("imc", "IMC", ORANGE, tuple(f"cold_imc{k}" for k in range(1, 6)))],
+                         ("chi1000", "2T diffusion, χ = 1000 (one-temperature limit)", PURPLE, ("cold_chi1000",)),
+                         ("imc", "IMC, mean of seeds", ORANGE, imc("cold"))],
+                "relay": [("2T", "2T diffusion, χ = 1", BLUE, ("relay_2T",)),
+                          ("chi1000", "2T diffusion, χ = 1000 (one-temperature limit)", PURPLE, ("cold_chi1000",)),
+                          ("imc", "IMC, mean of seeds", ORANGE, imc("relay"))],
                 "seeded": [("2T", "2T diffusion, χ = 1", BLUE, ("seeded_2T",)),
-                           ("chi1000", "2T diffusion, χ = 1000", PURPLE, ("seeded_chi1000",)),
-                           ("imc", "IMC, mean of seeds", ORANGE, tuple(f"seeded_imc{k}" for k in range(1, 6)))]}
+                           ("chi1000", "2T diffusion, χ = 1000 (one-temperature limit)", PURPLE, ("seeded_chi1000",)),
+                           ("imc", "IMC, mean of seeds", ORANGE, imc("seeded"))]}
     if test in ("test5", "test6"):
         run_sets["cold"] += [("fcal", "2T, flux-calibrated bath", RED, ("cold_2T_fcal",)),
+                             ("fcal_imc", "IMC, flux-calibrated bath", "#c2185b", tuple(f"cold_imc{k}_fcal" for k in (1, 2, 3))),
                              ("tcal", "2T, T-calibrated bath", GOLD, ("cold_2T_tcal",))]
+    seed_ns = f"{seed * 1e9:g}"
+    start_labels = {"cold": "Cold start (t = 0)", "relay": f"Relay start at {seed_ns} ns",
+                    "seeded": f"Analytic start at {seed_ns} ns"}
     records = [dict(kind="grid", m_mg=(grid * 1e3).round(7).tolist(), gamma=g),
                dict(kind="meta", title=f"{PLAIN[test]}: solver, 2T diffusion and IMC with every correction",
-                    seed_ns=seed * 1e9, t_end_ns=t_end * 1e9, test=test,
+                    seed_ns=seed * 1e9, t_end_ns=t_end * 1e9, test=test, start_labels=start_labels,
                     runs=[dict(key=k, name=n, color=c) for k, n, c, _ in
                           {x[0]: x for st in run_sets.values() for x in st}.values()])]
 
@@ -456,7 +471,7 @@ def slider_data(test, n_cold=110, n_seeded=90):
     out.mkdir(parents=True, exist_ok=True)
     path = out / "slider_data.json"
     with open(path, "w", encoding="utf-8") as f:
-        f.write("[\n" + ",\n".join(json.dumps(r, allow_nan=True).replace("NaN", "null") for r in records) + "\n]\n")
+        f.write("[\n" + ",\n".join(json.dumps(r, allow_nan=False) for r in records) + "\n]\n")
     html = (REPO / "src" / "test_misalignment" / "slider_template.html").read_text(encoding="utf-8")
     (out / "index.html").write_text(html.replace("__TITLE__", PLAIN[test]), encoding="utf-8")
     print(f"  wrote   {path.relative_to(REPO)} ({path.stat().st_size / 1e6:.1f} MB)")

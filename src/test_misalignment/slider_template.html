@@ -49,8 +49,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   </header>
   <div class="bar" role="group" aria-label="Controls">
     <div class="seg" role="group" aria-label="Start">
-      <button id="st-cold" aria-pressed="true">Cold start</button>
-      <button id="st-seeded" aria-pressed="false">Seeded</button>
+      <span id="starts"></span>
     </div>
     <button class="ctl" id="play" aria-label="Play">▶ Play</button>
     <button class="ctl" id="prev" aria-label="Previous frame">◀</button>
@@ -80,6 +79,7 @@ const PANELS = [
   {id: "p-A", qty: "A", title: "Entropy P/ρ^γ over the solver's (shocked matter)", log: false, ratio: true},
   {id: "p-eq", qty: "eq", title: "T_matter / T_rad (where T_rad > 0.01 HeV)", log: false},
 ];
+let START_LABEL = {cold: "Cold start", relay: "Relay start", seeded: "Analytic start"};
 let D = {grid: null, gamma: 1.3, times: {}, data: {}, fronts: {}}, start = "cold", frame = 0, timer = null, xlog = true;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
@@ -152,7 +152,7 @@ function computeRanges() {
   ranges = {};
   for (const P of PANELS) {
     let lo = Infinity, hi = -Infinity;
-    for (const st of ["cold", "seeded"]) {
+    for (const st of Object.keys(D.times)) {
       const nt = D.times[st].t_ns.length;
       for (let k = 0; k < nt; k += 2) for (const R of RUNS) {
         for (const q of (P.qty === "T" ? ["T", "Trad"] : [P.qty])) {
@@ -212,8 +212,7 @@ function draw(first) {
 function setStart(s) {
   const t = D.times[start].t_ns[frame];
   start = s;
-  document.getElementById("st-cold").setAttribute("aria-pressed", s === "cold");
-  document.getElementById("st-seeded").setAttribute("aria-pressed", s === "seeded");
+  for (const b of document.querySelectorAll("#starts button")) b.setAttribute("aria-pressed", b.dataset.start === s);
   const tt = D.times[s].t_ns;
   let best = 0;
   for (let i = 0; i < tt.length; i++) if (Math.abs(Math.log(tt[i] / t)) < Math.abs(Math.log(tt[best] / t))) best = i;
@@ -246,7 +245,7 @@ fetch("slider_data.json").then(r => r.json()).then(recs => {
       for (const R of r.runs) RUNS.push({key: R.key, name: R.name, color: R.color, dash: "solid", width: 1.6});
       document.getElementById("h1").textContent = r.title;
       document.title = r.title;
-      document.getElementById("st-seeded").textContent = "Seeded at " + r.seed_ns + " ns";
+      START_LABEL = r.start_labels || START_LABEL;
     }
     else if (r.kind === "times") D.times[r.start] = r;
     else if (r.kind === "data") D.data[r.start + "|" + r.run + "|" + r.qty] = decode(r.b64);
@@ -259,8 +258,14 @@ fetch("slider_data.json").then(r => r.json()).then(recs => {
   document.getElementById("status").textContent = "";
   draw(true);
   sl.addEventListener("input", e => { frame = +e.target.value; draw(false); });
-  document.getElementById("st-cold").onclick = () => setStart("cold");
-  document.getElementById("st-seeded").onclick = () => setStart("seeded");
+  const box = document.getElementById("starts");
+  for (const st of Object.keys(D.times)) {
+    const b = document.createElement("button");
+    b.dataset.start = st; b.textContent = START_LABEL[st] || st;
+    b.setAttribute("aria-pressed", st === start);
+    b.onclick = () => setStart(st);
+    box.appendChild(b);
+  }
   document.getElementById("play").onclick = togglePlay;
   document.getElementById("prev").onclick = () => step(-1);
   document.getElementById("next").onclick = () => step(1);

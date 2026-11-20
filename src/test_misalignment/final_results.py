@@ -76,16 +76,16 @@ LIGHT_RUNS = (*RELAY, "cold_2T", "cold_chi1000", "cold_2T_tcal", "cold_2T_fcal",
 SPECS = {
     # to 20 ns: m_f/m_s falls from 0.070 (2 ns) to 0.038 (Test 1), 0.081 to 0.053 (Test 2)
     "test1": TestSpec("test1_full", r"Test 1: Au, $\omega=0$, $T_s$ = 1 HeV", 2e-9, 20e-9, 1e-10,
-                      0.143, 2.16e-5, 5.3e-3, 2e-4, GOLD_RUNS, store_every=100),
+                      0.143, 2.16e-5, 5.3e-3, 2e-4, (*GOLD_RUNS, "cold_chi1000_L500"), store_every=100),
     "test2": TestSpec("test2_full", r"Test 2: Au, $\omega=0$, $T_s\propto t^{\tau}$", 2e-9, 20e-9, 2e-10,
-                      0.174, 1.78e-5, 8.7e-3, 2e-4, GOLD_RUNS, store_every=100),
+                      0.174, 1.78e-5, 8.7e-3, 2e-4, (*GOLD_RUNS, "cold_chi1000_L500"), store_every=100),
     # omega = -0.5: m_f ~ m_s before 0.1 ns (the patched solution needs t >> 0.1 ns); seeded at 0.3 ns
     # (t/t_eq = 16, m_f/m_s = 0.62).  Run to 50 ns, where m_f/m_s = 0.074: the patch fades.
     "test4": TestSpec("test4_full", r"Test 4: Au, $\omega=-0.5$", 2e-9, 50e-9, 3e-10,
-                      0.120, 2.16e-5, 8.5e-3, 2e-4, GOLD_RUNS, store_every=100),
+                      0.120, 2.16e-5, 8.5e-3, 2e-4, (*GOLD_RUNS, "cold_chi1000_L1000"), store_every=100),
     # Cu: t/t_eq = 5.7 at 1 ns, 9.9 at 2 ns; seeded at 1.5 ns.  To 50 ns (m_f/m_s = 0.037).
     "test5": TestSpec("test5_full", r"Test 5: Cu, $\omega=0$", 2e-9, 50e-9, 1.5e-9,
-                      0.320, 2e-5, 11.5e-3, 3e-4, LIGHT_RUNS, store_every=100),
+                      0.320, 2e-5, 11.5e-3, 3e-4, (*LIGHT_RUNS, "cold_chi1000_L500"), store_every=100),
     # Test 3 and Test 6: the cached runs of test3_on_the_solver and al_long (EXISTING) plus the new ones.
     # Test 3 is costly (1.7e6 steps: the 1e-13 cm surface cells of rho ~ x^-0.5 set dt).
     "test3": TestSpec("test3_smooth", r"Test 3: Au, $\omega=+0.5$", 2e-9, 2e-9, 1e-10,
@@ -95,7 +95,8 @@ SPECS = {
     "test6": TestSpec("test6_full", r"Test 6: Al, $\omega=0$", 2e-9, 50e-9, 2e-9,
                       0.19, 2e-5, 2e-2, 2e-4, (*RELAY, "cold_2T_tcal", "cold_2T_fcal", "cold_imc1_fcal",
                                                "cold_imc2_fcal", "cold_imc3_fcal", "seeded_imc4", "seeded_imc5",
-                                               "seeded_2T_h2", "seeded_imc1_h2", "cold_chi1000_h2"),
+                                               "seeded_2T_h2", "seeded_imc1_h2", "cold_chi1000_h2",
+                                               "cold_chi1000_L500"),
                       store_every=50),
 }
 # Test 3 and Test 6 were run by test3_on_the_solver and al_long with the same corrections; their
@@ -122,6 +123,14 @@ PHASE_C = {"test1": "test1_fine", "test2": "test2_fine", "test3": "test3_smooth"
 PHASE_C_DIRS = {"paper": "imc_vs_diffusion", "tcal": "imc_vs_diffusion_calibrated",
                 "fcal": "imc_vs_diffusion_calibrated_flux"}
 BATH_OF = {"tcal": "calibrated", "fcal": "calibrated_flux"}
+
+
+def solver_masses(test: str, t: float):
+    """(m_f, m_s) of the test's semi-analytic solution at t."""
+    import pickle
+    with open(SOLVERS / f"solver_{SPECS[test].label}.pkl", "rb") as f:
+        s = pickle.load(f)
+    return float(s.heat_solver.ablated_mass(time=t)), float(np.ravel(s.shock_solver.shocked_mass(time=t))[0])
 
 
 def relay_state(test: str):
@@ -158,7 +167,16 @@ def case_and_config(test: str, name: str, t_end: float | None = None):
     bath = next((x for x in parts[2:] if x in BATH_OF), "paper")
     refine = 2.0 if "h2" in parts[2:] else 1.0
     spec = replace(spec, h_surface=spec.h_surface / refine, h_shock=spec.h_shock / refine)
+    long = next((float(x[1:]) * 1e-9 for x in parts[2:] if x.startswith("L")), None)
+    if long:
+        # the patch-convergence runs ("_L<ns>"): to late times, domain and cells sized from the solver
+        mf, ms = solver_masses(test, long)
+        spec = replace(spec, t_end=long, domain_mass=1.15 * ms, layer_mass=max(spec.layer_mass, 1.1 * mf),
+                       h_shock=max(spec.h_shock, 1.15 * ms / 1500), store_every=max(spec.store_every, 200))
+        t_end = long
     t_end = t_end or spec.t_end
+    if long:
+        t_end = long
     hc = ivd.HYDRO_CASES[spec.label]
     base = ivd._hydro_case(replace(hc, x_max_mass=None), t_end)
     w = base.omega
@@ -256,6 +274,8 @@ def run(test: str, name: str, t_end: float | None = None, n_frames: int = 400, f
 
 def priority(name: str) -> int:
     """Queue order: diffusion first (minutes), then the final IMC runs, then the rest."""
+    if "_L" in name:
+        return 3
     if "imc" not in name and "h2" not in name:
         return 0
     if name in ("relay_imc1", "seeded_imc1"):

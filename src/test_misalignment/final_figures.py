@@ -334,7 +334,7 @@ def table(test, times_ns=None):
     g = gamma(test)
     times_ns = times_ns or sorted({2.0, *([5.0, 10.0, 20.0, 50.0] if T_END[test] > 2.1e-9 else [1.0])})
     lines = [f"# {PLAIN[test]}: final runs against the semi-analytic solution", "",
-             "Fronts and pressure: run over the solution's. Shocked region (1.5 m_f to 0.97 m_s): median (range) over "
+             "Fronts and pressure: run over the solution's. Shocked region (1.5 m_f to 0.97 of the nearer shock): median (range) over "
              "cells. IMC: mean of the seeds' profiles. Pressure: the largest in 15 cells beyond the heat front.", "",
              "| run | t [ns] | heat front | shock | front pressure | ρ shocked | entropy shocked | u shocked |",
              "|---|---|---|---|---|---|---|---|"]
@@ -362,7 +362,8 @@ def table(test, times_ns=None):
                 for d in runs:
                     t0, m, rho, p, u, T, _ = frame(d, t)
                     mc = m - 0.5 * np.diff(m, prepend=0.0)
-                    sh = (mc > 1.5 * mf) & (mc < 0.97 * ms)
+                    ms_run = np.interp(np.log(t0), np.log(np.maximum(d["series_t"][1:], 1e-30)), d["m_shock"][1:])
+                    sh = (mc > 1.5 * mf) & (mc < 0.97 * min(ms, ms_run if np.isfinite(ms_run) else ms))
                     if sh.sum() < 3:
                         continue
                     ref = ps.solve(mass=np.asarray(mc[sh], float), time=t0)

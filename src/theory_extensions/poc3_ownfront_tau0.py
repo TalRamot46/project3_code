@@ -13,7 +13,10 @@ def ser(test, chi):
     fs = sorted(glob.glob(str(S / f"{test}_Dirichlet{tag}_[0-9]*ns.npz")), key=lambda s: float(s.split("_")[-1][:-6]))
     d = [np.load(f) for f in fs]
     out = {k: np.concatenate([x[k] for x in d]) for k in ("series_t", "m_rhomax", "p_rhomax", "m_shock")}
-    if WHICH.startswith("marker"):
+    if WHICH.startswith("fmarker"):
+        mk = np.concatenate([x["fmarker"] for x in d]); kq = int(WHICH[7:])
+        out["m_rhomax"], out["p_rhomax"] = mk[:, kq, 0], mk[:, kq, 1]
+    elif WHICH.startswith("marker"):
         mk = np.concatenate([x["marker"] for x in d]); kq = int(WHICH[6:])
         out["m_rhomax"], out["p_rhomax"] = mk[:, kq, 0], mk[:, kq, 1]
     return out

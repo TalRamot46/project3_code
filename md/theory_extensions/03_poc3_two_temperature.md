@@ -189,18 +189,26 @@ Q is the physical heating rate in units of e/t, independent of χ in the 1T limi
 
 The 30% overestimate of §9 is gone: errors are now ≤0.8% (deficits within 7–15% of their size).
 
-## 11. Test 4's shocked region is not adiabatic
+## 11. Test 4: the shocked region *is* adiabatic; a flux-based marker (`adiabatic_marker.flux_markers`, `poc3_test4_frontflux.py`)
 
-**Diagnosis.** The marker track is noisy in Test 4. The flux-divergence heating Q_F = t(−∂F/∂m)/e, which is independent of χ, shows why:
+**Correction.** An earlier version of this section claimed that Test 4's shocked layer conducts radiation (local Q_F ≈ 0.1–0.4). That was wrong.
+- The local Q_F is a second difference of a tiny radiation field. It oscillates in sign and nets to nothing.
+- The *net* flux crossing the heat front into the target is F_b ≈ 10⁻⁴–10⁻⁵ of the surface flux. Over a time t it delivers ≤0.3% of the shocked layer's energy at 0.5 ns, and <0.05% after 1.5 ns.
+- Adding implicit 1T radiative conduction to the target (`TargetHydro.cond`) changes the Test 4 POC-2 shock by <0.1% at every time.
+- **So the S–M assumption of a pure-hydro shocked region holds in Test 4.** POC-2's remaining residual and the ε² front lead are not conduction. They remain attributed to the O(ε²) front structure (`02` §4).
 
-| | Q_F at 1–3 m_heat, 1 ns |
-|---|---|
-| Test 1 | ~10⁻⁴ |
-| **Test 4** | **0.07–0.46**, both at χ = 1000 and at χ = 1 |
+**The same noise made the local-Q marker jumpy.** The robust interface uses an integral criterion: the first face past 0.7 m_heat where the radiative flux has fallen below 10⁻³ of the surface flux (with T_m < T_r(0)/2). Everything beyond it receives <0.1% of the drive's heating, so it is adiabatic by construction.
 
-The strong shock into the light ω = −½ target heats matter to ≈ 0.2 T_s. Radiation then conducts through the shocked layer at about 10% of its internal energy per t.
+**Own-boundary test** with the flux marker (h/2 runs, `--store_every 10`):
 
-**Consequence.** That breaks an S–M assumption (a pure-hydro shocked region), and it breaks it already in 1T. It was checked before only for Test 3, where H/e ≈ 10⁻¹² (`md/misalignment/08`). For Test 4 the reduced target must carry 1T heat conduction; a better marker cannot fix it. It is also the leading suspect for POC-2's remaining Test 4 residual (−3.7% at 2 ns) and its ε²-scaling heat-front lead (conduction ahead of the front).
+| case | target/sim m_s (0.25 / 0.5 / 1 / 2 ns) | 2T/1T target vs sim |
+|---|---|---|
+| Test 1 χ = 1000 / 1 / 0.3 | 0.998–1.000 | χ = 1: 0.9374/0.9570/0.9709/0.9806 vs 0.9374/0.9565/0.9711/0.9806; χ = 0.3 within 0.03% |
+| Test 4 χ = 1000 | 0.983 / 0.984 / 0.989 / 0.992 | — |
+| Test 4 χ = 1 | 1.002 / 0.989 / 0.991 / 0.993 | 0.988/0.976/0.987/0.991 vs 0.970/0.972/0.985/0.990 |
+| Test 4 χ = 0.3 | breaks after 0.25 ns | — |
+
+**Why Test 4 at χ = 0.3 breaks.** Up to about 0.3 ns the 2T heat front reaches the shock (m_heat ≈ m_shock = 6.6×10⁻⁴ at 0.28 ns): the wave goes *supersonic*, as in Garnier's large-χ₀ branch. No adiabatic slab is left between front and shock, so the boundary reduction does not apply there. **Validity condition of the reduction: m_b < m_shock with margin.**
 
 ## 12. Test 3 (`poc3_test3.py`, `poc3_test3_ownfront.py`, `poc3_test3_predict.py`)
 

@@ -5,7 +5,7 @@ import _paths, sys, argparse, time, os  # noqa
 os.environ.setdefault("TQDM_DISABLE", "1")
 from dataclasses import replace
 import numpy as np
-from adiabatic_marker import markers, Q_CUTS
+from adiabatic_marker import markers, Q_CUTS, flux_markers, F_CUTS
 OUT = _paths.RESULTS / "poc2" / "sim"; OUT.mkdir(parents=True, exist_ok=True)
 
 if __name__ == "__main__":
@@ -35,14 +35,15 @@ if __name__ == "__main__":
         m = hist.m[0]; rho_init = ivd._initial_density(m, case)
         fr_ = np.array([fr.fronts(m, hist.T_material[j], hist.rho[j], hist.p[j], rho_init) for j in range(hist.t.size)])
         # density peak just beyond the heat front (start of the adiabatic target) and its pressure, per frame
-        mrho = np.full(hist.t.size, np.nan); prho = np.full(hist.t.size, np.nan); mk = np.full((hist.t.size, len(Q_CUTS), 2), np.nan)
+        mrho = np.full(hist.t.size, np.nan); prho = np.full(hist.t.size, np.nan); mk = np.full((hist.t.size, len(Q_CUTS), 2), np.nan); fk = np.full((hist.t.size, len(F_CUTS), 2), np.nan)
         for q in range(hist.t.size):
             if np.isfinite(fr_[q, 0]):
                 mcq = hist.m[q] - 0.5 * np.diff(hist.m[q], prepend=0.0)
                 jq = int(np.searchsorted(mcq, fr_[q, 0])); seg_ = hist.rho[q][jq:jq + 40]
                 kq = jq + int(np.argmax(seg_)); mrho[q] = mcq[kq]; prho[q] = hist.p[q][kq]
                 mk[q] = markers(hist.t[q], hist.m[q], hist.T_material[q], hist.T[q], hist.rho[q], hist.p[q], case, fr_[q, 0])
+                fk[q] = flux_markers(hist.m[q], hist.T_material[q], hist.T[q], hist.rho[q], hist.p[q], case, fr_[q, 0])
         j = hist.t.size - 1
         np.savez(seg, t=hist.t[j], m=m, rho=hist.rho[j], p=hist.p[j], u=hist.u[j], T_material=hist.T_material[j], T_rad=hist.T[j],
-                 series_t=hist.t, m_heat=fr_[:, 0], m_shock=fr_[:, 1], p_dense=fr_[:, 2], T_surface=hist.T_material[:, 0], wall=w, m_rhomax=mrho, p_rhomax=prho, marker=mk, q_cuts=np.array(Q_CUTS))
+                 series_t=hist.t, m_heat=fr_[:, 0], m_shock=fr_[:, 1], p_dense=fr_[:, 2], T_surface=hist.T_material[:, 0], wall=w, m_rhomax=mrho, p_rhomax=prho, marker=mk, q_cuts=np.array(Q_CUTS), fmarker=fk, f_cuts=np.array(F_CUTS))
         print(f"  {seg.name}: cells={m.size} steps={len(meta['energy_budget']['t'])-1} wall={w:.0f}s m_heat={fr_[j,0]:.4e} m_shock={fr_[j,1]:.4e} p={fr_[j,2]:.4e}", flush=True)

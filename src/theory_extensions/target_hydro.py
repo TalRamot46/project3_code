@@ -18,6 +18,35 @@ class TargetHydro:
     them; the first remaining node is the front.
     """
 
+    cond = None   # dict(g, alpha, lam, f, beta, mu) in Kelvin units -> 1T radiative conduction in the target (POC-3 / Test 4)
+
+    def conduct(self, e, v, dt, k):
+        """Implicit 1T radiative conduction on the active cells k.., zero flux at the front and the far wall.
+        F = -(c/(3 kappa)) d(aT^4)/dm,  kappa = rho^lam/(g T^alpha) per mass  ->  F = -D V^lam dTheta/dm, Theta = T^(4+alpha),
+        D = 4 a c g / (3 (4+alpha)).  e = f T^beta V^mu.  Linearised backward Euler in Theta, two Picard passes."""
+        import scipy.linalg
+        c = self.cond; A, C = 7.5646e-15, 2.99792458e10
+        n = 4.0 + c["alpha"]; D = 4 * A * C * c["g"] / (3 * n)
+        ee, vv, dm = e[k:], v[k:], self.dm[k:]
+        T = np.maximum((ee / (c["f"] * vv ** c["mu"])) ** (1 / c["beta"]), 1.0)
+        Th0 = T ** n
+        Th = Th0.copy()
+        for _ in range(2):
+            Tc = Th ** (1 / n)
+            dedTh = c["beta"] * c["f"] * Tc ** (c["beta"] - 1) * vv ** c["mu"] / (n * Tc ** (n - 1))      # de/dTheta
+            Vl = (0.5 * (vv[1:] + vv[:-1])) ** c["lam"]
+            K = D * Vl / (0.5 * (dm[1:] + dm[:-1]))                                                      # face conductances
+            ab = np.zeros((3, ee.size))
+            diag = dedTh * dm / dt
+            ab[1] = diag.copy(); ab[1, :-1] += K; ab[1, 1:] += K
+            ab[0, 1:] = -K; ab[2, :-1] = -K
+            rhs = dedTh * dm / dt * Th0
+            Th = np.maximum(scipy.linalg.solve_banded((1, 1), ab, rhs), 1.0)
+        # energy change consistent with the linearisation
+        e_new = ee + dedTh * (Th - Th0)
+        out = e.copy(); out[k:] = np.maximum(e_new, 1e-30)
+        return out
+
     def __init__(self, *, rho0, omega, gamma, m_front, p_front, m_max, n_cells=3000,
                  front="massive", cfl=0.4, q_quad=1.5, q_lin=0.3):
         assert front in ("massive", "massless")
@@ -99,6 +128,8 @@ class TargetHydro:
             dv = v_new - v
             # ideal gas: e1 = e0 - (0.5 (p0 + p1) + q) dv with p1 = r e1 / v1
             e = np.maximum((e - (0.5 * p + q) * dv) / (1.0 + 0.5 * r * dv / v_new), 1e-30)
+            if self.cond is not None:
+                e = self.conduct(e, v_new, dt, k)
             v, u = v_new, u_new
             p = r * e / v
             t += dt

@@ -23,8 +23,12 @@ eps = lambda t: mf(t) / ps.shocked_mass(time=t)
 dPrel = F["dPf_dg"] / h.Pf
 times = np.array([0.5, 1, 2, 5, 10]) * 1e-9
 sims = {}
-for f in glob.glob(str(R / "sim" / f"{test}_Dirichlet_[0-9]*ns.npz")):
+for f in glob.glob(str(R / "sim" / "v1" / f"{test}_Dirichlet_[0-9]*ns.npz")):
     d = np.load(f); sims[round(float(d["t"]) * 1e9, 3)] = float(d["m_shock"][-1])
+import os
+COND = os.environ.get("COND", "0") == "1"
+KPH = 100 * 1.60218e-12 / 1.380649e-16
+cond = dict(g=1.0 / (7200 * KPH ** 1.5), alpha=1.5, lam=0.2, f=3.4e13 / KPH ** 1.6, beta=1.6, mu=0.14)
 drives = {
     "rigid": (mf, lambda t, v, m: pf(t)),
     "f1": (mf, lambda t, v, m: pf(t) * (1 + g(t) * dPrel)),
@@ -35,6 +39,7 @@ out = dict(test=test, n_cells=ncell, times_ns=(times * 1e9).tolist(), sim={str(k
 for name, (mfun, pfun) in drives.items():
     w = time.time()
     th = TargetHydro(rho0=19.32, omega=om, gamma=1.25, m_front=mfun, p_front=pfun, m_max=1.4 * ps.shocked_mass(time=times[-1]), n_cells=ncell, front="massless")
+    if COND: th.cond = cond
     snaps, _ = th.run(times)
     ms = []
     for s in snaps:
@@ -44,4 +49,4 @@ for name, (mfun, pfun) in drives.items():
     print(f"{test} {name:14s} ({time.time()-w:4.0f}s): " + "  ".join(
         f"{tn:g}ns sim/model={sims.get(round(tn,3), np.nan)/m:.4f}" for tn, m in zip(times * 1e9, ms)), flush=True)
 print(f"{test} patched        : " + "  ".join(f"{tn:g}ns sim/model={sims.get(round(tn,3), np.nan)/m:.4f}" for tn, m in zip(times * 1e9, out['patched'])))
-json.dump(out, open(R / f"shock_side_{test}_N{ncell}.json", "w"), indent=1)
+json.dump(out, open(R / f"shock_side_{test}_N{ncell}{'_cond' if COND else ''}.json", "w"), indent=1)

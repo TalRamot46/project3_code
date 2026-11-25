@@ -9,7 +9,9 @@ from au_kwargs import au_heat_kwargs
 from coupled_critical import heat_solve
 from target_hydro import TargetHydro, shock_mass
 S = _paths.RESULTS / "poc2" / "sim"; OUT = _paths.RESULTS / "poc3"; T3 = _paths.REPO / "results" / "misalignment" / "test3_on_the_solver" / "runs"
+import os
 L1, EX, KQ = 101.0, 79 / 96, 1
+MK = os.environ.get("MARKER", "fmarker")      # fmarker (flux, robust) | marker (local Q)
 h = heat_solve(au_heat_kwargs(tau=0.0), 0.0)
 mf = lambda t: h.ablated_mass(time=t); pf = lambda t: h.Pf * h.p_scale(t)
 
@@ -17,7 +19,7 @@ def track(test, chi):
     tag = ("" if chi == 1000 else f"_chi{chi:g}") + "_h2"
     fs = sorted(glob.glob(str(S / f"{test}_Dirichlet{tag}_[0-9]*ns.npz")), key=lambda s: float(s.split("_")[-1][:-6]))
     d = [np.load(f) for f in fs]
-    t = np.concatenate([x["series_t"] for x in d]); mk = np.concatenate([x["marker"] for x in d])[:, KQ]
+    t = np.concatenate([x["series_t"] for x in d]); mk = np.concatenate([x[MK] for x in d])[:, KQ]
     ms = np.concatenate([x["m_shock"] for x in d])
     ok = np.isfinite(mk[:, 0]) & (t > 1e-12); o = np.argsort(t[ok])
     t, nm, npp = t[ok][o], (mk[ok, 0] / mf(t[ok]))[o], (mk[ok, 1] / pf(t[ok]))[o]
@@ -65,4 +67,4 @@ for chi in (0.3, 1, 3):
     r_sim = simr(tag) / simr("_h2")
     print(f"test1 chi={chi:<4g} 2T/1T m_s model " + " ".join(f"{x:.4f}" for x in ms2 / ms1) + " | sim " + " ".join(f"{x:.4f}" for x in r_sim), flush=True)
     out[f"test1_{chi:g}"] = dict(model=(ms2 / ms1).tolist(), sim=r_sim.tolist())
-json.dump(out, open(OUT / "tau0_tables.json", "w"), indent=1)
+json.dump(out, open(OUT / f"tau0_tables_{MK}.json", "w"), indent=1)

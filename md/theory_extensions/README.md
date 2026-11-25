@@ -4,6 +4,7 @@
 
 | doc | content | status |
 |---|---|---|
+| [00_intuition.md](00_intuition.md) | **plain-words explanation** of the problem, the two approximations, and the idea behind each POC; one-minute summary | — |
 | [01_poc1_coupled_critical_line.md](01_poc1_coupled_critical_line.md) | POC-1: the exactly self-similar *coupled* (un-patched) ablation + shock solution on the critical line ω\*(τ); rad-hydro check at the Garnier point; response to the external review | done, validated |
 | [02_poc2_first_order_off_line.md](02_poc2_first_order_off_line.md) | POC-2: the first-order correction off the line (all paper tests): heat-side body force, then the target driven at the moving front | done, validated |
 | [03_poc3_two_temperature.md](03_poc3_two_temperature.md) | POC-3: two-temperature (near-LTE) effects: coupling map, slaved interior gap, universality in Λ, decay-law criterion | partial |
@@ -27,6 +28,23 @@
    - Test 3's inner adiabat (data before 10 ps), and Test 3 tables like-for-like (Dirichlet vs Marshak).
 
 ---
+
+## 0. Benchmark: S–M vs the extended model against rad-hydro (`benchmark.py`, Dirichlet T_s)
+
+![benchmark](../../results/theory_extensions/benchmark.png)
+
+Shock position, sim/model (S–M → extended). Times: 2 ns for Tests 1 and 4, 0.25 ns at the Garnier point.
+
+| case | 1T (χ = 1000) | χ = 3 | χ = 1 | χ = 0.3 |
+|---|---|---|---|---|
+| Garnier point, ρ₀ = 2 | 1.020 → **1.003** | 0.965 → **0.993** | 0.901 → **0.992** | 0.802 → **0.979** |
+| Test 1 | 0.983 → **1.003** | 0.975 → **1.001** | 0.964 → **1.002** | 0.936 → **1.004** |
+| Test 4 (2T tables transferred from Test 1) | 0.870 → **0.962** | 0.867 → **0.957** | 0.861 → **0.954** | 0.845 → **0.949** |
+
+What the table shows:
+- **2T.** The 2T part of the extension removes the coupling-dependent error everywhere: the extended column hardly depends on χ.
+- **Test 4.** The remaining 4–5% is the 1T second-order front structure (open).
+- **Garnier at χ = 10** (not in the table): 0.999 → 0.994, i.e. the 1T and 2T errors of S–M partly cancel there.
 
 ## 1. The models
 

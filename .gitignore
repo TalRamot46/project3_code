@@ -76,3 +76,9 @@ results/final/*/figures/slider/slider_data.json
 !/results/final/paper/
 !/results/final/paper/**
 !/results/final/convergence.md
+
+# validation suite (src/validation_suite): figures + summary tracked, run data not
+!/results/validation_suite/**/figures/**
+!/results/validation_suite/**/summary.json
+!/results/validation_suite/overnight.log
+/src/validation_suite/.km_cache/

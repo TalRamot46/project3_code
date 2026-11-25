@@ -78,3 +78,9 @@ S–M patches a one-temperature heat wave to an adiabatic shock.
 - **POC-3:** two-temperature effects collapse on Λ and reach the shock only through the history of the adiabatic boundary, once that boundary is placed past the radiatively heated layer. With tables from one χ sweep, the S–M errors of up to 20% at χ = 1 and 0.3 become ≤2% (Garnier, Test 1).
 
 **Still open:** the formula for the 2T drive at the shock's boundary (the precursor itself is solved and matched), Test 4's second-order front stretch, and Test 3's early entropy (runs pending).
+
+## 8. Independent checks (validation suite, 26 Nov) — see md/validation_suite/
+
+- **Is the 2T radiation code trustworthy?** Yes. It reproduces the six exact non-equilibrium Marshak waves of Derei, Krief & McClarren (2024). These waves have separate opacities, β ≠ 4 and ρ ∝ x^−ω. The L1 error is 1e-4 to 3e-3 at 1000 cells, and it falls as the mesh is refined. One case fails: Test 6 with a Marshak bath, where the density vanishes at the wall, goes unstable.
+- **Was POC-1 only good at the Garnier point?** No. Along the whole gold critical line (τ from 10/23 down to 0, ω from 0 to 0.503, ε from 0.1 to 0.35) it gets the shock mass within 0.5%. S–M misses by up to 2.3% (5.4% in pressure). The S–M error grows linearly with ε and is largest where the heat-side velocity exponent a_u is largest, as the patch-error law says. On the line, POC-1 is the closed 1T theory.
+- **Does the 2T table transfer?** Partly. Tables trained only at G1 cut the shock-mass error 15× at G1 (χ = 1). At G3, which they never saw, the cut is 3–5×. Toward τ = 0 the pressure-loss curve Φ(Λ) shifts up a little. So Φ really depends weakly on τ, Φ(Λ; τ). This is the same reason Tests 1 and 4 needed their own tables.

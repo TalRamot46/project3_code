@@ -11,6 +11,13 @@
 
 ## Status at a glance (26 Nov 2026)
 
+> **Validation suite (26 Nov 2026, branch `feat/validation-suite`):**
+> - Suite A: the 2T diffusion numerics are verified against the Derei, Krief & McClarren (2024) exact non-equilibrium solutions.
+> - Suite B: POC-1 holds to ≤ 0.5% in m_s along the whole Au critical line (G1–G5, ε ≤ 0.35). S–M errs by up to 2.3%.
+> - Suite B, 2T: POC-3's G1-trained tables cut the 2T error 15× at G1 and 3–5× at G3 (out of sample). The transfer weakens at τ = 0.
+>
+> Details: [../validation_suite/README.md](../validation_suite/README.md). Report: `project3_docs/validation_report/main.pdf`.
+
 | piece | kind | state | accuracy against rad-hydro | where |
 |---|---|---|---|---|
 | Coupled solution on the critical line (POC-1) | closed theory (ODE) | done | shock 0.2%, pressure 0.5% | 01 |

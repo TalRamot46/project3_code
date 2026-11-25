@@ -1,6 +1,6 @@
 # Runs, meshes and how to reproduce them
 
-Reference for the topic docs. Branch `feat/patching-poc`. Run data (`.npz`, untracked) is in `results/misalignment/<study>/runs/`, figures and tables in `.../figures/` ([results/misalignment/README.md](../../results/misalignment/README.md)). Phase C runs (Tests 1–6 under three baths) are in `results/imc_vs_diffusion{,_calibrated,_calibrated_flux}/` ([../phase_c/bath_calibration.md](../phase_c/bath_calibration.md)).
+Reference for the topic docs. Branch `feat/patching-poc`. Run data (`.npz`, untracked) is in `results/misalignment/<study>/runs/`, figures and tables in `.../figures/` ([results/misalignment/README.md](../../results/misalignment/README.md)). Phase C runs (Tests 1–6 under three baths) are in `results/imc_vs_diffusion{,_calibrated,_calibrated_flux}/` ([../phase_c/bath_calibration.md](archive/bath_calibration.md)).
 
 ## Meshes (Test 3)
 
@@ -25,6 +25,7 @@ IMC everywhere: 2000 emission + 2000 bath packets per step, census capped at 20 
 | `test3_transparency` | `dense_cold_2T_30K[_chi100]`, `dense_cold_IMC_30K_seed1` (profiles every 1000 steps); `--pdrive` twins `{cold,seeded}_{rad,hydro}_p_{solver,2T}` | 22 / 26 / 103 min; twins 14–87 min | [01_surface_equilibrium.md § 2](01_surface_equilibrium.md), [03_startup.md § 3](03_startup.md), [05_shocked_region.md § 2](05_shocked_region.md) |
 | `light_analytic_start` | `{al,be}_{cold,analytic}_paper[_n2500]`, `al_analytic_calibrated[_flux]`, `be_analytic_calibrated_flux`; calibration loops | ~1 min each | [01_surface_equilibrium.md § 3](01_surface_equilibrium.md) |
 | `al_long` | `{cold,seeded}_{2T,chi1000,imc1-3}`, Al to 50 ns | 2 min (2T); 18–23 min (IMC) | [01_surface_equilibrium.md § 3](01_surface_equilibrium.md), [02_patching.md § 4](02_patching.md) |
+| `test3_photon_leakage` (branch `feat/final-results`) | `long_{cold,relay}_{2T,imc1}` Test 3 to 50 ns with self-similar rezoning (cells merged at 2, 7.6, 29 ns) and checkpoints; `long_cold_2T_h2` to 2 ns | 2T 0.9–1.1 h; h/2 1.2 h; IMC ≈ 6 h (2-core cloud machine) | [08_photon_leakage.md](08_photon_leakage.md) |
 
 Energy is conserved to ~10⁻¹³ (2T), ~10⁻⁹ (IMC, Test 3) and ~10⁻¹¹ (Al). It is not measured for the 1T mode.
 
@@ -61,6 +62,12 @@ uv run python -m test_misalignment.light_analytic_start --calibrate al_analytic 
 uv run python -m test_misalignment.light_analytic_start --calibrate-flux be_analytic
 uv run python -m test_misalignment.light_analytic_start --run be_analytic_calibrated_flux
 uv run python -m test_misalignment.light_analytic_start_figures
+
+# Test 3 to 50 ns: photon leakage, entropy creation (resumes from its last checkpoint)
+uv run python -m test_misalignment.test3_photon_leakage --start cold --run 2T
+uv run python -m test_misalignment.test3_photon_leakage --start relay --run imc1
+uv run python -m test_misalignment.test3_photon_leakage --start cold --run 2T --refine h2 --t-end 2e-9
+uv run python -m test_misalignment.test3_photon_leakage_figures [--only y_profiles y_ratios y_flux ablation slider entropy zoom profiles]
 
 # Al to 50 ns
 uv run python -m test_misalignment.al_long --run cold_2T seeded_2T cold_chi1000 seeded_chi1000

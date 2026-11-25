@@ -10,6 +10,9 @@
 | [04_analytic_start.md](04_analytic_start.md) | 7 → 15 Nov | the seeded start for gold: method, fix A, the improved start, what remains |
 | [05_shocked_region.md](05_shocked_region.md) | 10 → 18 Nov | E–H: hydro-only and rad-hydro-vs-hydro checks; 300 K; growing cells; the pressure diagnostic; the flicker |
 | [06_runs.md](06_runs.md) | reference | every run, mesh, cost and command |
+| [08_photon_leakage.md](08_photon_leakage.md) | 24 Nov | Test 3 to 50 ns: no radiative conduction past the front; the shocked region's density error is the adiabat set at shock passage by the early non-equilibrium front (C, quantified); resolution excluded (h/2); the A ↔ ρ, T mapping |
+
+([07_final_results.md](07_final_results.md), the final protocol and tables, is on branch `feat/final-results`; 08 builds on it.)
 
 **The answer in four lines.**
 1. The codes are right. IMC and diffusion agree with each other, and the hydro reproduces the solver's own shock to 0.1% when given the same problem.
@@ -40,6 +43,14 @@ Code: `src/menahem_new/ablation_solver_og.py` (`AblationSolver.solve`, walked th
 6. **15 Nov. Would a flatter target equilibrate faster?** No. The heat wave in mass coordinates does not see ρ₀(m), so ω only changes how much mass records the early phase.
 7. **17–18 Nov. Why does opaque gold fail to equilibrate, and why does it still matter at 2 ns?** The ablated plasma is optically thin early (𝒯 ∝ t^0.41) and the matter, with 10³× the radiation's heat capacity, lags. The shocked region has no radiative conduction (rad-hydro = hydro to 4×10⁻⁹), so the drive error is written into the entropy for ever. The criterion: t/t_eq on the solver's own profile. Be and Al seeded at 0.1 ns (t/t_eq < 1) relax back out of equilibrium.
 8. **20 Nov. Al seeded where t/t_eq = 7.5 (2 ns), run to 50 ns.** The non-equilibrium part disappears with Al's own coupling. The ~2% left at any χ is the patch.
+9. **24 Nov. Photon leakage into the shocked region? Test 3 to 50 ns** ([08](08_photon_leakage.md)).
+   - **No leakage.** Past the front the Rosseland flux drops by 10³ within 0.012–0.03 m_f, and conduction deposits H = t(−∂F/∂m)/e ≈ 10⁻¹² of the internal energy.
+   - **The deficit is created at the shock.** The entropy created there is 0.84/0.82/0.85/0.90/0.94/0.97 at 3 ps/10 ps/30 ps/0.1/0.3/1 ns. It tracks the front pressure (0.84 at 3 ps) retarded by the front-to-shock sound time 0.525 t.
+   - **It is frozen.** A/A_sol at 2, 10 and 50 ns collapses on the creation curve against t_s = t y^(1/0.517).
+   - **It is mapped exactly.** At fixed P, ρ ∝ A^−0.80 and T ∝ A^+0.43, so ρ +17 % comes with T only −8 %.
+   - **It is resolution-independent.** h/2 changes A by ≤ 0.1 %. The deficit shrinks in y as (1 ns/t)^0.517 and is permanent in mass.
+   - **Derived link by link** ([08 § 4](08_photon_leakage.md)): cooler matter at the front (T_m/T_sol = 0.53 at 3 ps) → ablation pressure 0.84 → shock speed D_s/D_s,sol = 0.91 at the same mass → strong-shock Hugoniot adiabat A/A_sol = (D_s/D_s,sol)² = 0.83 → frozen; with P re-equilibrated, ρ/ρ_sol = (D_s/D_s,sol)^−1.6 and T/T_sol = (D_s/D_s,sol)^+0.86. This matches the measured profiles at 2, 10 and 50 ns to ≤ 0.01.
+   - **Late IMC (after 2 ns) is not converged.** The rezoned ablated layer makes IMC's heat front run ahead (1.18 m_f at 50 ns).
 
 ## 3. The causes
 
@@ -47,7 +58,7 @@ Code: `src/menahem_new/ablation_solver_og.py` (`AblationSolver.solve`, walked th
 |---|---|---|---|---|
 | **A** | surface out of radiative equilibrium (thin plasma, slow coupling) | Cu, Al: energy −10%, shocks −5…−8%; Be; every material for t ≲ t_* | flux-calibrated bath; seed where t/t_eq ≳ 7; Be: nothing reaches the solver's state | [surface_equilibrium](01_surface_equilibrium.md) |
 | **B** | rigid-front patch: the shock solution is cut m_f/m_s into its own slab | Test 4: shock −12.5%; Al: −2% shock, −5% entropy | none by drive, start or χ; state m_f/m_s ≪ 1; compare late | [patching](02_patching.md) |
-| **C** | early non-equilibrium (t/t_eq ≲ 1), frozen into the entropy | Test 3 cold start: entropy 0.83 (IMC 0.79) at 12–20 mg/cm² | χ ≥ 100 or 1T (diffusion); seeded start (IMC) | [startup § 3–4](03_startup.md) |
+| **C** | early non-equilibrium (t/t_eq ≲ 1), frozen into the entropy | Test 3 cold start: entropy 0.83 (IMC 0.79) at 12–20 mg/cm²; to 50 ns it stays in mass, at y ≲ (1 ns/t)^0.517 | χ ≥ 100 or 1T (diffusion); seeded or relay start (IMC) | [startup § 3–4](03_startup.md), [photon_leakage § 4](08_photon_leakage.md) |
 | **D** | unresolved surface at t → 0; diffusion's face mean of D | old mesh: entropy ×1.3–8 below 20 mg/cm² | graded `log_mass` mesh | [startup § 2](03_startup.md) |
 | **E** | 300 K target (Mach 11.5) | ρ −6%, entropy +8%, u −0.7% | 30 K | [shocked_region § 4](05_shocked_region.md) |
 | **F** | growing cells in the shocked region | entropy +0.9(g − 1) | 0.3% growth | [shocked_region § 5](05_shocked_region.md) |
@@ -86,7 +97,7 @@ Paths relative to `src/rad_hydro_sim/` unless they start with `src/`.
 | `bc_type="reflective"` | `simulation/radiation_step.py` | (rad-hydro twin) |
 | `T_initial_Kelvin` | `problems/RadHydroCase.py`, presets | E |
 | `fronts_of_profile` (`p_abl`) | `verification/imc_vs_diffusion.py` | H |
-| studies `test3_hydro_only`, `test3_on_the_solver`, `test3_omega_scan`, `test3_transparency`, `light_analytic_start`, `al_long` (+ `*_figures`) | `src/test_misalignment/` (`python -m test_misalignment.<study>`) | [06_runs.md](06_runs.md) | reference |
+| studies `test3_hydro_only`, `test3_on_the_solver`, `test3_omega_scan`, `test3_transparency`, `light_analytic_start`, `al_long`, `test3_photon_leakage` (+ `*_figures`) | `src/test_misalignment/` (`python -m test_misalignment.<study>`) | [06_runs.md](06_runs.md) | reference |
 | Phase C under three baths; patch fixes B, C | `verification/bath_calibration.py`, `verification/legacy/` | A, B |
 
 ## 7. For the paper
@@ -98,7 +109,8 @@ Paths relative to `src/rad_hydro_sim/` unless they start with `src/`.
 ## 8. Open
 
 - IMC's velocity −1% and shock −0.6%, with equal starts, unchanged by 4× packets.
-- The pressure-to-entropy lag is described, not derived.
+- The pressure-to-entropy lag is described, not derived. [08 § 4](08_photon_leakage.md) quantifies it (the created entropy follows the front pressure retarded by 0.525 t, to 2–3 %); the kernel of the linearised self-similar piston is still to do.
+- IMC's own leakage past the front (net-flux tally). Late IMC: rerun from the 2 ns checkpoints with the ablated layer left unmerged ([08 § 6](08_photon_leakage.md)).
 - 1T energy conservation is not measured; the 1T run was not repeated on the fine mesh.
 - Al: the patch residual and the seam were not tested directly.
 - The heat front runs 6–16% ahead of the rigid solution for ω < 0 (suspect: ṽ(ξ_f) = 0).

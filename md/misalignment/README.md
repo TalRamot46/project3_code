@@ -10,9 +10,8 @@
 | [04_analytic_start.md](04_analytic_start.md) | 7 → 15 Nov | the seeded start for gold: method, fix A, the improved start, what remains |
 | [05_shocked_region.md](05_shocked_region.md) | 10 → 18 Nov | E–H: hydro-only and rad-hydro-vs-hydro checks; 300 K; growing cells; the pressure diagnostic; the flicker |
 | [06_runs.md](06_runs.md) | reference | every run, mesh, cost and command |
+| [07_final_results.md](07_final_results.md) | 20 Nov | the final protocol (30 K, graded mesh, relay start, late times) and the final tables of every test; `final_results.py`, `final_figures.py` |
 | [08_photon_leakage.md](08_photon_leakage.md) | 24 Nov | Test 3 to 50 ns: no radiative conduction past the front; the shocked region's density error is the adiabat set at shock passage by the early non-equilibrium front (C, quantified); resolution excluded (h/2); the A ↔ ρ, T mapping |
-
-([07_final_results.md](07_final_results.md), the final protocol and tables, is on branch `feat/final-results`; 08 builds on it.)
 
 **The answer in four lines.**
 1. The codes are right. IMC and diffusion agree with each other, and the hydro reproduces the solver's own shock to 0.1% when given the same problem.

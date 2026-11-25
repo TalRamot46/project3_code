@@ -1,0 +1,79 @@
+{
+ "test": "test3",
+ "run": "long_cold_2T_h2",
+ "segments": [
+  {
+   "t0": 0.0,
+   "t1": 3e-12,
+   "cells": 2951,
+   "steps": 406097,
+   "wall_s": 563.3016700744629,
+   "max_energy_error": 3.094865797627983e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 3e-12,
+   "t1": 1e-11,
+   "cells": 2951,
+   "steps": 166603,
+   "wall_s": 210.0297405719757,
+   "max_energy_error": 6.563670692737222e-15,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 1e-11,
+   "t1": 3e-11,
+   "cells": 2951,
+   "steps": 208622,
+   "wall_s": 258.5204658508301,
+   "max_energy_error": 1.93337716092827e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 3e-11,
+   "t1": 1e-10,
+   "cells": 2951,
+   "steps": 298831,
+   "wall_s": 400.44222497940063,
+   "max_energy_error": 3.6749691060250956e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 1e-10,
+   "t1": 3e-10,
+   "cells": 2951,
+   "steps": 424035,
+   "wall_s": 515.5714209079742,
+   "max_energy_error": 2.273591752057859e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 3e-10,
+   "t1": 7e-10,
+   "cells": 2951,
+   "steps": 600497,
+   "wall_s": 756.2517983913422,
+   "max_energy_error": 3.6859770934877706e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 7e-10,
+   "t1": 1.3e-09,
+   "cells": 2951,
+   "steps": 688025,
+   "wall_s": 860.2091794013977,
+   "max_energy_error": 6.092042935848378e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 1.3e-09,
+   "t1": 2e-09,
+   "cells": 2951,
+   "steps": 658451,
+   "wall_s": 844.0276045799255,
+   "max_energy_error": 3.3899748968201674e-14,
+   "dKE_rel_rezone": 0.0
+  }
+ ],
+ "command": "uv run python -m test_misalignment.test3_long --start cold --run 2T --refine h2 --t-end 2e-09"
+}

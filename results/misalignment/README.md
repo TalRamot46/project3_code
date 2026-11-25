@@ -10,7 +10,7 @@ The text is in `md/misalignment/` (start with its `README.md`); the figures are 
 | `test3_omega_scan/` | `test_misalignment.test3_omega_scan` (run data not on this machine) | `md/misalignment/03_startup.md` § 5 |
 | `test3_transparency/` | `test3_transparency`, `test3_transparency_figures` | `md/misalignment/01_surface_equilibrium.md` § 2, `03_startup.md` § 3, `05_shocked_region.md` § 2 |
 | `al_long/` | `test_misalignment.al_long`, `al_long_figures` (also `figures/slider/`) | `md/misalignment/01_surface_equilibrium.md` § 3, `02_patching.md` § 4 |
-| `test3_photon_leakage/` | `test_misalignment.test3_photon_leakage`, `test3_photon_leakage_figures` (also `figures/slider/`, the Test 3 page to 50 ns); branch `feat/final-results` | `md/misalignment/08_photon_leakage.md` |
+| `test3_photon_leakage/` | `test_misalignment.test3_photon_leakage`, `test3_photon_leakage_figures` (also `figures/slider/`, the Test 3 page to 50 ns); run configs `runs/*.json` tracked | `md/misalignment/08_photon_leakage.md` |
 | `light_analytic_start/` | `light_analytic_start` (runs only; its figures are in `test3_transparency/figures/`) | `md/misalignment/01_surface_equilibrium.md` § 3 |
 | `cu_long/` | `test_misalignment.al_long` with `LONG_MAT=cu` (also `figures/slider/`) | `md/misalignment/archive/cu_long.md` |
 | `be_long/` | `test_misalignment.al_long` with `LONG_MAT=be` (diffusion only; IMC not feasible, see the doc) (also `figures/slider/`) | `md/misalignment/archive/be_long.md` |

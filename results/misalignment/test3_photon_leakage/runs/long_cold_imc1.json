@@ -1,0 +1,70 @@
+{
+ "test": "test3",
+ "run": "long_cold_imc1",
+ "segments": [
+  {
+   "t0": 0.0,
+   "t1": 3e-12,
+   "cells": 1846,
+   "steps": 400368,
+   "wall_s": 2047.8107976913452,
+   "max_energy_error": 1.7591350363148625e-10,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 3e-12,
+   "t1": 1e-11,
+   "cells": 1846,
+   "steps": 159726,
+   "wall_s": 749.2234692573547,
+   "max_energy_error": 1.6436663327932854e-10,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 1e-11,
+   "t1": 3e-11,
+   "cells": 1846,
+   "steps": 199012,
+   "wall_s": 890.4315946102142,
+   "max_energy_error": 2.1849983306596768e-10,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 3e-11,
+   "t1": 1e-10,
+   "cells": 1846,
+   "steps": 286207,
+   "wall_s": 1277.5234384536743,
+   "max_energy_error": 3.021355474429019e-10,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 1e-10,
+   "t1": 3e-10,
+   "cells": 1846,
+   "steps": 320712,
+   "wall_s": 1387.9652028083801,
+   "max_energy_error": 3.387057421959464e-10,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 3e-10,
+   "t1": 7e-10,
+   "cells": 1846,
+   "steps": 310291,
+   "wall_s": 1439.916389465332,
+   "max_energy_error": 3.510219201419598e-10,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 7e-10,
+   "t1": 1.3e-09,
+   "cells": 1846,
+   "steps": 351675,
+   "wall_s": 1549.2332105636597,
+   "max_energy_error": 4.204205404931973e-10,
+   "dKE_rel_rezone": 0.0
+  }
+ ],
+ "command": "uv run python -m test_misalignment.test3_long --start cold --run imc1 --t-end 5e-08"
+}

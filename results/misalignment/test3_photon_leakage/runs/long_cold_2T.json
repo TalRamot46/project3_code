@@ -1,0 +1,43 @@
+{
+ "test": "test3",
+ "run": "long_cold_2T",
+ "stages": [
+  {
+   "t0": 0.0,
+   "t1": 2e-09,
+   "cells": 1846,
+   "steps": 2392869,
+   "wall_s": 2548.414481639862,
+   "max_energy_error": 8.839851668021491e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 2e-09,
+   "t1": 7.64e-09,
+   "cells": 1505,
+   "steps": 805768,
+   "wall_s": 820.2230358123779,
+   "max_energy_error": 5.813495117407988e-14,
+   "dKE_rel_rezone": 0.00029768976251966976
+  },
+  {
+   "t0": 7.64e-09,
+   "t1": 2.92e-08,
+   "cells": 1310,
+   "steps": 685229,
+   "wall_s": 626.047394990921,
+   "max_energy_error": 4.50307830040498e-14,
+   "dKE_rel_rezone": 0.0006373253356123574
+  },
+  {
+   "t0": 2.92e-08,
+   "t1": 5e-08,
+   "cells": 834,
+   "steps": 179846,
+   "wall_s": 126.79423022270203,
+   "max_energy_error": 2.1260715026302222e-14,
+   "dKE_rel_rezone": 0.0014482237594955778
+  }
+ ],
+ "command": "uv run python -m test_misalignment.test3_long --run 2T"
+}

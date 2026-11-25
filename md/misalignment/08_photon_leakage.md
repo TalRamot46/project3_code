@@ -31,7 +31,7 @@ This extends cause **C** of the [README](README.md) to 50 ns, gives it a quantit
 | interactive page | `figures/slider/` = claude.ai artifact "Final results — Test 3 … to 50 ns" (`bc2ff6cf-3e6e-4e63-bcf4-63d7b0ae31b0`) |
 | the six "Final results" pages (y-axis switch, flux and H panels, x = m / m/m_s / m/m_f) | template `src/test_misalignment/slider_template.html` |
 
-The driver builds on `final_results.py` and `final_figures.py`, which live on branch `feat/final-results` ([07_final_results.md](07_final_results.md)). The study belongs on that branch.
+The driver builds on `final_results.py` and `final_figures.py` ([07_final_results.md](07_final_results.md); merged into `feat/sn-module` on 25 Nov).
 
 ---
 

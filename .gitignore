@@ -44,6 +44,7 @@ Thumbs.db
 !/results/final/*/figures/**
 !/results/final/*/runs/*.json
 !/results/final/README.md
+!/results/misalignment/test3_photon_leakage/runs/*.json
 !/results/misalignment/README.md
 !/results/imc_code/**
 !/results/hydro_sim/png/**

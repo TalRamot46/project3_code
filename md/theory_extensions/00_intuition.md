@@ -66,7 +66,7 @@ Together they cut Test 4's shock error from −13% to −3.7% at 2 ns, and from 
 **The front precursor in plain words.** At the heat front, the matter enters cold and is heated by radiation that has run ahead of it. Energy conservation through the front, plus "radiation diffuses, matter absorbs it", leaves one equation for the radiation energy as a function of the matter's enthalpy. Its only parameter is B = 3j²/(χc²): the mass flux through the front against the coupling. With no fitting, it reproduces the simulations' T_r/T_m across the front to 1–3%. Joined to the interior solution, it gives the 2T pressure change in the heated plasma to within a fraction of a percent of the simulations. Before, the interior solution alone got the sign wrong near the front.
 
 **Three gaps remain:**
-1. **Φ(Λ), the 2T pressure that actually drives the shock** (at the adiabatic boundary, just past the precursor). It is still read from tables measured in one χ sweep. The matched solution has to be carried across the precursor to turn that table into a formula.
+1. **Φ(Λ), the 2T pressure that actually drives the shock** (at the adiabatic boundary, just past the precursor). It is still read from tables measured in one χ sweep. The matched theory already predicts its form, 1 − Φ ∝ 1/Λ, but with a coefficient of about 0.5 against the measured 0.9. Finding the missing factor turns the table into a formula.
 2. **Test 4's second-order front stretch** (≈ 0.6 ε²). It is a real, steady effect. Six candidate mechanisms are ruled out, so it needs a proper second-order calculation. It accounts for part of Test 4's remaining 4%.
 3. **Test 3's early-shocked entropy.** Waiting for dense-output runs. The analysis is ready and validated on Test 1.
 

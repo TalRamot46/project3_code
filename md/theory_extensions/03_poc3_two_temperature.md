@@ -285,8 +285,14 @@ The precursor structure is reproduced **without fitting**: to 1–3% in T_r/T_m 
 - **With the inner layer, the outer correction gets the right sign and shape**, including the rise toward the front, and the right size: within 0.2–0.6 points of the simulations.
 - The front start still matters at the interior points (10⁻⁶ is the finest that runs in a shell call; 10⁻⁴ → 10⁻⁶ moves y = 0.1 from +0.2 to +0.8% at χ = 10, toward the simulation). The near-front values are stable.
 
+**First analytic estimate of Φ.** Across the thin, steady precursor P + j²V is constant, so the shift of the front pressure carries to the density peak unchanged at this order: 1 − Φ ≈ −δP_f/P_f.
+- The matched theory gives δP_f/P_f = −0.0028 at χ = 10 (Λ = 162) and −0.0092 at χ = 3 (Λ = 48.7). Both are **1 − Φ = 0.45/Λ**, exactly ∝ 1/Λ.
+- The tables measure ≈ 0.9/Λ at these Λ.
+- The front start converges slowly: −0.0015 / −0.0022 / −0.0028 at 10⁻³ / 10⁻⁴ / 10⁻⁶. Extrapolated, ≈ 0.5/Λ.
+- So the theory has the scaling and is a factor ≈ 1.8 short in the coefficient. Candidates: the inner layer's time dependence (j and P_f change in time; the inner curve is quasi-steady), and the time shift applied to an inner gap that scales as Λ^{−1/2} in the precursor, not Λ^{−1}.
+
 **Still to do:**
-- **The density-peak pressure Φ.** The model's δP_f is the heat-side front pressure; the adiabatic boundary sits at the density peak, past the precursor. 1 − Φ ≈ 0.9/Λ needs the inner layer's pressure balance across the precursor.
+- **The density-peak pressure Φ** (coefficient). The model's δP_f is the heat-side front pressure; the adiabatic boundary sits at the density peak, past the precursor. 1 − Φ ≈ 0.9/Λ needs the inner layer's pressure balance across the precursor.
 - **The heat-front shift.** The simulation's T_m = 0.3 T_s crossing moves *back* by 0.6–0.8%, because matter lags in the precursor. That follows from the inner curve's T_m(h) and is not yet evaluated.
 
 ## 17. What follows

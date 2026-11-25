@@ -20,12 +20,12 @@
 | 2T interior gap (slaved 1/Λ) | closed theory | done | 1–6% (χ ≥ 3) | 03 §2 |
 | 2T front precursor (inner layer) | closed theory (one ODE, no fit) | done | T_r/T_m 1–3% (T_m ≥ 0.3 T_s) | 03 §13 |
 | Inner–outer matching, heat-side pressure | theory (composite) | done, start point converging | δp/p within 0.2–0.6 points | 03 §16 |
-| 2T drive at the adiabatic boundary, Φ(Λ), Ψ(Λ) | **empirical tables** (one χ sweep per drive) | works; analytic Φ from matching is next | shock ≤ 1–2% at any χ (Garnier, Test 1) | 03 §§8–10 |
+| 2T drive at the adiabatic boundary, Φ(Λ), Ψ(Λ) | **empirical tables** (one χ sweep per drive); first analytic estimate | tables work; theory gives 1 − Φ = 0.45–0.5/Λ (∝ 1/Λ ✓) against 0.9/Λ measured | shock ≤ 1–2% at any χ (Garnier, Test 1) | 03 §§8–10, 16 |
 | Local vs memory decay of the 2T shock error | closed criterion | done | exponents confirmed | 03 §6 |
 | Test 3 early-shocked entropy | data | **waiting for the dense runs** (ingestion validated on Test 1) | — | 03 §14 |
 
 **Path to a closed theory.**
-1. Close Φ(Λ): carry the matched pressure across the precursor to the density peak (03 §16). The tables then become a formula.
+1. Close Φ(Λ): the matched theory already gives 1 − Φ ∝ 1/Λ with coefficient 0.45–0.5 against 0.9 measured (03 §16). The missing factor ≈ 1.8 is most likely the precursor's own time dependence. Once found, the tables become a formula.
 2. Explain Test 4's O(ε²) front stretch (02 §6). That removes most of the remaining Test 4 residual.
 3. Test 3's dense runs: the early-shocked entropy check.
 

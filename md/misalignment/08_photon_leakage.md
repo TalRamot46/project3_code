@@ -140,7 +140,7 @@ Gold in Test 3: e = f T^β ρ^−μ and p = rρe, with β = 1.6, μ = 0.14, r = 
 
   **A ≡ p/ρ^γ is constant on adiabats.** (4.1)
 
-  Equivalently T ds = de + p dV = (e/T)·T d ln A, so ds = (e/T) d ln A: the entropy is a monotonic function of A alone. A changes only through heat exchange (§ 2: ≈ 10⁻¹² here) or a shock.
+  Equivalently, with the same substitution, T ds = de + p dV = (V dp + γ p dV)/r = e d ln(p V^γ) = e d ln A, so ds = (e/T) d ln A: the entropy is a monotonic function of A alone. A changes only through heat exchange (§ 2: ≈ 10⁻¹² here) or a shock.
 - **ρ and T at given (P, A).** Eliminating with (EOS):
 
   ρ = (P/A)^(1/γ),  T^β = P/(r f ρ^(1−μ))  ⇒
@@ -151,7 +151,7 @@ Gold in Test 3: e = f T^β ρ^−μ and p = rρe, with β = 1.6, μ = 0.14, r = 
 
 ### 4.2 Link 1: the matter at the front is cooler than the solver assumes
 
-The solver is one-temperature (T_m = T_r ≡ T). In the simulation the matter is heated only by absorbing radiation:
+The solver is one-temperature (T_m = T_r ≡ T). In the simulation the matter exchanges energy with the radiation only by absorption and emission (plus its own compression work):
 
   ρ c_v ∂T_m/∂t = c σ_a a (T_r⁴ − T_m⁴) + … ⇒ T_m relaxes to T_r on t_eq = ρ c_v / (4 a T³ c σ_a).
 

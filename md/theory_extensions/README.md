@@ -8,7 +8,7 @@
 | [02_poc2_first_order_off_line.md](02_poc2_first_order_off_line.md) | POC-2: the first-order correction off the line (all paper tests): heat-side body force, then the target driven at the moving front | done, validated |
 | [03_poc3_two_temperature.md](03_poc3_two_temperature.md) | POC-3: two-temperature (near-LTE) effects: coupling map, slaved interior gap, universality in Λ, decay-law criterion | partial |
 
-**The answer in five lines.**
+**The answer in six points.**
 1. The S–M solver is the leading term of an expansion in two small groups: **ε = m_f/m_s** (the patch) and **1/Λ ∼ t_eq/t** (radiative equilibrium). Both are powers of t, so every correction is a self-similar profile times a power of t. That makes each correction a *linear ODE*: Menahem's equations linearised, with the time exponents shifted.
 2. **The patch error is controlled by c_u ε** (the front's acceleration times ε), not by ε. Its three physical pieces are:
    - the front-frame body force on the ablated plasma;
@@ -18,10 +18,12 @@
    With all three, **Test 4's shock error drops from −13% to −3.7% at 2 ns, and from −8% to −0.5% at 10 ns.** The 10–20% excess of the heat-region pressure over S–M is reproduced to ≤1%.
 3. On the critical line ω\*(τ) (Garnier's τ = 10/23 at ω = 0; Test 3's neighbourhood at τ = 0) the coupled problem is **exactly** self-similar. The new solver matches rad-hydro to **0.2%** in the shock, where S–M is off by 2%.
 4. Two-temperature effects at a given drive **collapse onto one variable Λ = χ (t/t_eq)_{1T}**, independent of χ and t separately. The interior T_r − T_m gap is the slaved 1/Λ term, validated to 1–6%. Whether the 2T shock error decays as 1/Λ (local) or as Λ^{−(1+c_p)/|γ_Λ|} (early-time memory) follows from one criterion. For gold at constant T_s the result is memory, decaying as Λ^{−0.67}: the misalignment study's frozen entropy error, now with an exponent.
-5. **Not yet solved:**
-   - the O(ε²) heat-front lead (0.6 ε², a singular front layer);
-   - the 2T heat-front precursor;
-   - the early phase Λ ≲ 3, where the drive is not a pressure on a sharp front.
+5. **2T reaches the shock only through the history of the adiabatic target's boundary** (the density peak, past the radiatively heated layer): exact to 0.1–1%. With universal tables Ψ(Λ), Φ(Λ) it is predictive: the Garnier-point S–M errors of 5–21% become 1–2.5% at out-of-sample χ.
+6. **Not yet solved:**
+   - the O(ε²) heat-front lead (0.6 ε²);
+   - a theory for Φ(Λ) and Ψ(Λ) (the front precursor);
+   - a boundary marker for targets with density rising inward (Test 4);
+   - Test 3 itself, which needs its own 2T runs.
 
 ---
 
@@ -46,9 +48,11 @@
 | Test 4, 0.5 / 2 / 10 ns | shock m_s, sim/model | 0.843 / 0.869 / 0.918 | **0.916 / 0.963 / 0.995** | 02 §5 |
 | Test 1 (ω = 0), 1–2 ns | heat-region pressure | 1.013–1.027 | **0.998–1.003** | 02 §1 |
 | Test 1, 0.5 / 2 ns | shock m_s | 0.977 / 0.982 | **1.008 / 1.004** | 02 §5 |
-| Test 3 | (ε = 0.5%, c_u ≈ 0) | — | correction < 10⁻⁴: S–M is exact here, as observed | 01 §4, 02 §3 |
 | Garnier, χ = 3–100 | interior (T_r−T_m)/T | 0 (1T) | **slaved θ, within 1–6%** | 03 §2 |
 | Garnier / Tests 1, 4, χ = 0.3–10 | 2T deficits | — | **collapse on Λ to ≤2% (Garnier), ~10% (τ = 0)**; decay exponent predicted | 03 §§5–6 |
+| Garnier, χ = 0.3 / 3 (out of sample), 0.25 ns | 2T shock m_s/m_s,1T | 1 (errors 21% / 5.4%) | **0.806 / 0.956** (sim 0.787 / 0.946) | 03 §9 |
+| Test 1, χ = 1 / 0.3 (own boundary history) | 2T shock ratio | 1 (errors 2–13%) | exact to 0.1% (reduction test) | 03 §8 |
+| Test 3 | everything | — | **not improved by O(ε)**: ε = 0.5%, c_u = 7/192, corrections < 10⁻⁴. Its misalignment is the 2T early-time memory (POC-3 territory; Test 3 runs not yet repeated) | 01 §4 |
 
 ## 3. How the understanding developed (25 Nov)
 

@@ -8,7 +8,7 @@ Branch `feat/theory-extensions`, 2026-11-25. Code: `src/theory_extensions/poc3_*
 - **2T effects collapse onto a single variable Λ** (§5);
 - the large-Λ decay law is predicted by an impulse criterion (§6);
 - the heat-side global correction is incomplete near the front;
-- a "drive-only" reduction fails at early times (§7).
+- a "drive-only" reduction fails at early times (§7) *with the wrong front*; at the density peak it is exact (§8), and with universal tables it is predictive at the Garnier point (§9).
 
 ## 1. The coupling map (`poc3_lambda_map.py`)
 
@@ -125,7 +125,47 @@ At large Λ, a drive perturbation δp/p ∼ κ/Λ ∝ t^{γ_Λ} changes the shoc
 - Early on (Φ ≈ 0.3–0.7 at 1–10 ps, Λ ≲ 3) the drive is not a pressure on a sharp front. The heat front at Λ ≲ 1 is a radiation precursor, not a piston.
 - **So the early phase must be modelled with its 2T structure, not as a front-pressure deficit.** For practical use, §5's universal curves are the reliable route: one χ sweep per drive gives the correction for every χ and t.
 
-## 8. What follows
+## 8. The fix for §7: start the target at the density peak (`poc3_ownfront.py`, `poc3_ownfront_tau0.py`)
+
+**Why §7 failed.** In the 2T early phase, radiation keeps heating a layer *behind* the matter-temperature front. At χ = 1 and 0.05 ns, T_r = 0.083 against T_m = 0.027 HeV at m_heat. Matter there is not adiabatic, so a target that starts at m_heat is not pure hydro. The early stagnation point also sits deeper: 0.5–0.76 m_heat in 2T, against 0.75–0.86 in 1T. Past the density peak, T_m = T_r (no precursor), and the shocked matter is adiabatic.
+
+**Test: the exact target driven by the run's own density-peak position and pressure.** m_s(2T)/m_s(1T):
+
+| case | target | rad-hydro |
+|---|---|---|
+| Garnier χ = 10, 0.05–0.25 ns | 0.891 0.944 0.963 0.974 0.981 | 0.888 0.944 0.966 0.974 0.979 |
+| Garnier χ = 1 | 0.708 0.786 0.831 0.862 0.884 | 0.699 0.783 0.830 0.860 0.883 |
+| Test 1 χ = 1, 0.25–2 ns | 0.937 0.957 0.971 0.980 | 0.937 0.956 0.971 0.980 |
+| Test 1 χ = 0.3 | 0.867 0.903 0.931 0.953 | 0.867 0.902 0.932 0.953 |
+
+**2T reaches the shock only through the history of the adiabatic target's boundary:** its mass m_b(t) and pressure p_b(t). This holds to ≤1% (Garnier) and ≤0.1% (Test 1).
+
+**Limit:** in Test 4 (ρ₀ ∝ x^{+1/2}) the density peak is not a usable marker, because the shocked density rises inward. A marker based on the end of radiative heating (T_r ≈ T_m) is needed there.
+
+## 9. A predictive 2T model at the Garnier point (`poc3_universal_drive.py`)
+
+**Model.** m_b = m_f,1T(t) · Ψ(Λ) and p_b = p₊,1T(t) · Φ(Λ), where:
+- (m_f, p₊)_1T come from the POC-1 coupled solution;
+- Ψ, Φ are universal tables in Λ, measured on χ = 1 and χ = 10 and normalised to the analytic 1T front;
+- the drive goes into the exact target hydro.
+
+**Prediction** of m_s(2T)/m_s(1T) at 0.15 / 0.2 / 0.25 ns:
+
+| χ | model | rad-hydro | S–M (1T) error |
+|---|---|---|---|
+| 0.3 (out of sample) | 0.749 0.781 0.806 | 0.729 0.761 0.787 | 21% |
+| 3 (out of sample) | 0.919 0.941 0.956 | 0.910 0.933 0.946 | 5.4% |
+| 1 (training) | 0.844 0.873 0.893 | 0.830 0.860 0.883 | 12% |
+| 10 (training) | 0.973 0.983 0.988 | 0.966 0.974 0.979 | 2.1% |
+
+- The S–M error of 5–21% becomes **1–2.5%** for every χ, from one pair of tables.
+- Normalising to the noisy 1T *simulated* density-peak track instead of the analytic front fails (errors of 3.5% at χ = 3–10). The normalisation matters.
+
+**At τ = 0** (`poc3_transfer_tau0.py`), the same construction trained on Test 1 overestimates Test 1's own deficit by about 30% (2 ns, χ = 0.3: 0.935 against 0.952). The own-front test (§8) is exact, so the loss is in the tabulation of the noisy, under-resolved early track (1529 cells). Transfer to Test 4 is inconclusive for the marker reason above.
+
+**What remains:** a theory for Φ(Λ) and Ψ(Λ). At large Λ, 1 − Φ ≈ 0.9/Λ at the Garnier point. The first-order heat-side calculation (§3) gives a coefficient 5× smaller, because its front layer is wrong.
+
+## 10. What follows
 
 1. **Front precursor layer.** Solve the 2T inner problem at the heat front (quasi-static radiation diffusion into matter with T_m ≪ T_r, κ ∝ T_m^{−α}) and match it, so the heat-side O(1/Λ) correction is finite.
 2. **Early phase (Λ ≲ 3).** This needs the 2T structure, not a pressure deficit (§7). Candidate: Garnier's supersonic-then-subsonic picture with a radiation precursor.

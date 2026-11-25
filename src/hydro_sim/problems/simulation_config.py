@@ -122,6 +122,14 @@ class SimulationConfig:
     # omega >~ 0.6) needs a smaller one, or the first step's heating breaks the compatible
     # energy update.
     dt_first_frac: float = 1e-10
+    # Relay start (md/misalignment, final results): save the full state the first time t >= save_state_at
+    # (npz at save_state_path), and start a run from such a file (initial_condition="from_state",
+    # initial_state_path).  A cold start in the one-temperature limit (chi = 1000) relayed at t0 to the
+    # physical coupling, or to IMC, keeps the hydro self-consistent where an analytic seed carries the
+    # patched profile's steps.
+    save_state_at: Optional[float] = None
+    save_state_path: Optional[str] = None
+    initial_state_path: Optional[str] = None
     # Radiation solver: "diffusion" (original), "imc" (src/imc; radiation_only
     # and, since Phase C, full_rad_hydro) or "sn" (src/sn, deterministic S_N).
     radiation_solver: str = "diffusion"

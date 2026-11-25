@@ -9,7 +9,7 @@ Goal: generalise the solver by adding dimensional parameters and their groups Π
 | doc | content | status |
 |---|---|---|
 | [01_poc1_coupled_critical_line.md](01_poc1_coupled_critical_line.md) | coupled ablation + shock on the critical line ω\*(τ); rad-hydro check at the Garnier point; response to the external review | **done; validated against rad-hydro** |
-| [02_poc2_first_order_off_line.md](02_poc2_first_order_off_line.md) | first-order body-force correction off the line (Tests 1, 4): heat-region pressure explained to ≤1%; heat-front lead is O(ε²); POC-3 plan | heat side done; shock side next |
+| [02_poc2_first_order_off_line.md](02_poc2_first_order_off_line.md) | first-order body-force correction off the line (Tests 1, 4): heat-region pressure explained to ≤1%; heat-front lead is O(ε²); POC-3 plan | **done**: Test 4 shock error −13% → −3.7% (2 ns), −8% → −0.5% (10 ns) |
 
 Groups:
 

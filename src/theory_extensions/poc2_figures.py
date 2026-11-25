@@ -24,3 +24,22 @@ ee = np.linspace(0, (e ** 2).max(), 20); ax[2].plot(ee, 0.65 * ee, ":", color="#
 ax[2].set_xlabel("$\\varepsilon^2=(m_f/m_s)^2$"); ax[2].set_title("(c) Test 4 heat-front lead is $O(\\varepsilon^2)$", loc="left", fontsize=9)
 ax[2].legend(fontsize=7, frameon=False)
 fig.savefig(FIG / "poc2_heat_side.png", dpi=170); print(FIG / "poc2_heat_side.png")
+
+
+def shock_figure():
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3.8), constrained_layout=True)
+    styles = {"patched": ("Menahem (patched)", "#d9822b", "--", "o"), "rigid": ("rigid heat + moving front (legacy fix B)", "#999999", ":", "^"),
+              "f1+jump": ("POC-2: $f_0+gf_1$ + front jump", "#2f6fd0", "-", "s"), "f1+jump+lead": ("POC-2 + $0.65\\varepsilon^2$ front lead", "#163e80", "-.", "d")}
+    for a, test in zip(ax, ("test4", "test1")):
+        d = json.load(open(R / f"shock_side_{test}_N3000.json")); t = np.array(d["times_ns"])
+        sim = np.array([d["sim"].get(str(float(x)), np.nan) for x in t])
+        for key, (lab, col, ls, mk) in styles.items():
+            a.plot(t, sim / np.array(d[key]), ls=ls, marker=mk, color=col, ms=6, label=lab)
+        a.axhline(1, color="#666", lw=0.8); a.set_xscale("log"); a.set_xlabel("t [ns]"); a.set_ylabel("$m_s^{sim}/m_s^{model}$")
+        a.set_title(TITLES[test].replace("(a)", "(a) shock,").replace("(b)", "(b) shock,"), loc="left", fontsize=9)
+    ax[0].legend(fontsize=7, frameon=False)
+    fig.savefig(FIG / "poc2_shock_side.png", dpi=170); print(FIG / "poc2_shock_side.png")
+
+
+if __name__ == "__main__":
+    shock_figure()

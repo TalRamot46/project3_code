@@ -75,13 +75,40 @@ The front decelerates (g < 0), so in the front frame the plasma is pushed toward
 
 **A caution on probes.** The pressure "at the heat front" (the T = 0.3 T_s point) is a poor probe, as it was at the Garnier point: there the sim reads 3% low in Test 1 against the solver, while the heat-region profile agrees to 0.3%. Compare profiles, not front values.
 
-## 5. Not done yet (shock side off the line)
+## 5. Shock side (`poc2_shock.py`, `target_hydro.py`)
 
-- The shocked region driven at the moving front, with the corrected front pressure P_f(1 + g δP_f) and the jump term ṁ_f²V₊, has not been built.
-- Off the line the latter scales as ε^{2+k_A/γ_ad}: ε^{1.28} for Test 4, by the review's piston-density point.
-- On the shock side, Test 4 runs are 0.84–0.92 of the patched m_s (0.5–10 ns).
-- **Plan:** the linearised PistonShock with the piston at m_f(t), sources ∝ ε (location, pressure) and ∝ ε^{1.28} (jump). Each is a linear ODE with shifted exponents, the same machinery as here.
-- The fix-B result in `md/misalignment/02_patching.md` §5 (target driven at the true front reproduces the sim shock to 0.3–1.8%) says the shock side follows once the front history is right. So the O(ε²) front lead above must be included too.
+![shock side](../../results/theory_extensions/poc2/figures/poc2_shock_side.png)
+
+**Model.** The target is exact 1-D Lagrangian hydro, driven at the moving front m_f(t).
+- The code is the "fix B" target from `src/menahem_new/legacy/moving_front_shock.py`. It was validated there to 0.1–0.2% against PistonShock, and to 0.3–1.8% against the simulations when given their own front history.
+- The front is "massless": swallowed cells leave with their momentum.
+- **The closure question of `02_patching.md` §5 no longer arises.** The pressure on the target is the first-order heat solution's front pressure, minus the swallowing-front jump:
+
+  p_b(t) = P_f(t) [1 + g(t) δP_f/P_f] − ṁ_f² V₊,  with V₊ the target's own specific volume at the front.
+
+  The ablated layer's response to the front's deceleration is f₁, not an assumption.
+
+**Comparison.** The model is compared with the χ = 1000 Dirichlet runs. 3000 target cells; the change from 1500 to 3000 is ≤1.5% at 0.5 ns and ≤0.5% from 2 ns on.
+
+| m_s sim / model | 0.5 ns (ε = 0.50) | 1 ns | 2 ns (0.28) | 5 ns | 10 ns (0.14) |
+|---|---|---|---|---|---|
+| Test 4: Menahem (patched) | 0.843 | 0.849 | 0.869 | 0.899 | 0.918 |
+| Test 4: rigid heat + moving front (fix B) | 0.993 | 1.023 | 1.045 | 1.058 | 1.057 |
+| Test 4: f₀+gf₁, no jump | 0.851 | 0.885 | 0.920 | 0.955 | 0.972 |
+| **Test 4: POC-2 (f₀+gf₁ + jump)** | **0.916** | **0.938** | **0.963** | **0.986** | **0.995** |
+| Test 4: POC-2 + 0.65ε² front lead (empirical) | 0.915 | 0.948 | 0.975 | 0.997 | 1.004 |
+| Test 1: Menahem (patched) | 0.977 | 0.980 | 0.982 | — | — |
+| **Test 1: POC-2** | **1.008** | **1.005** | **1.004** | — | — |
+
+- **Test 4's shock error falls from −13% to −3.7% at 2 ns, and from −8.2% to −0.5% at 10 ns.** The residual decays like ε² (0.037 × (0.143/0.28)² ≈ 0.010 against 0.005 observed), as a first-order theory should.
+- Legacy fix B with the rigid heat drive is closer at 0.5 ns by accident. It converges to a 5.7% error at late times (ε → 0), because without f₁ the front pressure is wrong at O(ε).
+- **Each of the three ingredients is needed:**
+  - the body-force pressure f₁, which pushes the shock forward;
+  - the momentum the front swallows (ṁ_f u_f), built into the moving boundary, which holds it back;
+  - the jump ṁ_f²V₊ (Test 4: ε^{1.28}, review item 3), which is worth 6–7% at 0.5–2 ns.
+- Adding the empirical O(ε²) front lead moves Test 4 by up to +1.2%. That is the size of the next order. Test 1 changes by <0.2%.
+
+**Status.** The shock side is a hybrid: an analytic heat side plus an exact hydro integration of the target (seconds per run). A fully semi-analytic target needs the linearised PistonShock with the piston at η = ε. That is singular at η → 0 for ω < ω\* (V ∝ η^{k_A/γ}), so it would need an inner layer at the piston. Deferred.
 
 ## 6. POC-3 (2T, near-LTE): plan, received 2026-11-25
 

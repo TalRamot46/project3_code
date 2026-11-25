@@ -47,6 +47,8 @@ class HeatODE:
         return xs, np.array([V, U, P, S])
 
     # ---------------- first order
+    flux_src = None   # callable xi -> S_src(xi) (hat units, per unit amplitude); used when src is the string "flux"
+
     def d1(self, xi, y0, y1, gamma, src):
         c, c1, c2, c3, n, k, q, r = self.c, self.c1, self.c2, self.c3, self.n, self.k, self.q, self.r
         V0, U0, P0, S0 = y0; V1, U1, P1, S1 = y1
@@ -59,8 +61,12 @@ class HeatODE:
                       [k * P0, 0.0, V0, 0.0],
                       [cx * P0 * (1 + 1 / r), 0.0, cx * V0 / r, 1.0]])
         PV1 = P0 * V1 + P1 * V0
+        if isinstance(src, str):            # 2T: S = S_1T + S_src  ->  V P' + k P V' = -(S - S_src) P^(1-n) V^(-q)
+            mom_src, dPhi = 0.0, dPhi + self.flux_src(xi) * P0 ** (1 - n) * V0 ** (-q)
+        else:
+            mom_src = src
         b = np.array([-(c1 + gamma) * V1,
-                      -src - (c2 + gamma) * U1,
+                      -mom_src - (c2 + gamma) * U1,
                       dPhi - V1 * P0p - k * P1 * V0p,
                       -((c1 + c3 + gamma) * PV1 + cx * (P0p * V1 + P1 * V0p)) / r - P1 * (c1 * V0 + cx * V0p) - P0 * (c1 + gamma) * V1])
         if getattr(self, "_want_N", False):
@@ -77,7 +83,7 @@ class HeatODE:
     def D0(self, xi, y0):
         return self.k * y0[2] - (self.c * xi) ** 2 * y0[0]
 
-    def integrate(self, xi_f, Pf, gamma, xi_min=1e-7, rtol=1e-10):
+    def integrate(self, xi_f, Pf, gamma, xi_min=1e-7, rtol=1e-10, src=1.0):
         """f0 and the three first-order pieces: particular (src=1), h_xi (d/dxi_f), h_P (d/dPf)."""
         xs, y0 = self.front_state(xi_f, Pf)
         dx, dp = 1e-7 * xi_f, 1e-7 * Pf
@@ -92,8 +98,8 @@ class HeatODE:
         def rhs(xi, Y):
             y0 = Y[:4]
             out = [self.d0(xi, y0)]
-            for j, src in ((1, 1.0), (2, 0.0), (3, 0.0)):
-                out.append(self.d1(xi, y0, Y[4 * j:4 * j + 4], gamma, src))
+            for j, s_ in ((1, src), (2, 0.0), (3, 0.0)):
+                out.append(self.d1(xi, y0, Y[4 * j:4 * j + 4], gamma, s_))
             return np.concatenate(out)
 
         sol = scipy.integrate.solve_ivp(rhs, (xs, xi_min), Y0, method="LSODA", rtol=rtol, atol=1e-14, dense_output=True)
@@ -104,15 +110,17 @@ class HeatODE:
         V0, _, P0, _ = y0; V1, _, P1, _ = y1
         return (P1 / P0 + (1 - self.mu) * V1 / V0) / self.beta
 
-    def solve_first_order(self, gamma, xi_min=1e-7):
-        """returns dict with dxi_f, dPf (per unit g) and the sol object."""
+    def solve_first_order(self, gamma, xi_min=1e-7, src=1.0, T_offset=0.0):
+        """returns dict with dxi_f, dPf (per unit source amplitude) and the sol object.
+        src = 1.0: unit body force;  src = "flux": the 2T flux source self.flux_src.
+        T_offset: required first-order relative matter temperature at xi_min (2T: -theta(xi_min) for a Dirichlet T_r)."""
         h = self.h
-        sol = self.integrate(h.xsi_f, h.Pf, gamma, xi_min=xi_min)
+        sol = self.integrate(h.xsi_f, h.Pf, gamma, xi_min=xi_min, src=src)
         Y = sol.y[:, -1]
         y0, yp, yx, yP = Y[:4], Y[4:8], Y[8:12], Y[12:16]
         # conditions at xi_min: P1 = 0 and T1 = 0
         M = np.array([[yx[2], yP[2]], [self.T_rel(y0, yx), self.T_rel(y0, yP)]])
-        rhs = -np.array([yp[2], self.T_rel(y0, yp)])
+        rhs = -np.array([yp[2], self.T_rel(y0, yp) - T_offset])
         dxf, dPf = np.linalg.solve(M, rhs)
         return dict(dxi_f=dxf, dPf=dPf, sol=sol, y0_end=y0, P0_end=y0[2], xi_end=sol.t[-1], ok=sol.success)
 

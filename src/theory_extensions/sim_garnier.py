@@ -18,12 +18,12 @@ OUT = _paths.RESULTS / "poc1" / "sim"; OUT.mkdir(parents=True, exist_ok=True)
 TAU = float(Fraction(10, 23))
 
 
-def build(rho0, t0, t1, m_f1, m_s1, state_in=None, state_out=None, n_surface=300, n_shock=1200, store_every=200):
+def build(rho0, t0, t1, m_f1, m_s1, state_in=None, state_out=None, n_surface=300, n_shock=1200, store_every=200, chi=1000.0):
     from rad_hydro_sim.problems import presets_config as P
     from rad_hydro_sim.verification import imc_vs_diffusion as ivd
     base = P.PRESET_TEST_CASES[P.PRESET_PAPER_TEST1]
     domain = 1.25 * m_s1
-    case = replace(base, tau=TAU, rho0=rho0, omega=0.0, chi=1000.0, bc_type="Dirichlet", T_initial_Kelvin=30.0,
+    case = replace(base, tau=TAU, rho0=rho0, omega=0.0, chi=chi, bc_type="Dirichlet", T_initial_Kelvin=30.0,
                    x_max=domain / rho0, t_sec_end=t1, bath_table=None)
     h_surf = 1.2 * m_f1 / n_surface; h_shock = domain / n_shock
     segs = ((1.03, h_surf, 1.2 * m_f1), (1.003, max(h_shock, h_surf), float("inf")))
@@ -46,7 +46,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("rho0", type=float); ap.add_argument("t_end_ns", type=float)
     ap.add_argument("--chunk_ns", type=float, default=0.25); ap.add_argument("--N_surface", type=int, default=300); ap.add_argument("--N_shock", type=int, default=1200)
-    ap.add_argument("--budget_s", type=float, default=150.0)
+    ap.add_argument("--budget_s", type=float, default=150.0); ap.add_argument("--chi", type=float, default=1000.0)
     a = ap.parse_args()
     import logging; logging.disable(logging.INFO)
     from hydro_sim.problems.simulation_config import SimulationConfig
@@ -55,7 +55,7 @@ if __name__ == "__main__":
     js = json.load(open(_paths.RESULTS / "poc1" / "runs" / f"tau0.4348_rho0_{a.rho0:g}.json"))
     sc = (a.t_end_ns) ** (31 / 23)
     m_f1, m_s1 = js["coupled"]["m_f"] * sc, max(js["coupled"]["m_s"], js["patched"]["m_s"]) * sc
-    tag = f"rho{a.rho0:g}_N{a.N_surface}" + ("" if a.N_shock == 1200 else f"_S{a.N_shock}") + ("" if a.t_end_ns == 0.25 else f"_T{a.t_end_ns:g}")
+    tag = f"rho{a.rho0:g}_N{a.N_surface}" + ("" if a.N_shock == 1200 else f"_S{a.N_shock}") + ("" if a.t_end_ns == 0.25 else f"_T{a.t_end_ns:g}") + ("" if a.chi == 1000 else f"_chi{a.chi:g}")
     t_wall = time.time()
     edges = np.arange(0.0, a.t_end_ns + 1e-9, a.chunk_ns)
     for k in range(1, len(edges)):
@@ -66,7 +66,7 @@ if __name__ == "__main__":
             print(f"budget reached before segment to {edges[k]:.3f} ns; rerun to continue", flush=True); break
         st_in = OUT / f"{tag}_{edges[k-1]:.3f}ns.state.npz" if k > 1 else None
         st_out = OUT / f"{tag}_{edges[k]:.3f}ns.state.npz"
-        case, cfg = build(a.rho0, edges[k-1] * 1e-9, edges[k] * 1e-9, m_f1, m_s1, st_in, st_out, n_surface=a.N_surface, n_shock=a.N_shock)
+        case, cfg = build(a.rho0, edges[k-1] * 1e-9, edges[k] * 1e-9, m_f1, m_s1, st_in, st_out, n_surface=a.N_surface, n_shock=a.N_shock, chi=a.chi)
         w = time.time()
         _, _, meta, hist = simulate_rad_hydro(case, SimulationConfig(**cfg))
         w = time.time() - w

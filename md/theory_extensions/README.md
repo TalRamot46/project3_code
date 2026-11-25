@@ -20,3 +20,5 @@ Groups:
 | 1/τ_R | transport | |
 
 Code: `src/theory_extensions/` (run from that folder; `_paths.py` sets up imports without an install). Results: `results/theory_extensions/` (*.npz runs are git-ignored and kept on disk).
+
+| [03_poc3_two_temperature.md](03_poc3_two_temperature.md) | 2T near-LTE: coupling map (t^{79/96}, Garnier t^{32/23}), χ sweep, slaved interior gap validated; 2T shock deficit is early-time memory | partial |

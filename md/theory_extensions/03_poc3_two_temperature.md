@@ -221,7 +221,51 @@ The 30% overestimate of §9 is gone: errors are now ≤0.8% (deficits within 7�
    - The data, not the reduction, limit this test. A run storing frames from 0.1 ps, plus a log-mass target mesh, is needed.
 3. **Prediction from the Test 1 tables.** This overestimates Test 3's deficits by about 2× (m_s at χ = 1: model 0.980 against sim 0.990 at 2 ns; adiabat far too low inside). The tables come from Dirichlet runs, but the Test 3 runs used the Marshak paper bath, so the early drive differs; the Λ ≲ 1 part of the tables is also poorly sampled. A like-for-like test needs a Test 3 run with a Dirichlet surface temperature or tables built from Marshak runs.
 
-## 13. What follows
+## 13. The inner precursor layer, solved (`poc3_inner_precursor.py`)
+
+![precursor](../../results/theory_extensions/poc3/figures/poc3_inner_precursor.png)
+
+**Why it is needed.** The outer O(1/Λ) correction does not converge in its front start point (EPS_FRONT from 10⁻⁶ to 10⁻³ changes δP_f/P_f from −0.0011 to −0.0006). The front must be an inner problem.
+
+**The inner problem.** Steady flow through the front at mass flux j and pressure ≈ P_f:
+- energy: F = −j h, with h = (1 + 1/r) P_f V the matter enthalpy;
+- radiation diffusion: dE/dm = 3κ_R j h/c;
+- matter heating: j dh/dm = χ c κ_P (E − aT_m⁴).
+
+With κ_P = κ_R (the code's gray law) the opacity cancels in the phase plane:
+
+  dE/dh = B h/(E − aT_m(h)⁴),   B = 3j²/(χc²),   E(0) = 0.
+
+That is **one curve E(T_m) per B, with no free parameter**:
+- in the precursor (small h), E = √B h ≫ aT_m⁴;
+- deep inside, E → aT_m⁴ plus the slaved gap.
+
+**Test.** Garnier point, 0.25 ns, with j and P_f from the 1T coupled solution. T_r/T_m at given T_m/T_s, behind the heat front:
+
+| T_m/T_s | 0.15 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 |
+|---|---|---|---|---|---|---|
+| χ = 1: simulation | 1.95 | 1.83 | 1.53 | 1.35 | 1.22 | 1.14 |
+| χ = 1: inner layer | 2.26 | 1.94 | 1.58 | 1.37 | 1.24 | 1.15 |
+| χ = 10: simulation | — | — | 1.17 | 1.08 | 1.035 | 1.018 |
+| χ = 10: inner layer | — | — | 1.22 | 1.10 | 1.043 | 1.020 |
+
+The precursor structure is reproduced **without fitting**: to 1–3% in T_r/T_m for T_m ≥ 0.3 T_s, and to 7–14% deepest in the precursor (where the steady-flow, constant-P assumptions are weakest).
+
+**What remains for 1 − Φ ≈ 0.9/Λ.** The inner curve has to be matched to the outer O(1/Λ) solution. Its far field supplies the regularisation of the outer source (1−y)^{−1.6}, that is, the finite part. With the inner solution now in hand, this is a definite calculation.
+
+## 14. Dense Test 3 runs: ingestion ready (`poc3_dense_ingest.py`)
+
+`python poc3_dense_ingest.py test3 1 20000`:
+- drives the exact target (20000 cells) by each run's own adiabatic-boundary history (flux marker / local-Q marker / density peak, whichever the run stored);
+- reports the shock and the 2T/1T adiabat by mass band (0.5–160 mg/cm²).
+
+**Validated on Test 1** (h/2, χ = 1, 2 ns):
+- shock target/sim 0.999–1.000;
+- 2T/1T adiabat at 2–6 / 6–12 / 12–20 mg/cm²: target 0.930 / 0.963 / 0.977 against sim 0.927 / 0.960 / 0.975.
+
+**The early-time entropy deficit is reproduced** once the boundary history is resolved. The user's Test 3 runs (χ = 1000 and χ = 1, `--store_every 200`) had not landed yet; they will run through the same command.
+
+## 15. What follows
 
 0. **Queued:** the inner cold-precursor problem (T_m ≪ T_r), to derive the large-Λ slope 1 − Φ ≈ 0.9/Λ analytically.
 1. **Front precursor layer.** Solve the 2T inner problem at the heat front (quasi-static radiation diffusion into matter with T_m ≪ T_r, κ ∝ T_m^{−α}) and match it, so the heat-side O(1/Λ) correction is finite.

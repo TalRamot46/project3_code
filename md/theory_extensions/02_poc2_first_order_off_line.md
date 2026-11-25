@@ -120,3 +120,22 @@ The spec is accepted with three notes.
    - χ-sweep at the Garnier point first. It is globally self-similar for the hydro, so a 1/χ slope is clean, and the runs take 1–2 min each.
    - Then Tests 1–4 at χ = 1.
    - The surface photosphere (Λ_local ≲ 1) is cut off, as the spec says.
+
+## 6. Test 4's heat-front lead (≈ 0.6 ε²): what it is *not* (`poc2_front_inner.py`, `poc2_finite_density.py`)
+
+**What it is.** A global stretch of the heat region's temperature profile toward the front. Measured sim/S–M shifts of the T = L T_s crossings:
+
+| | L = 0.3 | 0.5 | 0.7 | 0.85 |
+|---|---|---|---|---|
+| 0.5 ns | +17% | +14% | +11% | +9% |
+| 4.5 ns | +3.3% | +2.6% | +1.5% | +0.5% |
+
+Test 1 is ≤0.8% at all levels.
+
+**Ruled out:**
+1. **Early-time memory.** A run seeded from S–M at 0.3 ns (`sim_test.py --start seeded`) has the same lead by 1–2 ns (m_heat 1.5308×10⁻³ against 1.5343×10⁻³ cold at 2 ns). The lead is quasi-steady.
+2. **Preheat of the swallowed matter (local inner layer).** The 1T front structure with the shock-heated incoming matter (T₊ = 0.12–0.24 T_s) shifts the T = 0.3 T_s crossing locally by < 1% of m_f. S–M's whole 0 → 0.3 T_s rise spans only 0.7% of m_f. Also, the incoming energy ratio e₊/ē ∝ ε^{1.1}, not ε².
+3. **Finite V₊ as outer front data.** Perturbing the front values (V₊, momentum jump, no extra flux) gives the opposite sign (a lag) and scales as ε^{1.0}.
+4. **The first-order body force.** It reproduces the heat-region *pressure* to ≤1% but predicts level shifts of ≤0.6%.
+
+**Open.** A genuinely second-order global effect: O(ε²) and quasi-steady, strongest near the front. The candidates left are the second-order body-force response (nonlinear in g, with the γ shift) and its coupling to the finite-density front. This is the remaining part of Test 4's −3.7% shock residual: adding the empirical 0.65 ε² lead recovers about a third of it (02 §5).

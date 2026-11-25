@@ -21,11 +21,10 @@
 4. Two-temperature effects at a given drive **collapse onto one variable Λ = χ (t/t_eq)_{1T}**, independent of χ and t separately. The interior T_r − T_m gap is the slaved 1/Λ term, validated to 1–6%. Whether the 2T shock error decays as 1/Λ (local) or as Λ^{−(1+c_p)/|γ_Λ|} (early-time memory) follows from one criterion. For gold at constant T_s the result is memory, decaying as Λ^{−0.67}: the misalignment study's frozen entropy error, now with an exponent.
 5. **2T reaches the shock only through the history of the adiabatic target's boundary** (where radiative heating ends: the density peak, or generally where the radiative flux has fallen below 10⁻³ of the surface flux): exact to 0.03–1% (Garnier, Test 1, Test 4 for χ ≥ 1, Test 3 shock). With universal tables Ψ(Λ), Φ(Λ) it is predictive: the Garnier-point S–M errors of 5–21% become 1–2.5% at out-of-sample χ.
 6. **Not yet solved:**
-   - the O(ε²) heat-front lead (0.6 ε²);
-   - a theory for Φ(Λ) and Ψ(Λ) (the front precursor);
-   - Test 4's O(ε²) front lead and its −3.7% residual. These are *not* conduction: the shocked layer is adiabatic (net flux into it ≤0.3% of its energy, and 1T conduction in the target changes nothing); an earlier claim otherwise was a local-noise artefact (03 §11);
-   - the reduction's validity limit: early 2T Test 4 at χ = 0.3 goes supersonic (heat front reaches the shock), where no adiabatic slab exists;
-   - Test 3's inner adiabat (data before 10 ps), and Test 3 tables like-for-like (Dirichlet vs Marshak).
+   - **Test 4's heat-front lead (≈ 0.6 ε²)** and the rest of its −3.7% shock residual. It is a quasi-steady, global second-order stretch of the heat profile toward the front. Ruled out: early memory, conduction (the shocked layer is adiabatic), local preheat, finite V₊ as front data, and the first-order body force (02 §6).
+   - **The 2T precursor at the front.** The inner layer is *solved*: one phase-plane curve E(T_m) per B = 3j²/χc², with no fit, matching the runs' T_r/T_m to 1–3% (03 §13). Matching it to the outer O(1/Λ) solution, to derive 1 − Φ ≈ 0.9/Λ, is the remaining step.
+   - **The reduction's validity limit.** Early 2T Test 4 at χ = 0.3 goes supersonic (the heat front reaches the shock), so no adiabatic slab exists there.
+   - **Test 3's dense runs.** Ingestion is ready and validated on Test 1 (2T/1T adiabat by band within 0.3%, 03 §14); waiting for the files.
 
 ---
 

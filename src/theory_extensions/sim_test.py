@@ -11,25 +11,31 @@ OUT = _paths.RESULTS / "poc2" / "sim"; OUT.mkdir(parents=True, exist_ok=True)
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("test"); ap.add_argument("t_end_ns", type=float)
     ap.add_argument("--chunk_ns", type=float, default=0.5); ap.add_argument("--budget_s", type=float, default=140)
-    ap.add_argument("--bc", default="Dirichlet"); ap.add_argument("--chi", type=float, default=1000.0); ap.add_argument("--h2", action="store_true"); ap.add_argument("--store_every", type=int, default=0)
+    ap.add_argument("--bc", default="Dirichlet"); ap.add_argument("--chi", type=float, default=1000.0); ap.add_argument("--h2", action="store_true"); ap.add_argument("--store_every", type=int, default=0); ap.add_argument("--start", default="cold")
     a = ap.parse_args()
     import logging; logging.disable(logging.INFO)
     from test_misalignment import final_results as fr
     from hydro_sim.problems.simulation_config import SimulationConfig
     from rad_hydro_sim.simulation.iterator import simulate_rad_hydro
     from rad_hydro_sim.verification import imc_vs_diffusion as ivd
-    tag = f"{a.test}_{a.bc}" + ("" if a.chi == 1000 else f"_chi{a.chi:g}") + ("_h2" if a.h2 else "")
+    tag = f"{a.test}_{a.bc}" + ("" if a.chi == 1000 else f"_chi{a.chi:g}") + ("_h2" if a.h2 else "") + ("" if a.start == "cold" else f"_{a.start}")
     edges = np.arange(0, a.t_end_ns + 1e-9, a.chunk_ns); tw = time.time()
+    if a.start == "seeded":       # the seeded run starts at the test's t_seed (S-M profile); first chunk from there
+        t_seed_ns = fr.SPECS[a.test].t_seed * 1e9
+        edges = np.concatenate(([t_seed_ns], edges[edges > t_seed_ns + 1e-9]))
     for k in range(1, len(edges)):
         seg = OUT / f"{tag}_{edges[k]:.3f}ns.npz"
         if seg.exists(): continue
         if time.time() - tw > a.budget_s: print("budget reached; rerun to continue", flush=True); break
-        case, cfg = fr.case_and_config(a.test, "cold_chi1000_h2" if a.h2 else "cold_chi1000", t_end=a.t_end_ns * 1e-9)
+        case, cfg = fr.case_and_config(a.test, f"{a.start}_chi1000" + ("_h2" if a.h2 else ""), t_end=a.t_end_ns * 1e-9)
         case = replace(case, bc_type=a.bc, t_sec_end=edges[k] * 1e-9, chi=a.chi)
         if a.store_every: cfg.update(store_every=a.store_every)
-        if k > 1:
-            cfg.update(initial_state_path=str(OUT / f"{tag}_{edges[k-1]:.3f}ns.state.npz"))
-            case = replace(case, initial_condition="from_state", t_sec_start=edges[k - 1] * 1e-9)
+        if k > 1 or a.start == "seeded":
+            if k == 1:      # seeded: keep the analytic start of case_and_config
+                pass
+            else:
+                cfg.update(initial_state_path=str(OUT / f"{tag}_{edges[k-1]:.3f}ns.state.npz"))
+                case = replace(case, initial_condition="from_state", t_sec_start=edges[k - 1] * 1e-9)
         cfg.update(save_state_at=edges[k] * 1e-9 * (1 - 1e-6), save_state_path=str(OUT / f"{tag}_{edges[k]:.3f}ns.state.npz"))
         w = time.time(); _, _, meta, hist = simulate_rad_hydro(case, SimulationConfig(**cfg)); w = time.time() - w
         m = hist.m[0]; rho_init = ivd._initial_density(m, case)

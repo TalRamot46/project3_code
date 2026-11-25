@@ -103,12 +103,12 @@ def commit():
     subprocess.run(["git", "add", *paths], cwd=REPO, check=False)
     msg = ("validation suite: overnight results (Suite A Krief-McClarren 2T, Suite B critical line)\n\n"
            "Automated commit by run_overnight.py")
-    r = subprocess.run(["git", "commit", "-m", msg], cwd=REPO, capture_output=True, text=True)
+    r = subprocess.run(["git", "commit", "-m", msg, "--", *paths], cwd=REPO, capture_output=True, text=True)   # only these paths
     log("git commit: " + (r.stdout.strip().splitlines()[0] if r.stdout.strip() else r.stderr.strip()[:300]))
     d = REPO.parent / "project3_docs"
     if (d / ".git").exists():
         subprocess.run(["git", "add", "validation_report"], cwd=d, check=False)
-        r = subprocess.run(["git", "commit", "-m", "validation report: overnight build"], cwd=d,
+        r = subprocess.run(["git", "commit", "-m", "validation report: overnight build", "--", "validation_report"], cwd=d,
                            capture_output=True, text=True)
         log("docs commit: " + (r.stdout.strip().splitlines()[0] if r.stdout.strip() else r.stderr.strip()[:300]))
 

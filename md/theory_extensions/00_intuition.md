@@ -55,11 +55,20 @@ Together they cut Test 4's shock error from −13% to −3.7% at 2 ns, and from 
 - **Tabulated, it is predictive.** Those two histories, as functions of Λ, come from one χ sweep. They predict other couplings and other targets with the same drive.
 - **Validity limit.** When the 2T heat front reaches the shock (Test 4 at χ = 0.3, before 0.3 ns), there is no adiabatic slab, and the reduction does not apply.
 
-## 6. What is still open
+## 6. What is still open, and how close it is
 
-- **Test 4's remaining 1T error** (−3.7% at 2 ns) and its heat-front lead (≈ 0.6 ε²). These are second order in ε, from the structure of the front where finite-density shocked matter is swallowed. They are not conduction.
-- **An analytic theory for the 2T boundary histories.** The cold precursor at the front, where T_m ≪ T_r, must be solved as an inner layer. A naive outer expansion has a non-integrable source there, which is why it failed.
-- **Test 3's early-shocked entropy.** Needs the new dense-output runs.
+**Most of the picture is closed theory:**
+- the coupled solution on the critical line;
+- the first-order ε correction;
+- the 2T interior gap;
+- the 2T front precursor.
+
+**The front precursor in plain words.** At the heat front, the matter enters cold and is heated by radiation that has run ahead of it. Energy conservation through the front, plus "radiation diffuses, matter absorbs it", leaves one equation for the radiation energy as a function of the matter's enthalpy. Its only parameter is B = 3j²/(χc²): the mass flux through the front against the coupling. With no fitting, it reproduces the simulations' T_r/T_m across the front to 1–3%. Joined to the interior solution, it gives the 2T pressure change in the heated plasma to within a fraction of a percent of the simulations. Before, the interior solution alone got the sign wrong near the front.
+
+**Three gaps remain:**
+1. **Φ(Λ), the 2T pressure that actually drives the shock** (at the adiabatic boundary, just past the precursor). It is still read from tables measured in one χ sweep. The matched solution has to be carried across the precursor to turn that table into a formula.
+2. **Test 4's second-order front stretch** (≈ 0.6 ε²). It is a real, steady effect. Six candidate mechanisms are ruled out, so it needs a proper second-order calculation. It accounts for part of Test 4's remaining 4%.
+3. **Test 3's early-shocked entropy.** Waiting for dense-output runs. The analysis is ready and validated on Test 1.
 
 ## 7. In one minute
 
@@ -68,4 +77,4 @@ S–M patches a one-temperature heat wave to an adiabatic shock.
 - **POC-2:** off that line, a first-order theory (body force, swallowed momentum, swallowing jump) cuts Test 4's error from 13% to 4%, and to 0.5% at late times.
 - **POC-3:** two-temperature effects collapse on Λ and reach the shock only through the history of the adiabatic boundary, once that boundary is placed past the radiatively heated layer. With tables from one χ sweep, the S–M errors of up to 20% at χ = 1 and 0.3 become ≤2% (Garnier, Test 1).
 
-**Still open:** Test 4's second-order front structure, the analytic cold-precursor layer, and Test 3's early entropy.
+**Still open:** the formula for the 2T drive at the shock's boundary (the precursor itself is solved and matched), Test 4's second-order front stretch, and Test 3's early entropy (runs pending).

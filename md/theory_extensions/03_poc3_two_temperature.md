@@ -265,7 +265,31 @@ The precursor structure is reproduced **without fitting**: to 1–3% in T_r/T_m 
 
 **The early-time entropy deficit is reproduced** once the boundary history is resolved. The user's Test 3 runs (χ = 1000 and χ = 1, `--store_every 200`) had not landed yet; they will run through the same command.
 
-## 15. What follows
+## 16. Matching inner and outer: a composite 2T gap (`poc3_composite.py`)
+
+**Method.** The 2T gap u = E − aT_m⁴ adds δF = −(c/3κ_R) du/dm to the flux.
+- The outer gap (slaved θ) diverges at the front; the inner gap (§13) is finite there.
+- A composite gap uses the inner curve near the front and the slaved gap inside, switched where they agree: y_m = 0.97 at χ = 10 (ratio 0.92), y_m = 0.93 at χ = 3 (0.86).
+- It feeds the same linear machinery (flux source, γ_Λ = −32/23, Dirichlet T_r).
+
+**Result**, Garnier point, 0.25 ns: heat-region δp/p at m/m_f = 0.1 / 0.2 / 0.3 / 0.5 / 0.7 / 0.85 / 0.95.
+
+| | values |
+|---|---|
+| χ = 10, composite theory | +0.8 / +0.8 / +0.9 / +0.9 / +0.9 / +1.1 / **+1.5%** |
+| χ = 10, simulation | +1.4 / +1.2 / +1.1 / +1.0 / +1.0 / +1.2 / **+1.8%** |
+| χ = 10, outer-only (§3) | +0.8 / +0.8 / +0.7 / +0.5 / +0.1 / −0.4 / **−1.4%** |
+| χ = 3, composite theory | +2.7 / +2.8 / +2.9 / +3.0 / +3.1 / +3.6 / **+4.2%** |
+| χ = 3, simulation | +3.4 / +2.8 / +2.5 / +2.3 / +2.6 / +3.3 / **+4.1%** |
+
+- **With the inner layer, the outer correction gets the right sign and shape**, including the rise toward the front, and the right size: within 0.2–0.6 points of the simulations.
+- The front start still matters at the interior points (10⁻⁶ is the finest that runs in a shell call; 10⁻⁴ → 10⁻⁶ moves y = 0.1 from +0.2 to +0.8% at χ = 10, toward the simulation). The near-front values are stable.
+
+**Still to do:**
+- **The density-peak pressure Φ.** The model's δP_f is the heat-side front pressure; the adiabatic boundary sits at the density peak, past the precursor. 1 − Φ ≈ 0.9/Λ needs the inner layer's pressure balance across the precursor.
+- **The heat-front shift.** The simulation's T_m = 0.3 T_s crossing moves *back* by 0.6–0.8%, because matter lags in the precursor. That follows from the inner curve's T_m(h) and is not yet evaluated.
+
+## 17. What follows
 
 0. **Queued:** the inner cold-precursor problem (T_m ≪ T_r), to derive the large-Λ slope 1 − Φ ≈ 0.9/Λ analytically.
 1. **Front precursor layer.** Solve the 2T inner problem at the heat front (quasi-static radiation diffusion into matter with T_m ≪ T_r, κ ∝ T_m^{−α}) and match it, so the heat-side O(1/Λ) correction is finite.

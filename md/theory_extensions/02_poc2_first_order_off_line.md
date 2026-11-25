@@ -138,4 +138,6 @@ Test 1 is ≤0.8% at all levels.
 3. **Finite V₊ as outer front data.** Perturbing the front values (V₊, momentum jump, no extra flux) gives the opposite sign (a lag) and scales as ε^{1.0}.
 4. **The first-order body force.** It reproduces the heat-region *pressure* to ≤1% but predicts level shifts of ≤0.6%.
 
-**Open.** A genuinely second-order global effect: O(ε²) and quasi-steady, strongest near the front. The candidates left are the second-order body-force response (nonlinear in g, with the γ shift) and its coupling to the finite-density front. This is the remaining part of Test 4's −3.7% shock residual: adding the empirical 0.65 ε² lead recovers about a third of it (02 §5).
+5. **The nonlinear static body force** (`poc2_second_order.py`). Heat solves with a constant body force of Test 4's size (g = −0.23 at 0.5 ns) shift the T-level crossings by −0.4%, the wrong sign, while P_f rises by 12%. The g² response does not stretch the profile.
+
+**Open.** A genuinely second-order global effect: O(ε²) and quasi-steady, strongest near the front. The candidates left are time-dependence beyond the γ-shifted first order (the profile is not quasi-self-similar at second order) and the coupling of the body force to the finite-density front. This is the remaining part of Test 4's −3.7% shock residual: adding the empirical 0.65 ε² lead recovers about a third of it (02 §5).

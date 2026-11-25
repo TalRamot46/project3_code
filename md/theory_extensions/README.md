@@ -9,6 +9,26 @@
 | [02_poc2_first_order_off_line.md](02_poc2_first_order_off_line.md) | POC-2: the first-order correction off the line (all paper tests): heat-side body force, then the target driven at the moving front | done, validated |
 | [03_poc3_two_temperature.md](03_poc3_two_temperature.md) | POC-3: two-temperature (near-LTE) effects: coupling map, slaved interior gap, universality in Λ, decay-law criterion | partial |
 
+## Status at a glance (26 Nov 2026)
+
+| piece | kind | state | accuracy against rad-hydro | where |
+|---|---|---|---|---|
+| Coupled solution on the critical line (POC-1) | closed theory (ODE) | done | shock 0.2%, pressure 0.5% | 01 |
+| First order in ε, heat side (body force) | closed theory (linear ODE) | done | heat-region pressure ≤ 1% (Tests 1, 4) | 02 §§1–3 |
+| First order in ε, target side | theory + exact target hydro | done | Test 4 shock −13% → −3.7% (2 ns), −0.5% (10 ns) | 02 §5 |
+| Second order in ε (Test 4 front lead ≈ 0.6 ε²) | — | **open**; 5 mechanisms ruled out | — | 02 §6 |
+| 2T interior gap (slaved 1/Λ) | closed theory | done | 1–6% (χ ≥ 3) | 03 §2 |
+| 2T front precursor (inner layer) | closed theory (one ODE, no fit) | done | T_r/T_m 1–3% (T_m ≥ 0.3 T_s) | 03 §13 |
+| Inner–outer matching, heat-side pressure | theory (composite) | done, start point converging | δp/p within 0.2–0.6 points | 03 §16 |
+| 2T drive at the adiabatic boundary, Φ(Λ), Ψ(Λ) | **empirical tables** (one χ sweep per drive) | works; analytic Φ from matching is next | shock ≤ 1–2% at any χ (Garnier, Test 1) | 03 §§8–10 |
+| Local vs memory decay of the 2T shock error | closed criterion | done | exponents confirmed | 03 §6 |
+| Test 3 early-shocked entropy | data | **waiting for the dense runs** (ingestion validated on Test 1) | — | 03 §14 |
+
+**Path to a closed theory.**
+1. Close Φ(Λ): carry the matched pressure across the precursor to the density peak (03 §16). The tables then become a formula.
+2. Explain Test 4's O(ε²) front stretch (02 §6). That removes most of the remaining Test 4 residual.
+3. Test 3's dense runs: the early-shocked entropy check.
+
 **The answer in six points.**
 1. The S–M solver is the leading term of an expansion in two small groups: **ε = m_f/m_s** (the patch) and **1/Λ ∼ t_eq/t** (radiative equilibrium). Both are powers of t, so every correction is a self-similar profile times a power of t. That makes each correction a *linear ODE*: Menahem's equations linearised, with the time exponents shifted.
 2. **The patch error is controlled by c_u ε** (the front's acceleration times ε), not by ε. Its three physical pieces are:
@@ -21,10 +41,10 @@
 4. Two-temperature effects at a given drive **collapse onto one variable Λ = χ (t/t_eq)_{1T}**, independent of χ and t separately. The interior T_r − T_m gap is the slaved 1/Λ term, validated to 1–6%. Whether the 2T shock error decays as 1/Λ (local) or as Λ^{−(1+c_p)/|γ_Λ|} (early-time memory) follows from one criterion. For gold at constant T_s the result is memory, decaying as Λ^{−0.67}: the misalignment study's frozen entropy error, now with an exponent.
 5. **2T reaches the shock only through the history of the adiabatic target's boundary** (where radiative heating ends: the density peak, or generally where the radiative flux has fallen below 10⁻³ of the surface flux): exact to 0.03–1% (Garnier, Test 1, Test 4 for χ ≥ 1, Test 3 shock). With universal tables Ψ(Λ), Φ(Λ) it is predictive: the Garnier-point S–M errors of 5–21% become 1–2.5% at out-of-sample χ.
 6. **Not yet solved:**
-   - **Test 4's heat-front lead (≈ 0.6 ε²)** and the rest of its −3.7% shock residual. It is a quasi-steady, global second-order stretch of the heat profile toward the front. Ruled out: early memory, conduction (the shocked layer is adiabatic), local preheat, finite V₊ as front data, and the first-order body force (02 §6).
-   - **The 2T precursor at the front.** The inner layer is *solved*: one phase-plane curve E(T_m) per B = 3j²/χc², with no fit, matching the runs' T_r/T_m to 1–3% (03 §13). Matching it to the outer O(1/Λ) solution, to derive 1 − Φ ≈ 0.9/Λ, is the remaining step.
+   - **Test 4's heat-front lead (≈ 0.6 ε²)** and the rest of its −3.7% shock residual. It is a quasi-steady, global second-order stretch of the heat profile toward the front. Six mechanisms are ruled out: early memory, conduction, local preheat, finite V₊ as front data, the first-order body force, and the nonlinear static body force (02 §6).
+   - **The analytic Φ(Λ).** The inner precursor is solved, and matching it to the outer correction gives the heat-region pressure (03 §16). Carrying it to the adiabatic boundary (the density peak) is the last step to 1 − Φ ≈ 0.9/Λ.
    - **The reduction's validity limit.** Early 2T Test 4 at χ = 0.3 goes supersonic (the heat front reaches the shock), so no adiabatic slab exists there.
-   - **Test 3's dense runs.** Ingestion is ready and validated on Test 1 (2T/1T adiabat by band within 0.3%, 03 §14); waiting for the files.
+   - **Test 3's dense runs.** Ingestion is ready and validated (03 §14).
 
 ---
 

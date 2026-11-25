@@ -11,7 +11,7 @@ OUT = _paths.RESULTS / "poc2" / "sim"; OUT.mkdir(parents=True, exist_ok=True)
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("test"); ap.add_argument("t_end_ns", type=float)
     ap.add_argument("--chunk_ns", type=float, default=0.5); ap.add_argument("--budget_s", type=float, default=140)
-    ap.add_argument("--bc", default="Dirichlet"); ap.add_argument("--chi", type=float, default=1000.0); ap.add_argument("--h2", action="store_true")
+    ap.add_argument("--bc", default="Dirichlet"); ap.add_argument("--chi", type=float, default=1000.0); ap.add_argument("--h2", action="store_true"); ap.add_argument("--store_every", type=int, default=0)
     a = ap.parse_args()
     import logging; logging.disable(logging.INFO)
     from test_misalignment import final_results as fr
@@ -26,6 +26,7 @@ if __name__ == "__main__":
         if time.time() - tw > a.budget_s: print("budget reached; rerun to continue", flush=True); break
         case, cfg = fr.case_and_config(a.test, "cold_chi1000_h2" if a.h2 else "cold_chi1000", t_end=a.t_end_ns * 1e-9)
         case = replace(case, bc_type=a.bc, t_sec_end=edges[k] * 1e-9, chi=a.chi)
+        if a.store_every: cfg.update(store_every=a.store_every)
         if k > 1:
             cfg.update(initial_state_path=str(OUT / f"{tag}_{edges[k-1]:.3f}ns.state.npz"))
             case = replace(case, initial_condition="from_state", t_sec_start=edges[k - 1] * 1e-9)

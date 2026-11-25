@@ -13,6 +13,7 @@ os.environ.setdefault("TQDM_DISABLE", "1")
 from dataclasses import replace
 from fractions import Fraction
 import numpy as np
+from adiabatic_marker import markers, Q_CUTS
 
 OUT = _paths.RESULTS / "poc1" / "sim"; OUT.mkdir(parents=True, exist_ok=True)
 TAU = float(Fraction(10, 23))
@@ -77,7 +78,7 @@ if __name__ == "__main__":
         ys_ser = np.array([0.3, 0.5, 0.7, 0.85, 0.95])
         mf_c = js["coupled"]["m_f"] * (hist.t / 1e-9) ** (31 / 23)
         ser_p = np.empty((hist.t.size, ys_ser.size)); ser_Tm = np.empty_like(ser_p); ser_Tr = np.empty_like(ser_p)
-        ser_mh = np.empty(hist.t.size); ser_ms = np.empty(hist.t.size); ser_pf = np.empty(hist.t.size); ser_pd = np.empty(hist.t.size); ser_mrho = np.empty(hist.t.size); ser_prho = np.empty(hist.t.size); ser_mu0 = np.empty(hist.t.size)
+        ser_mh = np.empty(hist.t.size); ser_ms = np.empty(hist.t.size); ser_pf = np.empty(hist.t.size); ser_pd = np.empty(hist.t.size); ser_mrho = np.empty(hist.t.size); ser_prho = np.empty(hist.t.size); ser_mu0 = np.empty(hist.t.size); ser_mk = np.full((hist.t.size, len(Q_CUTS), 2), np.nan)
         for q in range(hist.t.size):
             mcq = hist.m[q] - 0.5 * np.diff(hist.m[q], prepend=0.0)
             ser_p[q] = np.interp(ys_ser * mf_c[q], mcq, hist.p[q])
@@ -86,9 +87,10 @@ if __name__ == "__main__":
             jq = int(np.searchsorted(mcq, ser_mh[q])) if np.isfinite(ser_mh[q]) else 0
             ser_pd[q] = float(hist.p[q][jq:jq + 15].max()) if np.isfinite(ser_mh[q]) else np.nan   # dense-side front pressure
             kq = int(np.argmax(hist.rho[q])); ser_mrho[q] = mcq[kq]; ser_prho[q] = hist.p[q][kq]           # density peak
+            ser_mk[q] = markers(hist.t[q], hist.m[q], hist.T_material[q], hist.T[q], hist.rho[q], hist.p[q], case, ser_mh[q])
             uq = hist.u[q]; zc = np.flatnonzero((uq[:-1] < 0) & (uq[1:] >= 0))                              # u = 0 (ablation stagnation)
             ser_mu0[q] = float(np.interp(0.0, [uq[zc[0]], uq[zc[0] + 1]], [hist.m[q][zc[0]], hist.m[q][zc[0] + 1]])) if zc.size else np.nan
-        np.savez(seg.with_name(seg.stem + "_series.npz"), t=hist.t, ys=ys_ser, p=ser_p, T_m=ser_Tm, T_r=ser_Tr, m_heat=ser_mh, m_shock=ser_ms, p_heatfront=ser_pf, p_dense=ser_pd, m_rhomax=ser_mrho, p_rhomax=ser_prho, m_u0=ser_mu0)
+        np.savez(seg.with_name(seg.stem + "_series.npz"), t=hist.t, ys=ys_ser, p=ser_p, T_m=ser_Tm, T_r=ser_Tr, m_heat=ser_mh, m_shock=ser_ms, p_heatfront=ser_pf, p_dense=ser_pd, m_rhomax=ser_mrho, p_rhomax=ser_prho, m_u0=ser_mu0, marker=ser_mk, q_cuts=np.array(Q_CUTS))
         np.savez(seg, t=hist.t[j], m=m, x=hist.x[j], rho=hist.rho[j], p=hist.p[j], u=hist.u[j],
                  T_material=hist.T_material[j], T_rad=hist.T[j], m_heat=mh, m_shock=ms, p_heat=pf,
                  series_t=hist.t, T_surface=hist.T_material[:, 0], wall=w)

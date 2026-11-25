@@ -18,12 +18,12 @@
    With all three, **Test 4's shock error drops from −13% to −3.7% at 2 ns, and from −8% to −0.5% at 10 ns.** The 10–20% excess of the heat-region pressure over S–M is reproduced to ≤1%.
 3. On the critical line ω\*(τ) (Garnier's τ = 10/23 at ω = 0; Test 3's neighbourhood at τ = 0) the coupled problem is **exactly** self-similar. The new solver matches rad-hydro to **0.2%** in the shock, where S–M is off by 2%.
 4. Two-temperature effects at a given drive **collapse onto one variable Λ = χ (t/t_eq)_{1T}**, independent of χ and t separately. The interior T_r − T_m gap is the slaved 1/Λ term, validated to 1–6%. Whether the 2T shock error decays as 1/Λ (local) or as Λ^{−(1+c_p)/|γ_Λ|} (early-time memory) follows from one criterion. For gold at constant T_s the result is memory, decaying as Λ^{−0.67}: the misalignment study's frozen entropy error, now with an exponent.
-5. **2T reaches the shock only through the history of the adiabatic target's boundary** (the density peak, past the radiatively heated layer): exact to 0.1–1%. With universal tables Ψ(Λ), Φ(Λ) it is predictive: the Garnier-point S–M errors of 5–21% become 1–2.5% at out-of-sample χ.
+5. **2T reaches the shock only through the history of the adiabatic target's boundary** (where radiative heating ends: the density peak, or generally Q = t·heating/e < 0.01): exact to 0.1–1% (Garnier, Test 1; Test 3 shock). With universal tables Ψ(Λ), Φ(Λ) it is predictive: the Garnier-point S–M errors of 5–21% become 1–2.5% at out-of-sample χ.
 6. **Not yet solved:**
    - the O(ε²) heat-front lead (0.6 ε²);
    - a theory for Φ(Λ) and Ψ(Λ) (the front precursor);
-   - a boundary marker for targets with density rising inward (Test 4);
-   - Test 3 itself, which needs its own 2T runs.
+   - **Test 4's shocked region conducts radiation** (Q_F ≈ 0.1–0.4, already in 1T), another S–M assumption broken, and the likely source of POC-2's Test 4 residual and front lead; the reduced target needs 1T conduction there;
+   - Test 3's inner adiabat (data before 10 ps), and Test 3 tables like-for-like (Dirichlet vs Marshak).
 
 ---
 
@@ -52,7 +52,9 @@
 | Garnier / Tests 1, 4, χ = 0.3–10 | 2T deficits | — | **collapse on Λ to ≤2% (Garnier), ~10% (τ = 0)**; decay exponent predicted | 03 §§5–6 |
 | Garnier, χ = 0.3 / 3 (out of sample), 0.25 ns | 2T shock m_s/m_s,1T | 1 (errors 21% / 5.4%) | **0.806 / 0.956** (sim 0.787 / 0.946) | 03 §9 |
 | Test 1, χ = 1 / 0.3 (own boundary history) | 2T shock ratio | 1 (errors 2–13%) | exact to 0.1% (reduction test) | 03 §8 |
-| Test 3 | everything | — | **not improved by O(ε)**: ε = 0.5%, c_u = 7/192, corrections < 10⁻⁴. Its misalignment is the 2T early-time memory (POC-3 territory; Test 3 runs not yet repeated) | 01 §4 |
+| Test 3 | patch | — | **not improved by O(ε)**: ε = 0.5%, c_u = 7/192, corrections < 10⁻⁴ | 01 §4 |
+| Test 3, χ = 1 / 10 (own boundary history, existing runs) | 2T shock m_s | errors 1–2% / 0.2% | target/sim **0.990–0.996 / 1.000**; outer adiabat ≤2%; inner (early-shocked) adiabat limited by stored frames | 03 §12 |
+| Test 1, χ = 0.3–3 (τ = 0 tables from χ sweep, marker) | 2T shock ratio | errors 2–13% | **≤0.8%** | 03 §10 |
 
 ## 3. How the understanding developed (25 Nov)
 

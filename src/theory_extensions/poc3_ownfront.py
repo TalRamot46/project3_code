@@ -11,7 +11,8 @@ def series(tag):
     d = [np.load(f) for f in fs]
     cat = lambda k: np.concatenate([x[k] for x in d]) if k in d[0].files else np.full(sum(x["t"].size for x in d), np.nan)
     return dict(t=cat("t"), m_heat=cat("m_heat"), m_shock=cat("m_shock"), p_dense=cat("p_dense"), p_heatfront=cat("p_heatfront"),
-                m_rhomax=cat("m_rhomax"), p_rhomax=cat("p_rhomax"))
+                m_rhomax=cat("m_rhomax"), p_rhomax=cat("p_rhomax"),
+                marker=np.concatenate([x["marker"] for x in d]) if "marker" in d[0].files else None)
 
 def history(t, y, smooth=7):
     ok = np.isfinite(y) & (t > 0) & (y > 0)
@@ -33,7 +34,9 @@ out = {}
 for chi in chis:
     tag = "" if chi == "1000" else f"_chi{chi}"
     d = series(tag); t, ms = d["t"], d["m_shock"]
-    if which == "rhomax":
+    if which.startswith("marker"):
+        kq = int(which[6:]); mfun = history(t, d["marker"][:, kq, 0]); pfun = history(t, d["marker"][:, kq, 1])
+    elif which == "rhomax":
         mfun = history(t, d["m_rhomax"]); pfun = history(t, d["p_rhomax"])
     else:
         mfun = history(t, d["m_heat"]); pfun = history(t, d[which])

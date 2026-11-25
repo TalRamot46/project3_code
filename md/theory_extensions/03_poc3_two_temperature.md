@@ -165,8 +165,57 @@ At large Λ, a drive perturbation δp/p ∼ κ/Λ ∝ t^{γ_Λ} changes the shoc
 
 **What remains:** a theory for Φ(Λ) and Ψ(Λ). At large Λ, 1 − Φ ≈ 0.9/Λ at the Garnier point. The first-order heat-side calculation (§3) gives a coefficient 5× smaller, because its front layer is wrong.
 
-## 10. What follows
+## 10. A general adiabatic-interface marker, and τ = 0 tables from a χ sweep (`adiabatic_marker.py`, `poc3_tau0_tables.py`)
 
+**The marker.** The first cell past the heat front where the local heating number drops below 0.01:
+
+  Q = t χ c κ_P (aT_r⁴ − aT_m⁴)/e < 0.01
+
+Q is the physical heating rate in units of e/t, independent of χ in the 1T limit. It needs no density peak.
+
+| check (exact target driven by the run's own marker history) | result |
+|---|---|
+| Garnier χ = 10, 1 (2T/1T) | equal to the density-peak result within 0.3%; target/sim absolute 1.001–1.013 (better than the density peak) |
+| Test 1, h/2 runs, χ = 1, 0.3 | target/sim absolute **0.99–1.00**; 2T/1T within 0.2–0.5% |
+| Q_cut = 0.003 / 0.01 / 0.03 | same within 0.3% (0.03 slightly worse at χ = 1) |
+
+**τ = 0 tables, built as the review suggested.** The tables come from the well-resolved Test 1 χ sweep (h/2; χ = 0.3, 1, 3), with the marker tracks normalised to the analytic S–M front and divided by the χ = 1000 track. In-sample m_s(2T)/m_s(1T), 0.25 / 0.5 / 1 / 2 ns:
+
+| χ | model | rad-hydro |
+|---|---|---|
+| 0.3 | 0.858 0.896 0.926 0.949 | 0.866 0.902 0.931 0.953 |
+| 1 | 0.938 0.958 0.971 0.981 | 0.937 0.957 0.971 0.981 |
+| 3 | 0.975 0.984 0.989 0.993 | 0.972 0.981 0.988 0.992 |
+
+The 30% overestimate of §9 is gone: errors are now ≤0.8% (deficits within 7–15% of their size).
+
+## 11. Test 4's shocked region is not adiabatic
+
+**Diagnosis.** The marker track is noisy in Test 4. The flux-divergence heating Q_F = t(−∂F/∂m)/e, which is independent of χ, shows why:
+
+| | Q_F at 1–3 m_heat, 1 ns |
+|---|---|
+| Test 1 | ~10⁻⁴ |
+| **Test 4** | **0.07–0.46**, both at χ = 1000 and at χ = 1 |
+
+The strong shock into the light ω = −½ target heats matter to ≈ 0.2 T_s. Radiation then conducts through the shocked layer at about 10% of its internal energy per t.
+
+**Consequence.** That breaks an S–M assumption (a pure-hydro shocked region), and it breaks it already in 1T. It was checked before only for Test 3, where H/e ≈ 10⁻¹² (`md/misalignment/08`). For Test 4 the reduced target must carry 1T heat conduction; a better marker cannot fix it. It is also the leading suspect for POC-2's remaining Test 4 residual (−3.7% at 2 ns) and its ε²-scaling heat-front lead (conduction ahead of the front).
+
+## 12. Test 3 (`poc3_test3.py`, `poc3_test3_ownfront.py`, `poc3_test3_predict.py`)
+
+**Runs.** New cold-start Test 3 runs are not feasible in the shell available here: one picosecond does not finish within a 3-minute call. The misalignment study's runs were used instead: `misalignment/test3_on_the_solver`, Marshak paper bath, 30 K, χ = 1, 10, 100, 1000, frames from 10 ps.
+
+1. **Collapse.** The Test 3 shock deficit is a function of Λ. It is small: 0.31–0.38 of Test 1's at the same Λ. For χ = 1 it is 1.8% at 0.5 ns and 1.0% at 2 ns. Test 3's 2T damage is in the adiabat of the early-shocked matter, not in the shock position.
+2. **Reduction.** The exact target, driven by each run's own density-peak history, reproduces the 2T shock to **≤1%** (χ = 1: 0.990–0.996; χ = 10: 0.9998–1.0003). It reproduces the adiabat of the outer shocked mass (40–160 mg/cm²) to ≤2%.
+   - It misses the inner bands (2–20 mg/cm²: target 0.43–0.78 of the sim at χ = 1).
+   - That matter was shocked before about 30 ps, and the stored frames begin at 10 ps. The drive before then is extrapolated, and the uniform target mesh does not resolve m ≲ 1 mg/cm².
+   - The data, not the reduction, limit this test. A run storing frames from 0.1 ps, plus a log-mass target mesh, is needed.
+3. **Prediction from the Test 1 tables.** This overestimates Test 3's deficits by about 2× (m_s at χ = 1: model 0.980 against sim 0.990 at 2 ns; adiabat far too low inside). The tables come from Dirichlet runs, but the Test 3 runs used the Marshak paper bath, so the early drive differs; the Λ ≲ 1 part of the tables is also poorly sampled. A like-for-like test needs a Test 3 run with a Dirichlet surface temperature or tables built from Marshak runs.
+
+## 13. What follows
+
+0. **Queued:** the inner cold-precursor problem (T_m ≪ T_r), to derive the large-Λ slope 1 − Φ ≈ 0.9/Λ analytically.
 1. **Front precursor layer.** Solve the 2T inner problem at the heat front (quasi-static radiation diffusion into matter with T_m ≪ T_r, κ ∝ T_m^{−α}) and match it, so the heat-side O(1/Λ) correction is finite.
 2. **Early phase (Λ ≲ 3).** This needs the 2T structure, not a pressure deficit (§7). Candidate: Garnier's supersonic-then-subsonic picture with a radiation precursor.
    - Test: does the predicted m_s deficit follow the χ-sweep table and its t^{−1.0} decay?

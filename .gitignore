@@ -42,6 +42,9 @@ Thumbs.db
 !/results/phase_c/**
 !/results/misalignment/*/figures/**
 !/results/final/*/figures/**
+!/results/theory_extensions/**/figures/**
+!/results/theory_extensions/**/runs/*.json
+!/results/theory_extensions/**/compare_*.json
 !/results/final/*/runs/*.json
 !/results/final/README.md
 !/results/misalignment/test3_photon_leakage/runs/*.json

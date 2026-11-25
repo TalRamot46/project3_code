@@ -1,10 +1,10 @@
 """The semi-analytic AblationSolver against diffusion and IMC under the three bath drives
-(md/phase_c/bath_calibration.md): tables per bath, the full-profile figures per bath, and one
+(md/misalignment/archive/bath_calibration.md): tables per bath, the full-profile figures per bath, and one
 overlay per case comparing the baths.
 
     uv run python -m rad_hydro_sim.verification.bath_calibration --cases test1_full test4_full     # tables
     uv run python -m rad_hydro_sim.verification.bath_calibration --cases test1_full ... --profiles  # figures/<bath>/
-    uv run python -m rad_hydro_sim.verification.bath_calibration --cases test1_full ... --overlay   # figures/overlay/
+    uv run python -m rad_hydro_sim.verification.bath_calibration --cases test1_full ... --overlay   # results/misalignment/01_bath_calibration/figures/overlay/
     uv run python -m rad_hydro_sim.verification.bath_calibration --cases --omega-scan=-0.75 --seeds 1
 
 Baths (imc_vs_diffusion --bath): "paper", the manuscript's Marshak relation; "calibrated", the
@@ -37,7 +37,21 @@ BATHS = {"paper": ("paper_bath", SIM_OUT),
 BATH_TEXT = {"paper": "paper bath", "calibrated": "bath calibrated to the surface temperature",
              "calibrated_flux": "bath calibrated to the energy flux"}
 BATH_SHORT = {"paper": "paper bath", "calibrated": "T-calibrated bath", "calibrated_flux": "flux-calibrated bath"}
-FIG = ivd.REPO / "results" / "phase_c" / "figures"
+FIG = ivd.REPO / "results" / "phase_c" / "figures"                          # the paper bath (Phase C proper)
+FIG_CALIBRATED = ivd.REPO / "results" / "misalignment" / "01_bath_calibration" / "figures"   # the calibrated baths, overlays
+
+
+FIG_FIX_A = ivd.REPO / "results" / "misalignment" / "04_analytic_start_fix_A" / "figures"   # Test 3 seeded at 0.1 ns
+
+
+def fig_dir(folder: str, label: str | None = None):
+    """Where a bath folder's figures go (2026-11-20 reorganization): paper_bath in results/phase_c/figures
+    (the first IMC <-> rad-hydro comparison), except Test 3's analytic start (fix A), which goes to
+    results/misalignment/04_analytic_start_fix_A/figures; the calibrated baths and the overlays to
+    results/misalignment/01_bath_calibration/figures."""
+    if label is not None and "analytic" in label:
+        return FIG_FIX_A / folder
+    return (FIG if folder == "paper_bath" else FIG_CALIBRATED) / folder
 
 
 def omega_label(omega: float) -> str:
@@ -196,7 +210,7 @@ def plot_profile_set(labels, baths=tuple(BATHS)):
             if not (out / f"{label}_diffusion.npz").exists():
                 continue
             analytic = analytic or Analytic(label)
-            path = FIG / folder / figure_name(label)
+            path = fig_dir(folder, label) / figure_name(label)
             path.parent.mkdir(parents=True, exist_ok=True)
             ivd.plot_hydro_profiles(out, label, (1, 2, 3), path, solver=analytic, method=BATH_SHORT[bath])
             print(f"  wrote {path.relative_to(ivd.REPO)}", flush=True)
@@ -431,7 +445,7 @@ def plot_views(labels=VIEW_CASES, baths=tuple(BATHS)):
             analytic = analytic or Analytic(label)
             for region in REGIONS:
                 for scale in SCALES:
-                    path = FIG / folder / stem / f"{region}_{scale}.png"
+                    path = fig_dir(folder, label) / stem / f"{region}_{scale}.png"
                     path.parent.mkdir(parents=True, exist_ok=True)
                     ivd.plot_hydro_profiles(out, label, (1, 2, 3), path, solver=analytic, method=BATH_SHORT[bath],
                                             region=region, scale=scale)
@@ -439,7 +453,7 @@ def plot_views(labels=VIEW_CASES, baths=tuple(BATHS)):
         if len(baths_of(label)) > 1:
             for region in REGIONS:
                 for scale in SCALES:
-                    path = FIG / "overlay" / stem / f"{region}_{scale}.png"
+                    path = fig_dir("overlay") / stem / f"{region}_{scale}.png"
                     plot_overlay(label, path, region=region, scale=scale)
                     print(f"  wrote {path.relative_to(ivd.REPO)}", flush=True)
 
@@ -454,7 +468,7 @@ def main(argv=None):
     ap.add_argument("--run-only", action="store_true", help="only run the omega-scan simulations")
     ap.add_argument("--profiles", action="store_true", help="the full-profile figures, results/phase_c/figures/<bath>/")
     ap.add_argument("--overlay", action="store_true",
-                    help="cases with more than one bath: one figure comparing them, results/phase_c/figures/overlay/")
+                    help="cases with more than one bath: one figure comparing them, results/misalignment/01_bath_calibration/figures/overlay/")
     ap.add_argument("--baths", nargs="*", default=list(BATHS), choices=list(BATHS))
     ap.add_argument("--views", action="store_true",
                     help="every region (full, heat, shock) x scale (linear, semilogx, semilogy, loglog) view of --cases, "
@@ -490,7 +504,7 @@ def main(argv=None):
             if len(baths_of(label)) < 2:
                 print(f"  {label}: one bath only, no overlay")
                 continue
-            path = FIG / "overlay" / figure_name(label)
+            path = fig_dir("overlay") / figure_name(label)
             rows = plot_overlay(label, path)
             print(f"  wrote {path.relative_to(ivd.REPO)}: " +
                   ", ".join(f"{r['bath']} {100 * r['score']:.2f}%" for r in rows), flush=True)

@@ -138,7 +138,7 @@ HYDRO_CASES = {
     "test6_full": HydroCase("PRESET_ALUMINUM_CONST_TEMPERATURE", r"Test 6 (Al)", N=400, store_every=20),
 }
 # The meshes of the paper's figures: 2.5x the cells of each test's default mesh, the omega sweep's
-# fine-mesh rule (md/phase_c/omega_sweep/README.md, "Mesh convergence"); Test 3's is test3_smooth.
+# fine-mesh rule (md/misalignment/archive/omega_sweep.md, "Mesh convergence"); Test 3's is test3_smooth.
 # Frames are stored 2.5x as rarely, since the step count grows with the cells.  The IMC packet
 # counts per step stay as they are: over the run each cell then receives about the same packets.
 FINE_OF = {"test1_full": "test1_fine", "test2_full": "test2_fine", "test3_full": "test3_smooth",
@@ -865,7 +865,7 @@ def plot_hydro_profiles(out: Path, label: str, seeds, path: Path, solver=None, p
     labelled ``analytic_label``.  ``method``: the bath (e.g. "paper bath"), in the title.
     ``patched``: extra curves, (legend label, object with solve(mass=, time=), plot kwargs); with
     any given, ``solver`` is drawn gray dashed and these on top (the legacy fix-B figures,
-    md/phase_c/legacy/patching_poc_fix_B.md).  ``log_axis``: overrides the case's log_mass_axis.
+    md/misalignment/archive/patching_fixes/patching_poc_fix_B.md).  ``log_axis``: overrides the case's log_mass_axis.
 
     The layout of results/ictt/const_T/dimensional_verification/const_T_fully_patched_comparison.png
     (src/fitting/legacy_ictt29/full_fitting.py): a 2x2 grid against mass in mg/cm^2; diffusion per time on an

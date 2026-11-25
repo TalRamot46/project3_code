@@ -29,7 +29,7 @@ Elaborates the "analytic start" cure of the [README](README.md) for gold. For li
 - **The start-up band is gone in both codes.** Inside the seeded region (m < 61.6 mg/cm²) the entropy is the solver's within 0.2% in diffusion, and within 0.1–2.2% in IMC (largest at 2–8 mg/cm², rising slowly in time; § 4).
 - **The fronts do not move:** heat front −0.8%, shock +0.1%, "ablation pressure" −4.8% (a sampling artifact, [05_shocked_region.md § 3](05_shocked_region.md)). The start changed only what the matter remembers.
 - **Left:** beyond 62 mg/cm² the 300 K offset (ρ −6–7%, [05_shocked_region.md § 4](05_shocked_region.md)), and **the seam cell**. The cell that held the solver's shock at t₀ starts half shocked and keeps entropy ×1.58, ρ −31%.
-- Cost: diffusion 56 min (energy error 2×10⁻¹⁴); IMC 16.7 h per seed (1.2×10⁻⁹). Figures: `results/phase_c/figures/paper_bath/test3_analytic_start/` and [test3_analytic_start_profiles.png](../../results/phase_c/figures/paper_bath/test3_analytic_start_profiles.png).
+- Cost: diffusion 56 min (energy error 2×10⁻¹⁴); IMC 16.7 h per seed (1.2×10⁻⁹). Figures: `results/misalignment/04_analytic_start_fix_A/figures/paper_bath/test3_analytic_start/` and [test3_analytic_start_profiles.png](../../results/misalignment/04_analytic_start_fix_A/figures/paper_bath/test3_analytic_start_profiles.png).
 
 ## 3. The improved start (14–15 Nov): 30 K, smeared shock, new shocked-region mesh
 

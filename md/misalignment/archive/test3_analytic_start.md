@@ -101,7 +101,7 @@ The densities still ring by a few % at 0.12 ns (up to +16% near 40 mg/cm²), fol
 - At 2 ns the cell at 1.5 mg/cm² is next to the heat front (1.46 mg/cm²) and already heated (A × 1.31). In the cold start it was A × 4.69.
 - **One cell at the seam.** The cell that held the solver's shock at t₀ (61.75 mg/cm²; the shock was at 61.61) starts half shocked, half cold. The shock re-forms from inside it, and it keeps A × 1.58, ρ −31%; its neighbours are within 1% on the near side and at the 300 K offset on the far side. It is the narrow dip at ~62 mg/cm² in the density panels. Moving the seeded shock to a cell face would remove it.
 
-Figures: `results/phase_c/figures/paper_bath/test3_analytic_start/<region>_<scale>.png` (the twelve views of `test3_full/`) and `paper_bath/test3_analytic_start_profiles.png`; their titles say "analytic start at 0.1 ns". They are drawn from `bath_calibration --cases test3_smooth_analytic --baths paper --views` (and `--profiles`).
+Figures: `results/misalignment/04_analytic_start_fix_A/figures/paper_bath/test3_analytic_start/<region>_<scale>.png` (the twelve views of `test3_full/`) and `paper_bath/test3_analytic_start_profiles.png`; their titles say "analytic start at 0.1 ns". They are drawn from `bath_calibration --cases test3_smooth_analytic --baths paper --views` (and `--profiles`).
 
 **Fine mesh, IMC** (seeds 1–3, 16.7 h each, energy error 1.2×10⁻⁹; added 2026-11-10). ρ / ρ_solver at 2 ns, mean of the seeds:
 

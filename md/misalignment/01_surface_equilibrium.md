@@ -28,7 +28,7 @@ Diffusion at 2 ns, finest mesh, against the solver (IMC agrees with diffusion to
 | Cu, flux-calibrated | +3.8% | −0.2% | −1.8% | −2.2% | 0.956 |
 | Al, flux-calibrated | +2.3% | −2.9% | −2.8% | −2.3% | 0.974 |
 
-The remaining 2–4% is not decomposed further (energy before 0.2 ns, where the calibration does not act; the patch in Al). Figure: [bath_comparison.png](../../results/phase_c/figures/legacy/non_profile/bath_comparison.png); per-bath profiles in `results/phase_c/figures/<bath>/`; tables in [../phase_c/bath_calibration.md](../phase_c/bath_calibration.md). Code: `bath_correction_for` in `src/rad_hydro_sim/simulation/iterator.py`; the tables are made by `bath_calibration.py --calibrate-bath --calibrate-target {temperature,flux}`.
+The remaining 2–4% is not decomposed further (energy before 0.2 ns, where the calibration does not act; the patch in Al). Figure: [bath_comparison.png](../../results/phase_c/figures/legacy/non_profile/bath_comparison.png); per-bath profiles in `results/phase_c/figures/<bath>/`; tables in [../phase_c/bath_calibration.md](archive/bath_calibration.md). Code: `bath_correction_for` in `src/rad_hydro_sim/simulation/iterator.py`; the tables are made by `bath_calibration.py --calibrate-bath --calibrate-target {temperature,flux}`.
 
 ## 2. Why: a thin plasma and a slow coupling
 

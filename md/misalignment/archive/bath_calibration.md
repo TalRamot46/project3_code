@@ -69,7 +69,7 @@ Profile L1 is the mass-weighted |diffusion − analytic| over the domain, relati
 
 Test 2's flux calibration converged after 3 runs (0.19%), Test 3's after 3 runs on the coarse mesh (0.18%; the fine-mesh runs use the same table). In both the correction factor stays within 0.999–1.004: for gold with ω ≥ 0 the paper bath already delivers the solver's energy flux to within 0.5%.
 
-The gold ω sweep, −0.8 to +0.8 (simulated up to +0.6), with both baths and a mesh-convergence check, is in [`omega_sweep/`](omega_sweep/README.md).
+The gold ω sweep, −0.8 to +0.8 (simulated up to +0.6), with both baths and a mesh-convergence check, is in [`omega_sweep/`](omega_sweep.md).
 
 IMC follows diffusion under every bath (`phase_c_tests3to6_results.md` §1): within ≤ 2.3% for gold and ≤ 5.3% for Cu and Al, independent of the bath. With the flux-calibrated bath, Test 2 (3 seeds) and Test 3 (fine mesh, 3 seeds) follow the same pattern: Test 3's IMC is within 0.6 points of diffusion on the heat front, the shock and the front pressure, as with the paper bath.
 
@@ -96,7 +96,7 @@ uv run python -m rad_hydro_sim.verification.imc_vs_diffusion --cases test5_full 
 uv run python -m rad_hydro_sim.verification.imc_vs_diffusion --cases test5_full --bath calibrated_flux
 ```
 
-Figures: `results/phase_c/figures/<bath>/` (one full-profile figure per case and bath) and `results/phase_c/figures/overlay/` (one per case with more than one bath: every bath against the solver, the closest drawn bold). Layout: `results/phase_c/figures/README.md`. Tables: `results/bath_calibration/<case>_table.md`.
+Figures: `results/phase_c/figures/<bath>/` (one full-profile figure per case and bath) and `results/misalignment/01_bath_calibration/figures/overlay/` (one per case with more than one bath: every bath against the solver, the closest drawn bold). Layout: `results/phase_c/figures/README.md`. Tables: `results/bath_calibration/<case>_table.md`.
 
 ## Addendum 2026-11-07: the fine meshes
 

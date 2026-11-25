@@ -52,7 +52,7 @@ Each fix is a different answer to one question: when the front swallows matter, 
 - **Fix C: impulse matching with a massless front** (each element keeps the velocity it had when swallowed). It is analytic, but it flips the shock error for ω ≤ −0.5, makes the front pressure worse and leaves a step.
 - **Measured truth:** the momentum the simulated target carries beyond the cut lies a fraction θ of the way from massless (0) to massive (1): θ = 1.15, 0.49, 0.37, 0.29 at ω = 0, −0.25, −0.5, −0.75. No fixed closure is right across ω.
 
-Equations and code: [../phase_c/legacy/patching_fixes_explained.md](../phase_c/legacy/patching_fixes_explained.md). Results: [patching_poc_fix_B.md](../phase_c/legacy/patching_poc_fix_B.md), [analytic_patching_impulse.md](../phase_c/legacy/analytic_patching_impulse.md). Code: `src/rad_hydro_sim/verification/legacy/`, `src/menahem_new/legacy/`. Figures: `results/phase_c/figures/legacy/{fix_B,impulse_patch}/`.
+Equations and code: [../phase_c/legacy/patching_fixes_explained.md](archive/patching_fixes/patching_fixes_explained.md). Results: [patching_poc_fix_B.md](archive/patching_fixes/patching_poc_fix_B.md), [analytic_patching_impulse.md](archive/patching_fixes/analytic_patching_impulse.md). Code: `src/rad_hydro_sim/verification/legacy/`, `src/menahem_new/legacy/`. Figures: `results/phase_c/figures/legacy/{fix_B,impulse_patch}/`.
 
 ## 6. What follows
 

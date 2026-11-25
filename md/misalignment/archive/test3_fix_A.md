@@ -15,7 +15,7 @@ In Test 3 (gold, ω = +0.5, paper bath) the density of diffusion and of IMC fall
 - **Code:** `_seed_ablation_profile` in `src/rad_hydro_sim/simulation/iterator.py`. The mesh keeps its cell masses. Nodes behind the solver's shock take the solution's positions and velocities, so each cell has the solution's density. The specific energy is the solution's mass average over the cell.
 - **Cases:** `test3_smooth_analytic` (fine mesh, 1237 cells) and `test3_analytic` (default mesh) in `imc_vs_diffusion.HYDRO_CASES`, through the new `HydroCase.case_items`.
 - **Tests:** `tests/test_analytic_ablation_start.py`.
-- **Figures:** `results/phase_c/figures/paper_bath/test3_analytic_start/<region>_<scale>.png` and `paper_bath/test3_analytic_start_profiles.png`, diffusion and IMC (mean of 3 seeds).
+- **Figures:** `results/misalignment/04_analytic_start_fix_A/figures/paper_bath/test3_analytic_start/<region>_<scale>.png` and `paper_bath/test3_analytic_start_profiles.png`, diffusion and IMC (mean of 3 seeds).
 
 ## Result (fine mesh, 1–2 ns)
 

@@ -184,7 +184,7 @@ Fix B integrates the target's hydro equations in (m, t), so it is not an analyti
 
 ## Addendum (2026-11-05, last): the impulse patch is legacy too
 
-The impulse-matched patch is not a consistent improvement: it flips the shock error for ω ≤ −0.5, makes the front pressure worse, leaves a pressure step at the front, and with the flux-calibrated bath it is the best option only for Al. It is now legacy (`../phase_c/legacy/analytic_patching_impulse.md`). The current reference is the original `AblationSolver`, compared under the three bath drives in `../phase_c/bath_calibration.md`. Figures: `results/phase_c/figures/<bath>/` and `results/phase_c/figures/overlay/` (`results/phase_c/figures/README.md`).
+The impulse-matched patch is not a consistent improvement: it flips the shock error for ω ≤ −0.5, makes the front pressure worse, leaves a pressure step at the front, and with the flux-calibrated bath it is the best option only for Al. It is now legacy (`../phase_c/legacy/analytic_patching_impulse.md`). The current reference is the original `AblationSolver`, compared under the three bath drives in `../phase_c/bath_calibration.md`. Figures: `results/phase_c/figures/<bath>/` and `results/misalignment/01_bath_calibration/figures/overlay/` (`results/phase_c/figures/README.md`).
 
 ## Addendum (2026-11-06): how fixes B and C work, and why they fail
 

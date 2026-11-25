@@ -5,9 +5,9 @@ Each figure shows density, pressure, velocity and temperature against Lagrangian
 - IMC, orange (the mean of 3 seeds);
 - the semi-analytic `AblationSolver` (black).
 
-> **2026-11-07:** these are the fine-mesh figures. Tests 1, 2 and 6 use 1000 cells, Tests 4 and 5 use 2500, and Test 3 uses its fine mesh. How the numbers moved from the default mesh is in [bath_calibration.md](bath_calibration.md), Addendum 2026-11-07.
+> **2026-11-07:** these are the fine-mesh figures. Tests 1, 2 and 6 use 1000 cells, Tests 4 and 5 use 2500, and Test 3 uses its fine mesh. How the numbers moved from the default mesh is in [bath_calibration.md](../misalignment/archive/bath_calibration.md), Addendum 2026-11-07.
 
-The title of each figure names the test, the region, the bath and the axes. The baths are described in [bath_calibration.md](bath_calibration.md). The figure conventions, including the patch sliver left out of the analytic curve at the ablation front, are in [figures/README.md](../../results/phase_c/figures/README.md).
+The title of each figure names the test, the region, the bath and the axes. The baths are described in [bath_calibration.md](../misalignment/archive/bath_calibration.md). The figure conventions, including the patch sliver left out of the analytic curve at the ablation front, are in [figures/README.md](../../results/phase_c/figures/README.md).
 
 | Test | Material and drive | Bath | Views |
 |---|---|---|---|
@@ -28,7 +28,7 @@ The regions and scales of Tests 3 and 4 are as follows.
 
   On a log field axis the velocity, which changes sign, is drawn on a symmetric-log axis that is linear within ±1 km/s.
 
-The y limits come from the simulations inside the window. Tests 3 and 4 have the same set of views under the other baths in `results/phase_c/figures/calibrated_flux_bath/` (and `results/phase_c/figures/calibrated_T_bath/` for Test 4), with the bath comparisons in `results/phase_c/figures/overlay/`.
+The y limits come from the simulations inside the window. Tests 3 and 4 have the same set of views under the other baths in `results/misalignment/01_bath_calibration/figures/calibrated_flux_bath/` (and `results/misalignment/01_bath_calibration/figures/calibrated_T_bath/` for Test 4), with the bath comparisons in `results/misalignment/01_bath_calibration/figures/overlay/`.
 
 ## Test 1: gold, constant surface temperature
 
@@ -110,7 +110,7 @@ The y limits come from the simulations inside the window. Tests 3 and 4 have the
 
 ### Flux-calibrated bath
 
-![Test 5, flux-calibrated bath, full domain, linear](../../results/phase_c/figures/calibrated_flux_bath/test5_full_profiles.png)
+![Test 5, flux-calibrated bath, full domain, linear](../../results/misalignment/01_bath_calibration/figures/calibrated_flux_bath/test5_full_profiles.png)
 
 ## Test 6: aluminium
 
@@ -120,4 +120,4 @@ The y limits come from the simulations inside the window. Tests 3 and 4 have the
 
 ### Flux-calibrated bath
 
-![Test 6, flux-calibrated bath, full domain, linear](../../results/phase_c/figures/calibrated_flux_bath/test6_full_profiles.png)
+![Test 6, flux-calibrated bath, full domain, linear](../../results/misalignment/01_bath_calibration/figures/calibrated_flux_bath/test6_full_profiles.png)

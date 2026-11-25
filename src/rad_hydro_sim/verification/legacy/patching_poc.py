@@ -3,7 +3,7 @@
 Superseded: the impulse match lowers the whole-profile error with the paper bath for omega < 0
 and Cu/Al, but flips the shock error (+7 ... +13% for omega <= -0.5), worsens the front pressure
 and leaves a pressure step at the front; with the flux-calibrated bath it wins only for Al
-(md/phase_c/legacy/analytic_patching_impulse.md).  The current comparison is
+(md/misalignment/archive/patching_fixes/analytic_patching_impulse.md).  The current comparison is
 rad_hydro_sim.verification.bath_calibration (the original AblationSolver under each bath).
 
     uv run python -m rad_hydro_sim.verification.legacy.patching_poc --cases test4_full            # tables
@@ -11,7 +11,7 @@ rad_hydro_sim.verification.bath_calibration (the original AblationSolver under e
     uv run python -m rad_hydro_sim.verification.legacy.patching_poc --cases test4_full --overlay
 
 Patchings (menahem_new.legacy.matched_piston_patch): original, C_pressure, C_impulse.
-Figures go to results/phase_c/figures/legacy/impulse_patch/; tables to results/patching_poc/.
+Figures go to results/misalignment/02_patching_fixes/figures/fix_C_impulse_patch/; tables to results/patching_poc/.
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ BATH_TEXT = {"paper": "paper bath", "calibrated": "bath calibrated to the surfac
 # analytic method per figure folder: (patching, what the figure calls it)
 METHODS = {"original_patch": ("original", "original patch"),
            "impulse_patch": ("C_impulse", "impulse-matched patch")}
-FIG = ivd.REPO / "results" / "phase_c" / "figures" / "legacy" / "impulse_patch"
+FIG = ivd.REPO / "results" / "misalignment" / "02_patching_fixes" / "figures" / "fix_C_impulse_patch"
 
 
 def patched_solvers(label: str):
@@ -236,7 +236,7 @@ def plot_overlay(label: str, path: Path, t: float = 2e-9):
 
 def momentum_budget(label: str, t: float = 2e-9) -> dict:
     """The target's momentum beyond the cut m_f at t (per cm^2), as each closure has it and as
-    the paper-bath diffusion run has it (md/phase_c/legacy/patching_fixes_explained.md, Sec. 4).
+    the paper-bath diffusion run has it (md/misalignment/archive/patching_fixes/patching_fixes_explained.md, Sec. 4).
 
     push      int_0^t p_f dt', what the front pushes with;
     massive   the original patch: push - int_0^m_f u dm of PistonShock(p0) (the slab rides on);
@@ -280,7 +280,7 @@ def main(argv=None):
                     help="the full-profile figures, results/phase_c/figures/<bath>/<method>/")
     ap.add_argument("--baths", nargs="*", default=list(BATHS), choices=list(BATHS))
     ap.add_argument("--overlay", action="store_true",
-                    help="one figure per case with every bath and patch, results/phase_c/figures/overlay/")
+                    help="one figure per case with every bath and patch, results/misalignment/01_bath_calibration/figures/overlay/")
     ap.add_argument("--momentum", action="store_true",
                     help="the target's momentum beyond the cut: massive / massless closures vs the run")
     args = ap.parse_args(argv)

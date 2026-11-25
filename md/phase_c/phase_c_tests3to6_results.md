@@ -46,7 +46,7 @@ Energy is conserved to round-off in every run: diffusion 10⁻¹⁴–10⁻¹³;
 | 5 (Cu) | 1000 | 3 | −2.3% / −2.5% / −1.8% / −4.1% | +3.8% / −0.2% / −1.8% / −2.2% | 3.3 | 0.956 |
 | 6 (Al) | 400 | 3 | −4.5% / −3.3% / −4.0% / −5.2% | +2.3% / −2.9% / −2.8% / −2.3% | 2.6 | 0.974 |
 
-With the flux-matched bath, copper and aluminum lie within ~4% of the solver on every quantity, and IMC still agrees with diffusion as it did with the paper's bath. The IMC-vs-diffusion difference is a property of the material, not of the bath. Profiles: `results/phase_c/figures/calibrated_flux_bath/`.
+With the flux-matched bath, copper and aluminum lie within ~4% of the solver on every quantity, and IMC still agrees with diffusion as it did with the paper's bath. The IMC-vs-diffusion difference is a property of the material, not of the bath. Profiles: `results/misalignment/01_bath_calibration/figures/calibrated_flux_bath/`.
 
 ## 2. Figures
 

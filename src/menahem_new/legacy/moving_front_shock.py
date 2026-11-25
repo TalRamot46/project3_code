@@ -3,7 +3,7 @@
 Not an analytic model.  ``MovingFrontShock.run`` integrates the Lagrangian Euler equations
 of the target in (m, t) (a 1-D hydro simulation), so a curve built on it is a hybrid of the
 self-similar heat wave and a numerical target, and cannot serve as an analytic benchmark
-for IMC and diffusion.  Kept for the record of md/phase_c/legacy/patching_poc_fix_B.md:
+for IMC and diffusion.  Kept for the record of md/misalignment/archive/patching_fixes/patching_poc_fix_B.md:
 it is what established the massless-front closure that the analytic patch in
 ``menahem_new.legacy.matched_piston_patch`` (fix C, also legacy) is built on.
 

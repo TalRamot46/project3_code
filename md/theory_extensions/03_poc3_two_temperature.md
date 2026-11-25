@@ -5,8 +5,10 @@ Branch `feat/theory-extensions`, 2026-11-25. Code: `src/theory_extensions/poc3_*
 **Status:**
 - steps 1 and 3a done;
 - the interior theory is validated;
+- **2T effects collapse onto a single variable Λ** (§5);
+- the large-Λ decay law is predicted by an impulse criterion (§6);
 - the heat-side global correction is incomplete near the front;
-- the shock-side 2T deficit turns out to be dominated by early-time history.
+- a "drive-only" reduction fails at early times (§7).
 
 ## 1. The coupling map (`poc3_lambda_map.py`)
 
@@ -74,10 +76,59 @@ At χ = 1 over time:
 
 **Diagnosis:** the singular front layer (θ ≳ 1 within 1 − y ∼ Λ^{−0.94}) is fed into the linear problem as a divergent source. It needs its own inner solution: a radiation precursor into cold matter, matched to the outer O(1/Λ) solution. This is exactly the spec's §3.2 warning; the asymptotic exponent is now known (−1.07).
 
-## 4. What follows
+## 5. Universality: 2T depends on Λ only (`poc3_collapse.py`)
+
+![collapse](../../results/theory_extensions/poc3/figures/poc3_collapse.png)
+
+**Garnier point.** χ ∈ {0.3, 1, 3, 10, 100}, per-frame series to 0.25 ns, Λ ≡ χ · 112 · (t/ns)^{32/23} (the median t/t_eq of the 1T profile).
+
+| Λ | p/p_1T at 0.5 m_f (χ = 0.3 / 1 / 3 / 10) | shock m_s/m_s,1T (χ = 0.3 / 1 / 3 / 10) |
+|---|---|---|
+| 3 | 0.875 / 0.876 / 0.870 / 0.877 | 0.747 / 0.742 / 0.746 / 0.758 |
+| 10 | — / 1.011 / 1.009 / 1.018 | — / 0.845 / 0.843 / 0.860 |
+| 30 | — / — / 1.029 / 1.029 | — / — / 0.922 / 0.921 |
+| 100 | — / — / — / 1.014 (χ100: 1.013) | — / — / — / 0.971 (χ100: 0.975) |
+
+- Drive pressure, front and shock all collapse to ≤2% on one curve of Λ.
+- Only χ = 100 at Λ ≈ 3 deviates. That is t ≈ 1 ps, a cold-start and mesh artefact.
+- **The 2T correction of the Shussman–Menahem solution is a universal function of Λ for a given drive (τ), whatever χ and t.**
+- **τ = 0 (Tests 1 and 4)** also collapses on Λ = χ · 101 · (t/ns)^{79/96} (`poc3_tau0_scaling.py`; χ ∈ {0.3, 1, 3, 10} to 2 ns, Dirichlet). For example, at Λ ≈ 100 the Test 1 deficit is 2.72% (χ = 3, 0.25 ns) against 2.86% (χ = 1, 1 ns).
+- **Test 4 lies on its own curve.** Its deficit is 0.55–0.6 of Test 1's at the same Λ, with the same slope. The heat-side 2T drive is target-independent; the shock's response to it is not.
+
+## 6. The decay law: a criterion from the impulse integral
+
+At large Λ, a drive perturbation δp/p ∼ κ/Λ ∝ t^{γ_Λ} changes the shock's impulse by ∫ t^{c_p+γ_Λ} dt.
+
+- **If c_p + γ_Λ > −1**, the integral converges at early times. The deficit is *local*: δm_s/m_s ∝ 1/Λ.
+- **If c_p + γ_Λ < −1**, it is dominated by t ∼ t_LTE (Λ ∼ 1). The deficit is *memory*: ∝ (t_LTE/t)^{1+c_p} ∝ Λ^{−(1+c_p)/|γ_Λ|}.
+
+| drive | c_p + γ_Λ | predicted | measured |
+|---|---|---|---|
+| Garnier (τ = 10/23) | 16/23 − 32/23 = −0.70 | local, Λ^{−1} | slope −0.82 (Λ 30–100), −0.97 (100–300) |
+| τ = 0 (Tests 1, 4) | −43/96 − 79/96 = −1.27 | memory, Λ^{−53/79} = Λ^{−0.67} | along each run −0.60 (χ = 0.3), −0.68 (χ = 1), −0.78 (χ = 10); Test 4 −0.76 |
+
+**Reading:**
+- For gold at constant T_s, the 2T shock error decays only as Λ^{−0.67} ∝ t^{−0.55}. That is the permanent early-time entropy error of the misalignment study (cause C), now with an exponent.
+- Test 1 fit: deficit = 0.55/Λ + 0.46 Λ^{−0.67}, 9% rms over Λ = 10–1800.
+
+## 7. Does 2T act on the shock only through the front pressure? (`poc3_drive_test.py`) — no, not at early times
+
+**Test.** The exact POC-2 target, driven by the 1T coupled front pressure × the measured Φ(t) = p_χ/p_1T near the front, against the rad-hydro m_s ratio at 0.25 ns:
+
+| χ | model | rad-hydro |
+|---|---|---|
+| 1 | 0.875–0.889 | 0.883 |
+| 3 | 0.925 | 0.946 |
+| 10 | 0.94 (3000 cells), 0.915 (12000 cells) | 0.979 |
+
+- The model keeps an early-time deficit that the simulation forgets.
+- Early on (Φ ≈ 0.3–0.7 at 1–10 ps, Λ ≲ 3) the drive is not a pressure on a sharp front. The heat front at Λ ≲ 1 is a radiation precursor, not a piston.
+- **So the early phase must be modelled with its 2T structure, not as a front-pressure deficit.** For practical use, §5's universal curves are the reliable route: one χ sweep per drive gives the correction for every χ and t.
+
+## 8. What follows
 
 1. **Front precursor layer.** Solve the 2T inner problem at the heat front (quasi-static radiation diffusion into matter with T_m ≪ T_r, κ ∝ T_m^{−α}) and match it, so the heat-side O(1/Λ) correction is finite.
-2. **Early-time memory on the shock.** Model the drive deficit during Λ ≲ 1 and propagate it through the target hydro. POC-2's target model is exact for any p_b(t).
+2. **Early phase (Λ ≲ 3).** This needs the 2T structure, not a pressure deficit (§7). Candidate: Garnier's supersonic-then-subsonic picture with a radiation precursor.
    - Test: does the predicted m_s deficit follow the χ-sweep table and its t^{−1.0} decay?
    - A possible deeper reading: t^{−1.0} as the slowest decaying eigenmode of the linearised self-similar shock flow, an attractor-approach rate.
 3. **Tests 1–4 at χ = 1** only after 1–2. For gold at τ = 0, t/t_eq ≥ 15 from 0.1 ns, so the interior correction is ≤0.5% by 1 ns. The early-time memory is what matters there too (`final_results`: relay starts remove it).

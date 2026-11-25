@@ -72,7 +72,18 @@ if __name__ == "__main__":
         w = time.time() - w
         m = hist.m[0]; rho_init = np.full(m.size, a.rho0)
         j = hist.t.size - 1
-        mh, ms, pf = fronts(m, hist.T_material[j], hist.rho[j], hist.p[j], rho_init)
+        mh, ms, pf = fronts(hist.m[j], hist.T_material[j], hist.rho[j], hist.p[j], rho_init)
+        # per-frame drive series (POC-3): pressure and temperatures at fixed fractions of the 1T coupled front mass
+        ys_ser = np.array([0.3, 0.5, 0.7, 0.85, 0.95])
+        mf_c = js["coupled"]["m_f"] * (hist.t / 1e-9) ** (31 / 23)
+        ser_p = np.empty((hist.t.size, ys_ser.size)); ser_Tm = np.empty_like(ser_p); ser_Tr = np.empty_like(ser_p)
+        ser_mh = np.empty(hist.t.size); ser_ms = np.empty(hist.t.size)
+        for q in range(hist.t.size):
+            mcq = hist.m[q] - 0.5 * np.diff(hist.m[q], prepend=0.0)
+            ser_p[q] = np.interp(ys_ser * mf_c[q], mcq, hist.p[q])
+            ser_Tm[q] = np.interp(ys_ser * mf_c[q], mcq, hist.T_material[q]); ser_Tr[q] = np.interp(ys_ser * mf_c[q], mcq, hist.T[q])
+            ser_mh[q], ser_ms[q], _ = fronts(hist.m[q], hist.T_material[q], hist.rho[q], hist.p[q], rho_init)
+        np.savez(seg.with_name(seg.stem + "_series.npz"), t=hist.t, ys=ys_ser, p=ser_p, T_m=ser_Tm, T_r=ser_Tr, m_heat=ser_mh, m_shock=ser_ms)
         np.savez(seg, t=hist.t[j], m=m, x=hist.x[j], rho=hist.rho[j], p=hist.p[j], u=hist.u[j],
                  T_material=hist.T_material[j], T_rad=hist.T[j], m_heat=mh, m_shock=ms, p_heat=pf,
                  series_t=hist.t, T_surface=hist.T_material[:, 0], wall=w)

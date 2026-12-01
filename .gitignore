@@ -47,6 +47,7 @@ Thumbs.db
 !/results/theory_extensions/**/compare_*.json
 !/results/final/*/runs/*.json
 !/results/final/README.md
+!/results/final_tests/**
 !/results/misalignment/test3_photon_leakage/runs/*.json
 !/results/misalignment/README.md
 !/results/imc_code/**

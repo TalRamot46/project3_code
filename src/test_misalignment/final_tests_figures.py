@@ -34,7 +34,8 @@ OUT = F.REPO / "results" / "final_tests"
 K_EV = 11604.5
 RHO_FLOOR = 1e-6                                     # g/cm^3: lowest density shown (axis starts at the decade below the data)
 M_LO = 1e-2                                          # mg/cm^2
-SIM_COLOR, SOL_COLOR = "#1f5fa8", "#111111"
+SIM_COLOR, SOL_COLOR, IMC_COLOR = "#1f5fa8", "#111111", "#2e9e44"
+IMC_RUN = "imc1"                                     # cold-start IMC drawn on top (seed 1)
 TIMES = {"test1": 2e-9, "test2": 2e-9, "test3": 5e-8, "test4": 5e-8, "test5": 5e-8, "test6": 5e-8}
 LABEL = {"test1": r"Test 1 (Au, $\omega = 0$)", "test2": r"Test 2 (Au, $\omega = 0$)",
          "test3": r"Test 3 (Au, $\omega = 1/2$)", "test4": r"Test 4 (Au, $\omega = -1/2$)",
@@ -147,17 +148,17 @@ def analytic_on_grid(test, t, grid, cut=1e-6):
     return res, mf, ms
 
 
-def run_frame(test, t):
-    """(t, cell-centre mass [g/cm^2], rho, p, u, T) of the test's cold 2T run nearest t."""
+def run_frame(test, t, physics="2T"):
+    """(t, cell-centre mass [g/cm^2], rho, p, u, T) of the test's cold run (physics 2T or imc1) nearest t."""
     if test == "test3":
-        d = dict(np.load(F.REPO / "results" / "misalignment" / "test3_photon_leakage" / "runs" / "long_cold_2T.npz"))
+        d = dict(np.load(F.REPO / "results" / "misalignment" / "test3_photon_leakage" / "runs" / f"long_cold_{physics}.npz"))
         k = int(np.argmin(np.abs(np.log(d["t"] / t))))
         n = int(d["ncell"][k])
         m = d["m"][k][:n].astype(float)
         q = {s: np.asarray(d[s][k][:n], float) for s in ("rho", "p", "u", "T_material")}
         t0 = float(d["t"][k])
     else:
-        d = dict(np.load(F.run_path(test, "cold_2T")))
+        d = dict(np.load(F.run_path(test, f"cold_{physics}")))
         t0, m, rho, p, u, T, _ = FF.frame(d, t)
         m = np.asarray(m, float)
         q = dict(rho=np.asarray(rho, float), p=np.asarray(p, float), u=np.asarray(u, float), T_material=np.asarray(T, float))
@@ -166,6 +167,13 @@ def run_frame(test, t):
     mc = m - 0.5 * np.diff(m, prepend=0.0)
     return t0, mc, q
 
+
+def imc_frame(test, t):
+    """run_frame of the cold IMC run, or None when it does not exist."""
+    try:
+        return run_frame(test, t, IMC_RUN)
+    except FileNotFoundError:
+        return None
 
 def nice_ceiling(x):
     """The smallest round mass (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 x 10^k) above x."""
@@ -198,6 +206,7 @@ def figure(test):
     analytic_solver(test)
     FF.case_of(test)
     run_frame(test, TIMES[test])
+    imc_frame(test, TIMES[test])
     with plt.rc_context(STYLE):
         _figure(test)
 
@@ -205,6 +214,7 @@ def figure(test):
 def _figure(test):
     t = TIMES[test]
     t0, mc, sim = run_frame(test, t)
+    imc = imc_frame(test, t)
     s = analytic_solver(test)
     mf = float(s.heat_solver.ablated_mass(time=t0))
     ms = float(np.ravel(s.shock_solver.shocked_mass(time=t0))[0])
@@ -222,17 +232,23 @@ def _figure(test):
     for ax, (key, lab, sc, loglog) in zip(axes.ravel(), qty):
         ax.plot(grid * 1e3, sol[key] * sc, color=SOL_COLOR, lw=1.6, label="analytic", zorder=3)
         ax.plot(mc * 1e3, sim[simkey[key]] * sc, color=SIM_COLOR, lw=2.6, alpha=0.85, label="diffusion", zorder=2)
+        if imc is not None:
+            ax.plot(imc[1] * 1e3, imc[2][simkey[key]] * sc, color=IMC_COLOR, lw=1.3, label="IMC", zorder=4)
         mass_axis(ax, m_hi)
         if loglog:
             ax.set_yscale("log")
             vis = (mc * 1e3 >= M_LO) & (mc * 1e3 <= m_hi)
             vals = np.r_[sim["rho"][vis], sol["rho"][np.isfinite(sol["rho"])]]
+            if imc is not None:
+                vals = np.r_[vals, imc[2]["rho"][(imc[1] * 1e3 >= M_LO) & (imc[1] * 1e3 <= m_hi)]]
             vals = vals[vals > 0]
             lo = max(RHO_FLOOR, 10.0 ** np.floor(np.log10(vals.min())))
             ax.set_ylim(lo, 10.0 ** np.ceil(np.log10(vals.max() * 1.5)))
         else:                                                   # linear: fit what is inside the mass window
             vis = (mc * 1e3 >= M_LO) & (mc * 1e3 <= m_hi)
             vals = np.r_[sim[simkey[key]][vis], sol[key][np.isfinite(sol[key])]] * sc
+            if imc is not None:
+                vals = np.r_[vals, imc[2][simkey[key]][(imc[1] * 1e3 >= M_LO) & (imc[1] * 1e3 <= m_hi)] * sc]
             lo, hi = vals.min(), vals.max()
             pad = 0.05 * (hi - lo)
             ax.set_ylim(lo - pad, hi + pad)

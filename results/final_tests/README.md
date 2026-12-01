@@ -10,6 +10,21 @@ pressure on semi-log x, over the Lagrangian mass. Tests 1–2 at 2 ns, Tests 3�
 | 3 | `results/misalignment/test3_photon_leakage/runs/long_cold_2T.npz` (to 50 ns, rezoned) |
 | 5, 6 | `results/misalignment/{cu,al}_long/runs/cold_2T.npz` |
 
+"IMC" (green): the cold-start IMC run with seed 1, same mesh and bath, drawn on its own cells:
+
+| test | IMC run |
+|---|---|
+| 1, 2 | `results/final/<test>/runs/cold_imc1.npz` (`final_results.py --run <test> cold_imc1 --t-end 2.05e-9`; 365 s, 536 s) |
+| 4 | `results/final/test4/runs/cold_imc1.npz` (to 50 ns; 644 s) |
+| 3 | `results/misalignment/test3_photon_leakage/runs/long_cold_imc1.npz` (to 50 ns, rezoned) |
+| 5, 6 | `results/misalignment/{cu,al}_long/runs/cold_imc1.npz` |
+
+**Test 3 caveat:** its IMC run is not converged at 50 ns. The self-similar rezoning merges cells that are optically
+thick, and IMC in merged thick cells teleports energy: the heat front runs ahead (T = 50 eV at 1.06 m_f against
+0.98 m_f in diffusion; the density jump at ~10 instead of 7.7 mg/cm²) and the shocked pressure is 10–20 % high and
+noisy (md/misalignment/08_photon_leakage.md § 6). Tests 1, 2, 4–6 are
+not rezoned.
+
 ## The analytic curves near the surface
 
 Near the ablation surface the exact subsonic solution is isothermal (T → 1) with V ∝ 1/ξ, P ∝ ξ and U ∝ ln ξ (an

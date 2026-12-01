@@ -34,6 +34,8 @@ class NumericalParameters:
     Pf_initial_guess = 0.5 #fsolve initial guess for Pf root finding
     
     P0_xtol = 1e-8 # tolerance for root finding of Pf
+    P0_bisect = False # opt-in (default keeps old results): refine the fsolve Pf by bisection between a crashing/negative-P(0) and a positive-P(0)
+                     # shot down to adjacent doubles: P(0) ~ (Pf - Pf*)^0.3, so xtol=1e-8 alone leaves P(0) ~ 4e-3 Pf
     T0_xtol = 1e-8 # tolerance for bracketing xsi_f
 
     P0_err_fatal = 1e-2 #fatal if resulting P0 is larger than this value (for the correct xsi_f)
@@ -530,6 +532,40 @@ class SubsonicHeatWave():
         """
         return self.integrate_inward(Pf=Pf,xsi_f=xsi_f)[2]
 
+    def bisect_Pf(self, *, Pf, xsi_f):
+        """
+        Refine a root estimate Pf of P(0; Pf)=0 by bisection.  Below the root the inward integration crashes
+        (or gives P(0) < 0), above it P(0) > 0 and decays only like (Pf - Pf*)^0.3, so a tolerance on Pf does not
+        bring P(0) to zero; bisecting to adjacent doubles does (P(0) ~ 1e-4 Pf, set by the ODE tolerance).
+        Returns the lowest Pf found with P(0) > 0, or the given Pf if no bracket is found.
+        """
+        def positive(x):
+            return self.fPf(x, xsi_f) > 0.
+        lo = hi = Pf
+        step = 1e-10 * abs(Pf)
+        if positive(Pf):
+            while positive(lo):
+                lo = Pf - step
+                step *= 10.
+                if step > 0.5 * abs(Pf):
+                    logger.warning(f"{self.rep}: xsi_f={xsi_f}: no lower bracket for Pf, keeping {Pf}")
+                    return Pf
+        else:
+            while not positive(hi):
+                hi = Pf + step
+                step *= 10.
+                if step > 0.5 * abs(Pf):
+                    logger.warning(f"{self.rep}: xsi_f={xsi_f}: no upper bracket for Pf, keeping {Pf}")
+                    return Pf
+        while True:
+            mid = 0.5 * (lo + hi)
+            if mid <= lo or mid >= hi:
+                return hi
+            if positive(mid):
+                hi = mid
+            else:
+                lo = mid
+
     def find_P0(self, *, xsi_f):
         """
         use scipy.optimize.fsolve to find the Pf such that P(0)=0
@@ -556,6 +592,8 @@ class SubsonicHeatWave():
         # )
 
         Pf_root = root[0]
+        if NumericalParameters.P0_bisect:
+            Pf_root = self.bisect_Pf(Pf=Pf_root, xsi_f=xsi_f)
         V0, Vp0, P0, Pp0, U0, xsi_min = self.integrate_inward(Pf=Pf_root, xsi_f=xsi_f)
         T0 = self.get_T(P=P0, V=V0)
 

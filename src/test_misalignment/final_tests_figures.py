@@ -3,7 +3,8 @@
     uv run python -m test_misalignment.final_tests_figures [test1 test2 ...]
 
 results/final_tests/<test>_profiles_<t>ns.{png,pdf}: 2x2 panels, density on log-log, temperature, velocity and
-pressure on semi-log x, over the Lagrangian mass from 0.01 mg/cm^2 to a round mass beyond the shock.  Labels are
+pressure on semi-log x, over the Lagrangian mass from 0.01 mg/cm^2 to a round mass beyond the shock.  The analytic
+curves come from the solver re-shot at rtol 1e-11 (tight_solver), so they reach the left edge.  Labels are
 typeset by LaTeX (text.usetex, Computer Modern serif).  The simulation is drawn on its own cells.
 
 Runs (all 2T diffusion, chi = 1, cold start from t = 0, 30 K target, the final-results mesh and paper bath):
@@ -30,9 +31,14 @@ from test_misalignment import final_results as F
 
 OUT = F.REPO / "results" / "final_tests"
 K_EV = 11604.5
+RHO_FLOOR = 1e-6                                     # g/cm^3: lowest density shown (axis starts at the decade below the data)
 M_LO = 1e-2                                          # mg/cm^2
 SIM_COLOR, SOL_COLOR = "#1f5fa8", "#111111"
 TIMES = {"test1": 2e-9, "test2": 2e-9, "test3": 5e-8, "test4": 5e-8, "test5": 5e-8, "test6": 5e-8}
+# Innermost m/m_f of the analytic curve.  Al (test6): even with P_f bisected to adjacent doubles the shot keeps a
+# surface pressure P(0) ~ 3e-3 P_f (the inward ODE reaches its noise floor, P(0) ~ 1e-3 for any P_f within 1e-12 of
+# the root, dopri5/dop853 alike), which holds the density finite for m/m_f <~ 1e-2; that part is not drawn.
+ANALYTIC_CUT = {"test6": 1e-2}
 LABEL = {"test1": r"Test 1 (Au, $\omega = 0$)", "test2": r"Test 2 (Au, $\omega = 0$)",
          "test3": r"Test 3 (Au, $\omega = 1/2$)", "test4": r"Test 4 (Au, $\omega = -1/2$)",
          "test5": r"Test 5 (Cu, $\omega = 0$)", "test6": r"Test 6 (Al, $\omega = 0$)"}
@@ -42,6 +48,59 @@ STYLE = dict({"text.usetex": True, "font.family": "serif", "font.serif": ["Compu
                      "xtick.direction": "in", "ytick.direction": "in", "xtick.top": True, "ytick.right": True,
                      "xtick.major.size": 5, "xtick.minor.size": 2.5, "ytick.major.size": 5, "ytick.minor.size": 2.5,
                      "legend.frameon": False})
+
+
+SOLVER_CACHE = F.REPO / "results" / "patching_poc"          # untracked; *_tight.pkl next to the originals
+
+
+def tight_solver(test):
+    """The test's AblationSolver with its heat-wave part re-shot at rtol 1e-11, atol 1e-15 (dopri5) and P_f bisected.
+
+    With the default tolerance (rtol 1e-6) the subsonic solution is not converged near the ablation surface
+    (m/m_f <~ 0.03: P -> 0, V -> inf), which is why final_figures.solver_on_grid cuts at 2e-3 m_f.  Tightening the
+    ODE is not enough: the shooting for P(0) = 0 converges P_f only to fsolve's xtol (1e-8), and above the root
+    P(0) ~ (P_f - P_f*)^0.3, so a residual surface pressure P(0) ~ 4e-3 P_f remains and holds the density at the
+    surface finite (the analytic curve flattens at m/m_f <~ 1e-2, a factor ~25 above the free-surface diffusion run
+    at 1e-4 m_f).  NumericalParameters.P0_bisect bisects P_f to adjacent doubles between a crashing and a P(0) > 0
+    shot, leaving P(0) ~ 1e-4 P_f; the analytic profile then matches the diffusion run to <~ 4% down to 1e-3 m_f.
+    The shock part is kept as it was built.  Cached as results/patching_poc/solver_<label>_bisect.pkl."""
+    import pickle
+    import scipy.integrate
+    path = SOLVER_CACHE / f"solver_{FF.SOLVER_PKL[test]}_bisect.pkl"
+    if path.exists():
+        with open(path, "rb") as f:
+            return pickle.load(f)
+    s = FF.solver(test)
+    h = s.heat_solver
+    h.ode_solver = scipy.integrate.ode(h.fode).set_integrator("dopri5", rtol=1e-11, atol=1e-15, nsteps=10**7)
+    sys.modules[type(h).__module__].NumericalParameters.P0_bisect = True
+    for k in ("xsi_f", "Pf", "V0", "Vp0", "P0", "Pp0", "U0", "T0", "xsi_min"):
+        setattr(h, k, None)
+    h.find_xsi_f()
+    with open(path, "wb") as f:
+        pickle.dump(s, f)
+    return s
+
+
+def analytic_on_grid(test, t, grid, cut=1e-6):
+    """Like final_figures.solver_on_grid, from the re-shot solver and down to cut x m_f."""
+    s, case = tight_solver(test), FF.case_of(test)
+    mf = float(s.heat_solver.ablated_mass(time=t))
+    ms = float(np.ravel(s.shock_solver.shocked_mass(time=t))[0])
+    res = {k: np.full(grid.size, np.nan) for k in ("rho", "p", "u", "T")}
+    ok = (grid > cut * mf) & (grid < 0.999 * ms)
+    sol = s.solve(mass=grid[ok], time=t)
+    for key, name in (("rho", "density"), ("p", "pressure"), ("u", "velocity"), ("T", "temperature")):
+        res[key][ok] = np.asarray(sol[name])
+    ahead = grid >= ms
+    w = case.omega
+    x = ((1 - w) * grid[ahead] / case.rho0) ** (1 / (1 - w))
+    rho_a = case.rho0 * x ** (-w)
+    res["rho"][ahead] = rho_a
+    res["T"][ahead] = case.T_initial_Kelvin
+    res["u"][ahead] = 0.0
+    res["p"][ahead] = case.r * rho_a * case.f_Kelvin * case.T_initial_Kelvin**case.beta_Rosen * rho_a**(-case.mu)
+    return res, mf, ms
 
 
 def run_frame(test, t):
@@ -104,7 +163,7 @@ def _figure(test):
     m_hi = nice_ceiling(1.1 * ms * 1e3)                          # mg/cm^2: a round mass just beyond the shock
     grid = np.unique(np.concatenate((np.geomspace(M_LO * 1e-3, m_hi * 1e-3, 4000),
                                      np.linspace(0.97 * mf, 1.03 * mf, 400), np.linspace(0.995 * ms, 1.005 * ms, 200))))
-    sol, _, _ = FF.solver_on_grid(test, t0, grid)
+    sol, _, _ = analytic_on_grid(test, t0, grid, cut=ANALYTIC_CUT.get(test, 1e-6))
 
     qty = (("rho", r"density $\rho$ [g\,cm$^{-3}$]", 1.0, True),
            ("T", r"temperature $T$ [eV]", 1 / K_EV, False),
@@ -121,7 +180,7 @@ def _figure(test):
             vis = (mc * 1e3 >= M_LO) & (mc * 1e3 <= m_hi)
             vals = np.r_[sim["rho"][vis], sol["rho"][np.isfinite(sol["rho"])]]
             vals = vals[vals > 0]
-            lo = max(1e-4, 10.0 ** np.floor(np.log10(vals.min())))
+            lo = max(RHO_FLOOR, 10.0 ** np.floor(np.log10(vals.min())))
             ax.set_ylim(lo, 10.0 ** np.ceil(np.log10(vals.max() * 1.5)))
         ax.set_ylabel(lab)
     axes[0, 0].legend(loc="lower right", fontsize=12)

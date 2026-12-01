@@ -137,6 +137,8 @@ The entropy minimum follows the pressure minimum with a lag of a few t_s, the ti
 
 ## 5. Does ω matter? No
 
+> **Follow-up (1 Dec):** [09_omega_memory.md](09_omega_memory.md) extends this to ω < 0 (Tests 1, 4, ±0.25) with χ = 1000 references, derives the surviving window t·(m_f/m_s)^(1/a) and the pressure → entropy kernel, and resolves the open lag item of § 7.
+
 Hypothesis (15 Nov): a flatter target (ω → 0.05) would equilibrate faster. Test: the same cold start for ω = 0.5, 0.4, 0.3, 0.2, 0.1, 0.05 (IMC 3 seeds and 2T χ = 1, 30 K, to 1 ns, each against its own solver; `test3_omega_scan.py`).
 
 - **At equal shocking time the deficit changes by ≤ 3%**, and in the wrong direction: element shocked at 0.5 ns, 2T, 0.963 at ω = 0.5 against 0.936 at ω = 0.05. IMC is 4–5 points deeper than 2T at every ω. The shock lags a little more at low ω (2T 0.984 → 0.968).

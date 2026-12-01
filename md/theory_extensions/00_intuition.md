@@ -68,7 +68,7 @@ Together they cut Test 4's shock error from −13% to −3.7% at 2 ns, and from 
 **Three gaps remain:**
 1. **Φ(Λ), the 2T pressure that actually drives the shock** (at the adiabatic boundary, just past the precursor). It is still read from tables measured in one χ sweep. The matched theory already predicts its form, 1 − Φ ∝ 1/Λ, but with a coefficient of about 0.5 against the measured 0.9. Finding the missing factor turns the table into a formula.
 2. **Test 4's second-order front stretch** (≈ 0.6 ε²). It is a real, steady effect. Six candidate mechanisms are ruled out, so it needs a proper second-order calculation. It accounts for part of Test 4's remaining 4%.
-3. **Test 3's early-shocked entropy.** Waiting for dense-output runs. The analysis is ready and validated on Test 1.
+3. **Test 3's early-shocked entropy.** Partly closed (1 Dec, [misalignment/09](../misalignment/09_omega_memory.md)): given the front-pressure history, a measured linear-response kernel predicts the entropy deficit to 0.4 point (mean 6.02% vs 6.05%, minimum 0.809 vs 0.813). The pressure history itself (Φ at early times) still comes from runs.
 
 ## 7. In one minute
 
@@ -84,3 +84,11 @@ S–M patches a one-temperature heat wave to an adiabatic shock.
 - **Is the 2T radiation code trustworthy?** Yes. It reproduces the six exact non-equilibrium Marshak waves of Derei, Krief & McClarren (2024). These waves have separate opacities, β ≠ 4 and ρ ∝ x^−ω. The L1 error is 1e-4 to 3e-3 at 1000 cells, and it falls as the mesh is refined. One case fails: Test 6 with a Marshak bath, where the density vanishes at the wall, goes unstable.
 - **Was POC-1 only good at the Garnier point?** No. Along the whole gold critical line (τ from 10/23 down to 0, ω from 0 to 0.503, ε from 0.1 to 0.35) it gets the shock mass within 0.5%. S–M misses by up to 2.3% (5.4% in pressure). The S–M error grows linearly with ε and is largest where the heat-side velocity exponent a_u is largest, as the patch-error law says. On the line, POC-1 is the closed 1T theory.
 - **Does the 2T table transfer?** Partly. Tables trained only at G1 cut the shock-mass error 15× at G1 (χ = 1). At G3, which they never saw, the cut is 3–5×. Toward τ = 0 the pressure-loss curve Φ(Λ) shifts up a little. So Φ really depends weakly on τ, Φ(Λ; τ). This is the same reason Tests 1 and 4 needed their own tables.
+
+## 9. Why Test 3 remembers the early non-equilibrium and Test 4 does not (1 Dec) — see md/misalignment/09_omega_memory.md
+
+- **ω does not change the coupling.** The ablated layer, and so t/t_eq, its optical depth and the ablation pressure, is the same for every ω. In mass coordinates the heat-wave equations do not contain the target density: the layer is expanded plasma (0.01–1 g/cm³), never the target. Every ω goes through the same poorly coupled first ~0.1 ns, with the same ~16% ablation-pressure deficit at 0.3–5 ps.
+- **ω changes only how much of that period the shocked region still holds.** The shock sweeps m_s ∝ t^a, with a = 0.52 (Test 3) to 0.93 (Test 4). The ablation front then eats the oldest shocked matter, and in the ablated layer the radiation resets its entropy. At 2 ns the oldest matter still shocked dates from 0.07 ps in Test 3 and from 0.54 ns in Test 4. So in Test 3, 21% of the shocked mass carries the imprint (entropy down to 0.81), and in Test 4, none does.
+- **The same element, shocked at the same time, gets the same deficit for every ω.** It follows from the pressure history through a kernel. A constant 1% pressure deficit gives a 2/(2+k) = 1.29% entropy deficit (exact, every ω). A transient one is felt only after the signal reaches the shock (~1.8 t), and then with a slowly fading memory (∝ x^−0.56).
+- **Test 4's misalignment is the patch:** −22% entropy error from the patch against −0.9% from the coupling.
+

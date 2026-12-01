@@ -12,6 +12,7 @@
 | [06_runs.md](06_runs.md) | reference | every run, mesh, cost and command |
 | [07_final_results.md](07_final_results.md) | 20 Nov | the final protocol (30 K, graded mesh, relay start, late times) and the final tables of every test; `final_results.py`, `final_figures.py` |
 | [08_photon_leakage.md](08_photon_leakage.md) | 24 Nov | Test 3 to 50 ns: no radiative conduction past the front; the shocked region's density error is the adiabat set at shock passage by the early non-equilibrium front (C, quantified); resolution excluded (h/2); the A ↔ ρ, T mapping |
+| [09_omega_memory.md](09_omega_memory.md) | 1 Dec | Why Test 3 (ω = +0.5) keeps the coupling imprint and Test 4 (ω = −0.5) does not: the layer and its t/t_eq are ω-free; ω sets only the shocked mass and the surviving window t·(m_f/m_s)^(1/a); the P_a → entropy kernel R(x), R(0) = 2/(2+k), predicts Test 3's deficit to 0.4 point |
 
 **The answer in four lines.**
 1. The codes are right. IMC and diffusion agree with each other, and the hydro reproduces the solver's own shock to 0.1% when given the same problem.
@@ -108,7 +109,7 @@ Paths relative to `src/rad_hydro_sim/` unless they start with `src/`.
 ## 8. Open
 
 - IMC's velocity −1% and shock −0.6%, with equal starts, unchanged by 4× packets.
-- The pressure-to-entropy lag is described, not derived. [08 § 4](08_photon_leakage.md) quantifies it (the created entropy follows the front pressure retarded by 0.525 t, to 2–3 %); the kernel of the linearised self-similar piston is still to do.
+- The pressure-to-entropy lag is described, not derived. [08 § 4](08_photon_leakage.md) quantifies it (the created entropy follows the front pressure retarded by 0.525 t, to 2–3 %); the kernel of the linearised self-similar piston is measured in [09 § 4](09_omega_memory.md) (step response R(x); R(0) = 2/(2+k) exactly; closed form still open).
 - IMC's own leakage past the front (net-flux tally). Late IMC: rerun from the 2 ns checkpoints with the ablated layer left unmerged ([08 § 6](08_photon_leakage.md)).
 - 1T energy conservation is not measured; the 1T run was not repeated on the fine mesh.
 - Al: the patch residual and the seam were not tested directly.

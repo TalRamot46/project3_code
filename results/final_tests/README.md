@@ -12,32 +12,38 @@ pressure on semi-log x, over the Lagrangian mass. Tests 1–2 at 2 ns, Tests 3�
 
 ## The analytic curves near the surface
 
-The analytic curves reach the left edge (0.01 mg/cm²) because the heat-wave part of each solver is rebuilt by
-`final_tests_figures.tight_solver` (cached as `results/patching_poc/solver_<label>_bisect.pkl`, ~3 min each):
+Near the ablation surface the exact subsonic solution is isothermal (T → 1) with V ∝ 1/ξ, P ∝ ξ and U ∝ ln ξ (an
+isothermal free surface has infinite escape speed). Shot inward from the heat front, it is a **separatrix**: a shot
+with P_f above the root leaves it at some ξ* and ends with a finite surface pressure P(0) (the analytic density then
+flattens); a shot below the root ends with P → 0 or at the sonic point (the integration crashes). The departure point
+falls only slowly with the miss, ξ* ∝ (P_f − P_f*)^0.2–0.5, so:
 
-1. **ODE re-shot at rtol 1e-11, atol 1e-15** (dopri5). At the default tolerance the solution is unconverged for
-   m ≲ 0.03 m_f.
-2. **P_f bisected to adjacent doubles** (`NumericalParameters.P0_bisect` in `menahem_new/subsonic_heat_wave_og.py`,
-   opt-in). The shooting for the free-surface condition P(0) = 0 used to stop at fsolve's xtol = 1e-8 on P_f. Above
-   the root P(0) ∝ (P_f − P_f*)^~0.3 (below it the inward integration crashes), so that left a residual surface
-   pressure P(0) ≈ 4×10⁻³ P_f, which kept the analytic density finite at the surface: the curve flattened for
-   m ≲ 10⁻² m_f, up to ×25 above the diffusion run (whose left boundary is P = 0). Bisection leaves
-   P(0) ≈ 10⁻⁴ P_f (Au, Cu).
+1. the original shooting (fsolve, xtol 1e-8 on P_f) left P(0) ≈ 4×10⁻³ P_f, and the analytic density flattened for
+   m ≲ 10⁻² m_f, up to ×25 above the diffusion runs (whose left boundary is P = 0);
+2. bisecting P_f to adjacent doubles (`NumericalParameters.P0_bisect`, opt-in, in `menahem_new/subsonic_heat_wave_og.py`)
+   fixes Au and Cu down to ~10⁻³ m_f, but in double precision the ODE round-off (~10⁻¹³) pushes the shot off the
+   separatrix at ~10⁻² ξ_f for Al, whatever P_f is;
+3. **`src/test_misalignment/hiprec_separatrix.py`** therefore re-shoots the same ODE in 200-bit arithmetic
+   (python-flint `arb`, radii dropped every step) with an adaptive Bulirsch–Stoer integrator, bisects P_f on the
+   departure direction to ~10⁻⁵⁰, and refines ξ_f by a secant on T(surface) = 1. The shots then follow the
+   separatrix to ξ ≈ 10⁻¹¹ ξ_f (Al) and 10⁻¹⁴ ξ_f (Au). The profiles (V, V′, P, P′, U on 2000 points from
+   10⁻⁸ ξ_f to the front) are saved as `results/patching_poc/separatrix_<label>.npz` (~1–2 min per test), and
+   `final_tests_figures.analytic_solver` interpolates them (cubic in log ξ) in place of the double-precision ODE.
+   ξ_f moves by +1.1×10⁻⁴ (Al), +1.2×10⁻⁶ (Au), +2×10⁻⁶ (Cu) relative; the shock part is kept as built.
 
-Diffusion / analytic density at m = 0.01, 0.03, 0.1 mg/cm², before → after step 2:
+Diffusion / analytic density with the separatrix tables, at m = 0.01, 0.03, 0.1, 1 mg/cm²:
 
-| test | 0.01 | 0.03 | 0.1 |
-|---|---|---|---|
-| 3 (Au, 50 ns) | 0.40 → 1.03 | 0.84 → 1.02 | 1.00 → 1.01 |
-| 4 (Au, 50 ns) | 0.48 → 1.15 | 0.95 → 1.13 | 1.11 → 1.11 |
-| 5 (Cu, 50 ns) | 0.47 → 1.16 | 0.92 → 1.11 | 1.06 → 1.07 |
-| 6 (Al, 50 ns) | 0.05 → 0.22 | 0.13 → 0.60 | 0.41 → 1.10 |
+| test | 0.01 | 0.03 | 0.1 | 1 |
+|---|---|---|---|---|
+| 1 (Au, 2 ns) | 1.12 | 1.09 | 1.06 | 1.04 |
+| 2 (Au, 2 ns) | 1.06 | 1.04 | 1.03 | 1.02 |
+| 3 (Au, 50 ns) | 1.03 | 1.02 | 1.01 | 1.00 |
+| 4 (Au, 50 ns) | 1.15 | 1.13 | 1.12 | 1.08 |
+| 5 (Cu, 50 ns) | 1.16 | 1.11 | 1.07 | 1.04 |
+| 6 (Al, 50 ns) | 1.23 | 1.17 | 1.13 | 1.07 |
 
-Tests 1–2 (2 ns) change by ≲ 6% at the edge. Tests 4–5 now show at the edge the same offset as in the rest of the
-ablated region. **Al (test 6)** is not fixed: within ~10⁻¹² of the root the inward integration reaches its noise
-floor, P(0) ≈ 10⁻³ for any P_f (dopri5 and dop853 up to rtol 1e-14 alike), so P(0) ≈ 3×10⁻³ P_f remains. Its
-analytic curve is drawn only from 10⁻² m_f (0.13 mg/cm² at 50 ns; `ANALYTIC_CUT`). Going further needs a series
-start at ξ = 0 or extended-precision integration.
+(Al with the old double-precision solver: 0.05, 0.13, 0.41, 1.07.) The residual offsets grow smoothly from the
+bulk of the ablated region to the surface; none of them is a surface artifact of the solver any more.
 
 The density axis starts at the decade below the lowest value shown (floor 10⁻⁶ g/cm³; in practice 10⁻⁵).
 

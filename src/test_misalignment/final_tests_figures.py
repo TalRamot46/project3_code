@@ -4,7 +4,8 @@
 
 results/final_tests/<test>_profiles_<t>ns.{png,pdf}: 2x2 panels, density on log-log, temperature, velocity and
 pressure on semi-log x, over the Lagrangian mass from 0.01 mg/cm^2 to a round mass beyond the shock.  The analytic
-curves come from the solver re-shot at rtol 1e-11 (tight_solver), so they reach the left edge.  Labels are
+curves near the ablation surface come from the high-precision separatrix tables (analytic_solver,
+hiprec_separatrix.py), so they reach the left edge and match the free-surface runs there.  Labels are
 typeset by LaTeX (text.usetex, Computer Modern serif).  The simulation is drawn on its own cells.
 
 Runs (all 2T diffusion, chi = 1, cold start from t = 0, 30 K target, the final-results mesh and paper bath):
@@ -35,10 +36,6 @@ RHO_FLOOR = 1e-6                                     # g/cm^3: lowest density sh
 M_LO = 1e-2                                          # mg/cm^2
 SIM_COLOR, SOL_COLOR = "#1f5fa8", "#111111"
 TIMES = {"test1": 2e-9, "test2": 2e-9, "test3": 5e-8, "test4": 5e-8, "test5": 5e-8, "test6": 5e-8}
-# Innermost m/m_f of the analytic curve.  Al (test6): even with P_f bisected to adjacent doubles the shot keeps a
-# surface pressure P(0) ~ 3e-3 P_f (the inward ODE reaches its noise floor, P(0) ~ 1e-3 for any P_f within 1e-12 of
-# the root, dopri5/dop853 alike), which holds the density finite for m/m_f <~ 1e-2; that part is not drawn.
-ANALYTIC_CUT = {"test6": 1e-2}
 LABEL = {"test1": r"Test 1 (Au, $\omega = 0$)", "test2": r"Test 2 (Au, $\omega = 0$)",
          "test3": r"Test 3 (Au, $\omega = 1/2$)", "test4": r"Test 4 (Au, $\omega = -1/2$)",
          "test5": r"Test 5 (Cu, $\omega = 0$)", "test6": r"Test 6 (Al, $\omega = 0$)"}
@@ -50,7 +47,7 @@ STYLE = dict({"text.usetex": True, "font.family": "serif", "font.serif": ["Compu
                      "legend.frameon": False})
 
 
-SOLVER_CACHE = F.REPO / "results" / "patching_poc"          # untracked; *_tight.pkl next to the originals
+SOLVER_CACHE = F.REPO / "results" / "patching_poc"          # untracked; *_bisect.pkl next to the originals
 
 
 def tight_solver(test):
@@ -82,9 +79,56 @@ def tight_solver(test):
     return s
 
 
+def analytic_solver(test):
+    """tight_solver(test) with its heat-wave profiles taken from the high-precision separatrix table
+    (test_misalignment.hiprec_separatrix -> results/patching_poc/separatrix_<label>.npz) when one exists.
+
+    In double precision the inward shot cannot follow the solution to the surface: it is a separatrix (exactly
+    isothermal there, V ~ 1/xi, P ~ xi, U ~ ln xi), and round-off pushes the shot off it at xi ~ 1e-3 xi_f (Au) to
+    ~1e-2 xi_f (Al), after which the analytic density flattens.  The table is shot at 200 bits with P_f bisected to
+    ~1e-50 and xi_f refined to T(surface) = 1, and follows the separatrix to xi ~ 1e-10 xi_f.  xi_f and P_f of the
+    heat solver are replaced by the table's (Al: xi_f + 1.1e-4 relative, Au: + 1.2e-6); the shock part is kept."""
+    import types
+    from scipy.interpolate import CubicSpline
+    s = tight_solver(test)
+    path = SOLVER_CACHE / f"separatrix_{FF.SOLVER_PKL[test]}.npz"
+    if not path.exists():
+        return s
+    d = np.load(path)
+    h = s.heat_solver
+    h.xsi_f, h.Pf = float(d["xsi_f"]), float(d["Pf"])
+    lx = np.log(d["xi"])
+    spl = {"V": CubicSpline(lx, np.log(d["V"])), "P": CubicSpline(lx, np.log(d["P"])),
+           "Vp": CubicSpline(lx, np.log(-d["Vp"])), "Pp": CubicSpline(lx, np.log(d["Pp"])),
+           "U": CubicSpline(lx, d["U"])}
+    xi_lo, xi_hi = float(d["xi"][0]), float(d["xi"][-1])
+
+    def profiles(self, *, xsi_vec, xsi_f=None, Pf=None):
+        xsi_vec = np.asarray(xsi_vec, float)
+        out = {k: np.full(xsi_vec.size, np.nan) for k in ("V", "Vp", "P", "Pp", "U")}
+        tab = (xsi_vec >= xi_lo) & (xsi_vec <= xi_hi)
+        lv = np.log(xsi_vec[tab])
+        out["V"][tab], out["P"][tab] = np.exp(spl["V"](lv)), np.exp(spl["P"](lv))
+        out["Vp"][tab], out["Pp"][tab] = -np.exp(spl["Vp"](lv)), np.exp(spl["Pp"](lv))
+        out["U"][tab] = spl["U"](lv)
+        for i in np.flatnonzero(xsi_vec > xi_hi):
+            if xsi_vec[i] < self.xsi_f:
+                out["V"][i], out["Vp"][i], out["P"][i], out["Pp"][i], out["U"][i] = \
+                    self.get_asymptotic_solution_near_front(xsi=xsi_vec[i])
+            else:
+                for k in out:
+                    out[k][i] = np.inf
+        out["T"] = self.get_T(V=out["V"], P=out["P"])
+        out["S"] = self.get_S(V=out["V"], Vp=out["Vp"], P=out["P"], Pp=out["Pp"])
+        return out
+
+    h.get_self_similar_profiles = types.MethodType(profiles, h)
+    return s
+
+
 def analytic_on_grid(test, t, grid, cut=1e-6):
-    """Like final_figures.solver_on_grid, from the re-shot solver and down to cut x m_f."""
-    s, case = tight_solver(test), FF.case_of(test)
+    """Like final_figures.solver_on_grid, from analytic_solver (the separatrix table) and down to cut x m_f."""
+    s, case = analytic_solver(test), FF.case_of(test)
     mf = float(s.heat_solver.ablated_mass(time=t))
     ms = float(np.ravel(s.shock_solver.shocked_mass(time=t))[0])
     res = {k: np.full(grid.size, np.nan) for k in ("rho", "p", "u", "T")}
@@ -150,20 +194,24 @@ def mass_axis(ax, m_hi):
 
 
 def figure(test):
-    with plt.rc_context(STYLE):      # set here: loading a solver pickle imports modules that reset rcParams
+    # load everything first: unpickling a solver and importing the presets (FF.case_of) reset rcParams
+    analytic_solver(test)
+    FF.case_of(test)
+    run_frame(test, TIMES[test])
+    with plt.rc_context(STYLE):
         _figure(test)
 
 
 def _figure(test):
     t = TIMES[test]
     t0, mc, sim = run_frame(test, t)
-    s = FF.solver(test)
+    s = analytic_solver(test)
     mf = float(s.heat_solver.ablated_mass(time=t0))
     ms = float(np.ravel(s.shock_solver.shocked_mass(time=t0))[0])
     m_hi = nice_ceiling(1.1 * ms * 1e3)                          # mg/cm^2: a round mass just beyond the shock
     grid = np.unique(np.concatenate((np.geomspace(M_LO * 1e-3, m_hi * 1e-3, 4000),
                                      np.linspace(0.97 * mf, 1.03 * mf, 400), np.linspace(0.995 * ms, 1.005 * ms, 200))))
-    sol, _, _ = analytic_on_grid(test, t0, grid, cut=ANALYTIC_CUT.get(test, 1e-6))
+    sol, _, _ = analytic_on_grid(test, t0, grid)
 
     qty = (("rho", r"density $\rho$ [g\,cm$^{-3}$]", 1.0, True),
            ("T", r"temperature $T$ [eV]", 1 / K_EV, False),
@@ -182,6 +230,12 @@ def _figure(test):
             vals = vals[vals > 0]
             lo = max(RHO_FLOOR, 10.0 ** np.floor(np.log10(vals.min())))
             ax.set_ylim(lo, 10.0 ** np.ceil(np.log10(vals.max() * 1.5)))
+        else:                                                   # linear: fit what is inside the mass window
+            vis = (mc * 1e3 >= M_LO) & (mc * 1e3 <= m_hi)
+            vals = np.r_[sim[simkey[key]][vis], sol[key][np.isfinite(sol[key])]] * sc
+            lo, hi = vals.min(), vals.max()
+            pad = 0.05 * (hi - lo)
+            ax.set_ylim(lo - pad, hi + pad)
         ax.set_ylabel(lab)
     axes[0, 0].legend(loc="lower right", fontsize=12)
     fig.suptitle(LABEL[test] + rf" at $t = {t * 1e9:g}$ ns", fontsize=15)

@@ -1,6 +1,6 @@
 """Paper figures: each test's profiles at one time, semi-analytic solution vs 2T diffusion (chi = 1, cold start).
 
-    uv run python -m test_misalignment.final_tests_figures [test1 test2 ...]
+    uv run python -m test_misalignment.final_tests_figures [test1 test2 ...] [--paper]
 
 results/final_tests/<test>_profiles_<t>ns.{png,pdf}: 2x2 panels, density on log-log, temperature, velocity and
 pressure on semi-log x, over the Lagrangian mass from 0.01 mg/cm^2 to a round mass beyond the shock.  The analytic
@@ -88,43 +88,21 @@ def analytic_solver(test):
     isothermal there, V ~ 1/xi, P ~ xi, U ~ ln xi), and round-off pushes the shot off it at xi ~ 1e-3 xi_f (Au) to
     ~1e-2 xi_f (Al), after which the analytic density flattens.  The table is shot at 200 bits with P_f bisected to
     ~1e-50 and xi_f refined to T(surface) = 1, and follows the separatrix to xi ~ 1e-10 xi_f.  xi_f and P_f of the
-    heat solver are replaced by the table's (Al: xi_f + 1.1e-4 relative, Au: + 1.2e-6); the shock part is kept."""
-    import types
-    from scipy.interpolate import CubicSpline
+    heat solver are replaced by the table's, S0 is its surface limit, and the shock is re-driven with the new front
+    pressure (menahem_new.separatrix_install)."""
+    from menahem_new.separatrix_install import install, redrive_shock
+    if test in _ANALYTIC:
+        return _ANALYTIC[test]
     s = tight_solver(test)
     path = SOLVER_CACHE / f"separatrix_{FF.SOLVER_PKL[test]}.npz"
-    if not path.exists():
-        return s
-    d = np.load(path)
-    h = s.heat_solver
-    h.xsi_f, h.Pf = float(d["xsi_f"]), float(d["Pf"])
-    lx = np.log(d["xi"])
-    spl = {"V": CubicSpline(lx, np.log(d["V"])), "P": CubicSpline(lx, np.log(d["P"])),
-           "Vp": CubicSpline(lx, np.log(-d["Vp"])), "Pp": CubicSpline(lx, np.log(d["Pp"])),
-           "U": CubicSpline(lx, d["U"])}
-    xi_lo, xi_hi = float(d["xi"][0]), float(d["xi"][-1])
-
-    def profiles(self, *, xsi_vec, xsi_f=None, Pf=None):
-        xsi_vec = np.asarray(xsi_vec, float)
-        out = {k: np.full(xsi_vec.size, np.nan) for k in ("V", "Vp", "P", "Pp", "U")}
-        tab = (xsi_vec >= xi_lo) & (xsi_vec <= xi_hi)
-        lv = np.log(xsi_vec[tab])
-        out["V"][tab], out["P"][tab] = np.exp(spl["V"](lv)), np.exp(spl["P"](lv))
-        out["Vp"][tab], out["Pp"][tab] = -np.exp(spl["Vp"](lv)), np.exp(spl["Pp"](lv))
-        out["U"][tab] = spl["U"](lv)
-        for i in np.flatnonzero(xsi_vec > xi_hi):
-            if xsi_vec[i] < self.xsi_f:
-                out["V"][i], out["Vp"][i], out["P"][i], out["Pp"][i], out["U"][i] = \
-                    self.get_asymptotic_solution_near_front(xsi=xsi_vec[i])
-            else:
-                for k in out:
-                    out[k][i] = np.inf
-        out["T"] = self.get_T(V=out["V"], P=out["P"])
-        out["S"] = self.get_S(V=out["V"], Vp=out["Vp"], P=out["P"], Pp=out["Pp"])
-        return out
-
-    h.get_self_similar_profiles = types.MethodType(profiles, h)
+    if path.exists():
+        install(s.heat_solver, path)
+        redrive_shock(s)
+    _ANALYTIC[test] = s
     return s
+
+
+_ANALYTIC = {}
 
 
 def analytic_on_grid(test, t, grid, cut=1e-6):
@@ -201,17 +179,22 @@ def mass_axis(ax, m_hi):
     ax.grid(which="major", alpha=0.22, lw=0.6)
 
 
-def figure(test):
+PAPER_STYLE = {"font.size": 15, "axes.labelsize": 19, "xtick.labelsize": 15, "ytick.labelsize": 15,
+               "legend.fontsize": 16}
+PAPER_OUT = OUT / "paper"                           # untitled, larger labels: figs/Test<N>_profiles_sim.pdf
+
+
+def figure(test, paper=False):
     # load everything first: unpickling a solver and importing the presets (FF.case_of) reset rcParams
     analytic_solver(test)
     FF.case_of(test)
     run_frame(test, TIMES[test])
     imc_frame(test, TIMES[test])
-    with plt.rc_context(STYLE):
-        _figure(test)
+    with plt.rc_context({**STYLE, **(PAPER_STYLE if paper else {})}):
+        _figure(test, paper)
 
 
-def _figure(test):
+def _figure(test, paper=False):
     t = TIMES[test]
     t0, mc, sim = run_frame(test, t)
     imc = imc_frame(test, t)
@@ -253,11 +236,17 @@ def _figure(test):
             pad = 0.05 * (hi - lo)
             ax.set_ylim(lo - pad, hi + pad)
         ax.set_ylabel(lab)
-    axes[0, 0].legend(loc="lower right", fontsize=12)
-    fig.suptitle(LABEL[test] + rf" at $t = {t * 1e9:g}$ ns", fontsize=15)
-    fig.tight_layout(rect=(0, 0, 1, 0.965), h_pad=2.0)
-    OUT.mkdir(parents=True, exist_ok=True)
-    stem = OUT / f"{test}_profiles_{t * 1e9:g}ns"
+    if paper:
+        axes[0, 0].legend(loc="lower right")
+        fig.tight_layout(h_pad=1.6, w_pad=1.6)
+        PAPER_OUT.mkdir(parents=True, exist_ok=True)
+        stem = PAPER_OUT / f"Test{test[-1]}_profiles_sim"
+    else:
+        axes[0, 0].legend(loc="lower right", fontsize=12)
+        fig.suptitle(LABEL[test] + rf" at $t = {t * 1e9:g}$ ns", fontsize=15)
+        fig.tight_layout(rect=(0, 0, 1, 0.965), h_pad=2.0)
+        OUT.mkdir(parents=True, exist_ok=True)
+        stem = OUT / f"{test}_profiles_{t * 1e9:g}ns"
     for ext in ("png", "pdf"):
         fig.savefig(f"{stem}.{ext}", dpi=200)
     plt.close(fig)
@@ -265,9 +254,11 @@ def _figure(test):
 
 
 def main(argv=None):
-    tests = (argv if argv is not None else sys.argv[1:]) or list(TIMES)
+    args = list(argv if argv is not None else sys.argv[1:])
+    paper = "--paper" in args
+    tests = [a for a in args if a != "--paper"] or list(TIMES)
     for test in tests:
-        figure(test)
+        figure(test, paper=paper)
 
 
 if __name__ == "__main__":

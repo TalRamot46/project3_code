@@ -71,7 +71,10 @@ def fronts(R, path):
         ref["x_b"].append(r["boundary_position"] + r["heat_position"]); ref["x_af"].append(r["heat_position"])
         ref["x_p"].append(r["piston_position"]); ref["x_s"].append(r["shock_position"])
     fig, ax = plt.subplots(1, 3, figsize=(16, 3.8))
-    for key, c, lab in (("x_b", "#9467bd", "boundary $x_b$"), ("x_af", "#d62728", "ablation front $x_{af}$"), ("x_p", "#2ca02c", "piston $x_p$"), ("x_s", "#1f77b4", "shock $x_s$")):
+    keys = (("x_b", "#9467bd", "boundary $x_b$"), ("x_af", "#d62728", "ablation front $x_{af}$"), ("x_p", "#2ca02c", "piston $x_p$"), ("x_s", "#1f77b4", "shock $x_s$"))
+    if not np.isfinite(s.heat_solver.U0):        # exact surface: x_b = -inf (isothermal rarefaction)
+        keys = keys[1:]
+    for key, c, lab in keys:
         ax[0].plot(t / NS, np.array(ref[key]) * 1e4, c=c, lw=2, alpha=0.5, label=lab)
         ax[0].plot(t / NS, F[key](t) * 1e4, "--", c="k", lw=0.8)
     ax[0].plot(t / NS, F["x_yc"](t) * 1e4, ":", c="#9467bd", label=f"element $y={YC}$ (fit)")

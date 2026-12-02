@@ -26,8 +26,12 @@ def shock_grid():
     return np.unique(np.concatenate([np.geomspace(1e-6, 1e-2, 120), np.linspace(1e-2, 1 - 1e-10, 600)]))
 
 def compute(k):
-    s = load(k); sh = s.shock_solver
-    h = load_heat_tight(k); s.heat_solver = h          # tight-tolerance heat solution (see notes)
+    s = load(k)
+    h = load_heat_tight(k); s.heat_solver = h          # separatrix (or tight-tolerance) heat solution (see notes)
+    if getattr(h, "separatrix", None) is not None:
+        from project3_code.menahem_new.separatrix_install import redrive_shock
+        redrive_shock(s)                               # shock driven by the new front pressure P_f
+    sh = s.shock_solver
     E = exponents(h.alpha, h.beta, h.lambdap, h.mu, h.r, h.tau, sh.omega)
     R = dict(k=k, meta=TESTS[k], E=E, h=h, sh=sh, s=s, YC=YC)
     d = 1.0 / h.q
@@ -78,11 +82,11 @@ def compute(k):
     sc["q1"], sc["q2"] = sh.q1, sh.q2
     R["sc"] = sc
     # ---------------- energies ----------------
-    yy = np.unique(np.concatenate([np.geomspace(1e-10, 1e-2, 2000), np.linspace(1e-2, 1 - 1e-7, 6000)]))
+    yy = np.unique(np.concatenate([np.geomspace(1e-8, 1e-2, 2000), np.linspace(1e-2, 1 - 1e-7, 6000)]))
     pe = h.get_self_similar_profiles(xsi_vec=yy * h.xsi_f)
     trap = np.trapz if not hasattr(np, "trapezoid") else np.trapezoid
     Ik = trap(0.5 * pe["U"]**2, yy) * h.xsi_f; Ii = trap(pe["P"] * pe["V"] / h.r, yy) * h.xsi_f
-    It = (h.S0 + h.P0 * h.U0) / float(E["Esub"])
+    It = (h.S0 + (h.P0 * h.U0 if np.isfinite(h.U0) else 0.0)) / float(E["Esub"])   # exact surface: P U -> 0
     yf = np.linspace(YC, 1 - 1e-7, 6000)
     Uf, Vf, Pf = (subfit.ev(R["sub_fit"][v], yf) for v in "UVP")
     R["energy_sub"] = dict(Ik=Ik, Ii=Ii, It=It, Ik_fit_core=trap(0.5 * Uf**2, yf) * h.xsi_f,
@@ -168,6 +172,8 @@ def verify(R):
         xb_ref = ref["boundary_position"] + ref["heat_position"]   # solver returns x_b relative to the ablation front
         row["x_b"] = float(F["x_b"](t) / xb_ref - 1)
         row["x_b_ref"] = xb_ref; row["x_af_ref"] = ref["heat_position"]; row["x_s_ref"] = ref["shock_position"]
+        row["x_yc_ref"] = float(ref["position"][0])                 # the element y = YC (m_sub[0] = YC m_f)
+        row["x_yc"] = float(F["x_yc"](t) / row["x_yc_ref"] - 1)
         row["x_p_ref"] = ref["piston_position"]
         out.append(row)
     return out

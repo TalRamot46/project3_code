@@ -68,6 +68,9 @@ def shock_tex(p, scale=1.0, efrac=None, var="y_s"):
     # blend
     return N(p["F0"] * scale, 6) + sterm((p["F1"] - p["F0"]) * scale, f"{var}^{{{p['d']:.5f}}}\\," + exp_shock(p, var))
 
+NUMERICS_EXACT = (r"\item \textbf{Separatrix.} Near the surface the exact solution is a separatrix of the inward shooting: a shot with $P_f$ above the root leaves it and ends with $P(0)>0$ (the density flattens), one below it ends at $P\to0$ or at the sonic point. In double precision the ODE round-off sets a floor ($P(0)\gtrsim10^{-4}$--$10^{-3}$ whatever $P_f$), so the profiles used here come from \texttt{test\_misalignment/hiprec\_separatrix.py}: the same ODE in 200-bit arithmetic (Bulirsch--Stoer), $P_f$ bisected to $\sim10^{-50}$ and $\xi_f$ refined to $T(\text{surface})=1$; the shots follow the separatrix to $y\sim10^{-11}$. $S_0$ is the surface limit of $S$. Compared with the earlier re-shot solution, $\xi_f$ and $P_f$ change by $\sim10^{-4}$ and $S_0$ by $\sim0.3\%$ (Au)." "\n")
+
+
 def pct(x): return f"{100*x:.3f}\\%" if x < 0.1 else f"{100*x:.1f}\\%"
 
 # ------------------------------------------------------------------ document
@@ -146,9 +149,14 @@ u=U_s\\left[v_0 p_{{0,s}}t^{{\\omega+\\tau_s}}\\right]^{{\\frac{{1}}{{2-\\omega}
     A(r"\bottomrule\end{tabular}\end{center}")
     # ---------------- 3 fronts
     A(r"\section{Solver constants and fronts}")
-    A(f"""Subsonic solution (re-shot with ODE tolerance $10^{{-11}}$, \\S\\ref{{sec:numerics}}): $\\xi_f={N(h.xsi_f,8)}$, $P_f={N(h.Pf,8)}$, $S_0={N(h.S0)}$;
-values at the innermost point (regularised, see \\S\\ref{{sec:numerics}}): $U(0)={N(h.U0)}$, $V(0)={N(h.V0)}$, $P(0)={N(h.P0)}$.\\\\
-Shock solution: $\\xi_{{s}}={N(sh.xsi_s,8)}$; at the shock $V_s={N(sh.Vs)}$, $U_s={N(sh.Us)}$, $P_s={N(sh.Ps)}$; at the piston $U_s(0)={N(sh.U0)}$, $P_s(0)=1$;
+    exact = not np.isfinite(h.U0)
+    if exact:
+        A(f"""Subsonic solution (high-precision separatrix, \\S\\ref{{sec:numerics}}): $\\xi_f={N(h.xsi_f,8)}$, $P_f={N(h.Pf,8)}$, $S_0={N(h.S0)}$;
+at the surface $P(0)=0$, $V(0)=\\infty$ and $U(0)=-\\infty$ (isothermal free surface: $T\\to1$, $V\\to\\infty$ about as $\\xi^{{-1}}$, $P\\to0$, $U\\to-\\infty$; exactly $V\\propto\\xi^{{-1}}$, $P\\propto\\xi$, $U\\propto\\ln\\xi$ for $\\mu=0$).\\\\""")
+    else:
+        A(f"""Subsonic solution (re-shot with ODE tolerance $10^{{-11}}$, \\S\\ref{{sec:numerics}}): $\\xi_f={N(h.xsi_f,8)}$, $P_f={N(h.Pf,8)}$, $S_0={N(h.S0)}$;
+values at the innermost point (regularised, see \\S\\ref{{sec:numerics}}): $U(0)={N(h.U0)}$, $V(0)={N(h.V0)}$, $P(0)={N(h.P0)}$.\\\\""")
+    A(f"""Shock solution: $\\xi_{{s}}={N(sh.xsi_s,8)}$; at the shock $V_s={N(sh.Vs)}$, $U_s={N(sh.Us)}$, $P_s={N(sh.Ps)}$; at the piston $U_s(0)={N(sh.U0)}$, $P_s(0)=1$;
 $V_s\\propto y_s^{{e_V}}$ at the piston with $e_V=\\frac{{\\tau_s/\\gamma+\\omega(\\tau_s+2)/(2-\\omega)}}{{(\\tau_s+2)(1-\\omega)/(2-\\omega)}}={QD(E['eV_piston'])}$ (entropy layer; exact, checked numerically).
 \\begin{{align}}
 m_f(t) &= \\xi_f A^{{-a}}B^{{-b}}t^{{-c}} = {N(sc['mf'])}\\,{tp(E['mf'])}, &
@@ -162,21 +170,32 @@ Eulerian fronts ($X_s(t)=(v_0p_{{0,s}}t^{{\\tau_s+2}})^{{1/(2-\\omega)}}={N(sc['
 x_s(t) &= X_s(t)\\,[q_1\\xi_s V_s+q_2U_s] = {N(sc['Xs']*(sc['q1']*sh.xsi_s*sh.Vs+sc['q2']*sh.Us))}\\,{tp(E['xs'])}\\ \\text{{cm}},\\\\
 x_p(t) &= X_s(t)\\,q_2U_s(0) = {N(sc['Xs']*sc['q2']*sh.U0)}\\,{tp(E['xs'])}\\ \\text{{cm (piston of the shock solution)}},\\\\
 x_{{af}}(t) &= X_s(t)\\,\\big[q_1\\xi_s\\hat y\\,V_s(\\hat y)+q_2U_s(\\hat y)\\big]_{{\\hat y=\\hat y(t)}}\\ \\text{{cm (ablation front, with the fits of \\S\\ref{{sec:shockfits}})}},\\\\
-x_b(t) &= x_{{af}}(t) + C_{{\\rm pos}}(t)\\,U(0),\\qquad C_{{\\rm pos}}(t)=\\frac{{A^{{a_u}}B^{{b_u}}t^{{c_u+1}}}}{{c_u+1}} = {N(sc['Cpos'])}\\,{tp(E['xb'])}\\ \\text{{cm}}.
+x(m,t) &= x_{{af}}(t) + C_{{\\rm pos}}(t)\\,\\big[U(y)-c\\,\\xi_f\\,y\\,V(y)\\big]\\ \\ (y<1),\\qquad C_{{\\rm pos}}(t)=\\frac{{A^{{a_u}}B^{{b_u}}t^{{c_u+1}}}}{{c_u+1}} = {N(sc['Cpos'])}\\,{tp(E['xb'])}\\ \\text{{cm}}.
 \\end{{align}}""")
     # power law approximation of x_af
     tt = np.geomspace(0.1e-9, 2e-9, 40); xa = F["x_af"](tt)
     if np.all(xa > 0):
         cfit = np.polyfit(np.log(tt / NS), np.log(xa), 1); err = np.max(np.abs(np.exp(np.polyval(cfit, np.log(tt / NS))) / xa - 1))
         A(f"For $0.1\\le t\\le2$\\,ns the ablation front is well approximated by $x_{{af}}(t)\\approx {N(np.exp(cfit[1]))}\\,(t/\\mathrm{{ns}})^{{{cfit[0]:.5f}}}$\\,cm (max.\\ deviation {pct(err)}); it is not an exact power law because $\\hat y(t)$ varies.")
-    A(r"\begin{warnbox}[Boundary position]")
-    A(f"$x_b(t)$ uses the regularised surface value $U(0)={N(h.U0)}$. The exact self-similar solution has $P\\to0$, $V\\to\\infty$ at the surface (isothermal expansion into vacuum), so $U(0)$ and $x_b$ are set by how closely the shooting reaches $P(0)=0$: the solver stops at $P(0)={N(h.P0)}$. "
-      f"The outer {int(YC*100)}\\% of the ablated mass ($y<{YC}$) spans most of the blow-off width: at 2\\,ns $x_b={N(F['x_b'](2e-9)*1e4,4)}\\,\\mu$m while the element $y={YC}$ is at ${N(F['x_yc'](2e-9)*1e4,4)}\\,\\mu$m. Quote $x_b$ only with this caveat.")
-    A(r"\end{warnbox}")
-    A(r"\begin{center}\begin{tabular}{lcccc}\toprule $t$ [ns] & $x_b$ [$\mu$m] & $x_{af}$ [$\mu$m] & $x_s$ [$\mu$m] & formula vs. solver ($x_b$ / $x_{af}$ / $x_s$)\\\midrule")
-    for row in R["verify"]:
-        A(f"{row['t']/NS:g} & ${N(row['x_b_ref']*1e4,5)}$ & ${N(row['x_af_ref']*1e4,5)}$ & ${N(row['x_s_ref']*1e4,5)}$ & {row['x_b']*100:+.3f}\\% / {row['x_af']*100:+.3f}\\% / {row['x_s']*100:+.4f}\\%\\\\")
-    A(r"\bottomrule\end{tabular}\end{center}")
+    if exact:
+        A(r"\begin{warnbox}[Ablation surface]")
+        A(f"The exact self-similar solution is an isothermal free surface: $T\\to1$, $V\\to\\infty$, $P\\to0$ and $U\\to-\\infty$ as $\\xi\\to0$. "
+          f"An isothermal rarefaction has no edge, so the ablation surface is at $x_b=-\\infty$; every element $y>0$ is at a finite position. "
+          f"At 2\\,ns the element $y={YC}$ is at ${N(F['x_yc'](2e-9)*1e4,4)}\\,\\mu$m (fits).")
+        A(r"\end{warnbox}")
+        A(r"\begin{center}\begin{tabular}{lcccc}\toprule $t$ [ns] & $x(y{=}" + str(YC) + r")$ [$\mu$m] & $x_{af}$ [$\mu$m] & $x_s$ [$\mu$m] & formula vs. solver ($x(y{=}" + str(YC) + r")$ / $x_{af}$ / $x_s$)\\\midrule")
+        for row in R["verify"]:
+            A(f"{row['t']/NS:g} & ${N(row['x_yc_ref']*1e4,5)}$ & ${N(row['x_af_ref']*1e4,5)}$ & ${N(row['x_s_ref']*1e4,5)}$ & {row['x_yc']*100:+.3f}\\% / {row['x_af']*100:+.3f}\\% / {row['x_s']*100:+.4f}\\%\\\\")
+        A(r"\bottomrule\end{tabular}\end{center}")
+    else:
+        A(r"\begin{warnbox}[Boundary position]")
+        A(f"$x_b(t)$ uses the regularised surface value $U(0)={N(h.U0)}$. The exact self-similar solution has $P\\to0$, $V\\to\\infty$ at the surface (isothermal expansion into vacuum), so $U(0)$ and $x_b$ are set by how closely the shooting reaches $P(0)=0$: the solver stops at $P(0)={N(h.P0)}$. "
+          f"The outer {int(YC*100)}\\% of the ablated mass ($y<{YC}$) spans most of the blow-off width: at 2\\,ns $x_b={N(F['x_b'](2e-9)*1e4,4)}\\,\\mu$m while the element $y={YC}$ is at ${N(F['x_yc'](2e-9)*1e4,4)}\\,\\mu$m. Quote $x_b$ only with this caveat.")
+        A(r"\end{warnbox}")
+        A(r"\begin{center}\begin{tabular}{lcccc}\toprule $t$ [ns] & $x_b$ [$\mu$m] & $x_{af}$ [$\mu$m] & $x_s$ [$\mu$m] & formula vs. solver ($x_b$ / $x_{af}$ / $x_s$)\\\midrule")
+        for row in R["verify"]:
+            A(f"{row['t']/NS:g} & ${N(row['x_b_ref']*1e4,5)}$ & ${N(row['x_af_ref']*1e4,5)}$ & ${N(row['x_s_ref']*1e4,5)}$ & {row['x_b']*100:+.3f}\\% / {row['x_af']*100:+.3f}\\% / {row['x_s']*100:+.4f}\\%\\\\")
+        A(r"\bottomrule\end{tabular}\end{center}")
     A(f"\\begin{{figure}}[H]\\centering\\includegraphics[width=\\textwidth]{{{figs['fronts']}}}\\caption{{Fronts. Left: all positions; middle: $m_f$, $m_s$; right: zoom on $x_{{af}}$, $x_p$, $x_s$.}}\\end{{figure}}")
     # ---------------- 4 fits
     A(r"\section{Fits of the self-similar profiles}")
@@ -261,12 +280,14 @@ Profiles in $x$ follow by evaluating $x(m,t)$ and $h(m,t)$ on the same $m$ (para
     # ---------------- 7 energies
     es, eh = R["energy_sub"], R["energy_shock"]
     A(r"\section{Energies (per unit area)}")
+    layer_note = (r" (exact separatrix; $PU\to0$ at the surface, so the total is $E_*S_0/(2c_u-c)$)" if exact
+                  else " and its share is regularisation dependent")
     A(f"""Subsonic region, $E=A^{{2a_u-a}}B^{{2b_u-b}}t^{{2c_u-c}}\\int_0^{{\\xi_f}}(\\cdot)\\,d\\xi = E_*{tp(E['Esub'])}\\int_0^{{\\xi_f}}(\\cdot)\\,d\\xi$, $E_*={N(sc['Esub'])}$\\,erg/cm$^2$. The total follows immediately from the energy identity:
 \\begin{{gather}}
 E_{{\\rm sub}}(t) = E_*\\frac{{S_0+P(0)U(0)}}{{2c_u-c}}{tp(E['Esub'])} = {N(sc['Esub']*es['It'])}\\,{tp(E['Esub'])}\\ \\mathrm{{erg/cm^2}},\\\\
 E_{{k}} = {N(sc['Esub']*es['Ik'])}\\,{tp(E['Esub'])},\\qquad E_{{\\rm in}} = {N(sc['Esub']*es['Ii'])}\\,{tp(E['Esub'])}\\ \\mathrm{{erg/cm^2}}\\quad(E_k/E_{{\\rm in}}={N(es['Ik']/es['Ii'],4)}).
 \\end{{gather}}
-The fitted region $y\\ge{YC}$ holds $E_k={N(sc['Esub']*es['Ik_fit_core'])}$ and $E_{{\\rm in}}={N(sc['Esub']*es['Ii_fit_core'])}$ (fits; solver: ${N(sc['Esub']*es['Ik_core'])}$, ${N(sc['Esub']*es['Ii_core'])}$); the surface layer $y<{YC}$ carries {100*(1-es['Ik_core']/es['Ik']):.0f}\\% of the kinetic energy and its share is regularisation dependent.
+The fitted region $y\\ge{YC}$ holds $E_k={N(sc['Esub']*es['Ik_fit_core'])}$ and $E_{{\\rm in}}={N(sc['Esub']*es['Ii_fit_core'])}$ (fits; solver: ${N(sc['Esub']*es['Ik_core'])}$, ${N(sc['Esub']*es['Ii_core'])}$); the surface layer $y<{YC}$ carries {100*(1-es['Ik_core']/es['Ik']):.0f}\\% of the kinetic energy{layer_note}.
 
 Shocked region. With $e=PV/r+U^2/2$ the partial integral is closed form (checked to {eh['closed_check']:.1e}):
 \\begin{{equation}}
@@ -296,7 +317,15 @@ with $\\mathcal I(1)=\\frac{{(2-\\omega)U_s(0)}}{{\\tau_s(3-\\omega)+2}}={N(eh['
     A(r"\bottomrule\end{tabular}\end{center}")
     # ---------------- numerics
     A(r"\section{Numerical notes}\label{sec:numerics}")
-    A(f"""\\begin{{itemize}}
+    if exact:
+        A(r"\begin{itemize}")
+        A(NUMERICS_EXACT)
+        A(r"\item The fits are made on $y\ge" + str(YC) + r"$; the surface layer $y<" + str(YC) + r"$ is exact but has $V\to\infty$, $U\to-\infty$, outside the fit family.")
+        A(r"\item The shock solver is re-driven with the front pressure of this solution, $p_{0,s}=P_fA^{a_3}B^{b_3}$.")
+        A(r"\item Tests~3 and~4 have exactly the subsonic solution of Test~1: the heat solver does not depend on $\omega$ or $\rho_0$.")
+        A(r"\end{itemize}")
+    else:
+        A(f"""\\begin{{itemize}}
 \\item The original \\texttt{{SubsonicHeatWave}} integrates with \\texttt{{dopri5}} at default tolerance ($r_{{tol}}=10^{{-6}}$). Evaluated on a grid, that solution is not converged for $y\\lesssim0.03$
 (e.g.\\ $U(10^{{-3}})$ changed by $\\sim$15\\% between grids). Here $\\xi_f$, $P_f$ were re-shot with $r_{{tol}}=10^{{-11}}$, $a_{{tol}}=10^{{-15}}$: they change by $<10^{{-5}}$ and the profiles become grid independent.
 \\item $P(0)$ cannot be driven below $\\approx{N(h.P0,2)}$: $P(0)$ as a function of $P_f$ has its minimum there. Perturbing $P_f$ by $10^{{-7}}$ changes the profiles by $>1\\%$ for $y\\lesssim0.04$. Hence the fits are made on $y\\ge{YC}$.

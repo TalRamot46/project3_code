@@ -16,14 +16,18 @@ pressure on semi-log x, over the Lagrangian mass. Tests 1–2 at 2 ns, Tests 3�
 |---|---|
 | 1, 2 | `results/final/<test>/runs/cold_imc1.npz` (`final_results.py --run <test> cold_imc1 --t-end 2.05e-9`; 365 s, 536 s) |
 | 4 | `results/final/test4/runs/cold_imc1.npz` (to 50 ns; 644 s) |
-| 3 | `results/misalignment/test3_photon_leakage/runs/long_cold_imc1.npz` (to 50 ns, rezoned) |
+| 3 | `results/misalignment/test3_photon_leakage/runs/long_cold_imc1_keepab.npz` (to 50 ns, rezoned outside 1.5 m_f(50 ns) only) |
 | 5, 6 | `results/misalignment/{cu,al}_long/runs/cold_imc1.npz` |
 
-**Test 3 caveat:** its IMC run is not converged at 50 ns. The self-similar rezoning merges cells that are optically
-thick, and IMC in merged thick cells teleports energy: the heat front runs ahead (T = 50 eV at 1.06 m_f against
-0.98 m_f in diffusion; the density jump at ~10 instead of 7.7 mg/cm²) and the shocked pressure is 10–20 % high and
-noisy (md/misalignment/08_photon_leakage.md § 6). Tests 1, 2, 4–6 are
-not rezoned.
+**Test 3 IMC.** The first long IMC run merged cell pairs everywhere at 2, 7.64 and 29.2 ns. IMC in the merged,
+optically thick cells of the ablated layer teleports emission energy, so its heat front ran ahead (the density jump at
+~10 instead of 7.7 mg/cm²) and the shocked pressure was 10–20 % high at 50 ns. The figure now uses the rerun from its
+1.3 ns state with `--keep-ablated 1.5`: cells inside 1.5 m_f(50 ns) = 11.5 mg/cm² are never merged (only the shocked
+region is coarsened; 4.7 h of cloud CPU from 1.3 ns). Its front stays at 0.93–0.95 m_f (50 eV point; old run 1.06 at
+50 ns) and the shocked pressure follows the analytic one: median P/P_an over 1.5 m_f–0.9 m_s is 0.97–1.01 at
+10–50 ns (old run 1.15 at 50 ns). Close behind the front (1.5–10 m_f) the IMC noise drives sound waves of ±20 % that
+come and go on a ~1 ns scale; the 50 ns snapshot happens to sit in a trough (~0.8), while the time average over
+30–50 ns is 0.96–0.98. Tests 1, 2, 4–6 are not rezoned.
 
 ## The analytic curves near the surface
 

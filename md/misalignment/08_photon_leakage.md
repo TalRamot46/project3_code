@@ -344,12 +344,31 @@ The fronts at 3 ps are further out of place than in 2T: heat front 1.31 m_f, sho
   - or use source tilting in the IMC emission.
 - At 10 ns, where the drift is still 3 %, cold IMC keeps the deficit band: A 0.82 at y = 0.02, 0.82 at y = 0.05, against 2T's 0.82 / 0.86.
 
+**Rerun with the ablated layer unmerged (3 Dec 2026): late IMC fixed.** `--keep-ablated 1.5` never merges the cells
+inside 1.5 m_f(50 ns) = 11.5 mg/cm² (only the shocked region is coarsened). Restarted from the cold IMC run's 1.3 ns
+state (`long_cold_imc1_keepab`, 1.3→50 ns in 4.7 h, 5.9 M steps; energy error ≤ 1.7e-9).
+
+| t [ns] | 10 | 15 | 20 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|
+| 50 eV point / m_f: merged IMC | 0.965 | 0.973 | 0.964 | 1.016 | 1.004 | 1.059 |
+| 50 eV point / m_f: **unmerged IMC** | 0.930 | 0.934 | 0.941 | 0.944 | 0.947 | 0.932 |
+| 50 eV point / m_f: 2T (merged) | 0.966 | 0.944 | 0.964 | 0.969 | 0.961 | 0.975 |
+| median P/P_sol (1.5 m_f – 0.9 m_s): merged IMC | 1.031 | 1.023 | 1.022 | 1.055 | 1.174 | 1.151 |
+| median P/P_sol: **unmerged IMC** | 0.975 | 1.010 | 1.010 | 0.982 | 0.987 | 0.970 |
+| median P/P_sol: 2T | 0.996 | 0.997 | 0.995 | 0.995 | 0.997 | 0.997 |
+
+- The front no longer drifts, and the shocked pressure has no upward bias: the teleportation diagnosis is confirmed.
+- What remains is noise. Just behind the front (1.5–10 m_f) IMC noise drives sound waves of ±20 % in P that come and
+  go on a ~1 ns scale (time average 30–50 ns: 0.96–0.98); the 50 ns snapshot sits in a trough (~0.8). The unmerged
+  surface cells also make the near-surface T noisier (±10 %).
+- The paper figure (results/final_tests, Test 3) now uses this run.
+
 ## 7. Open
 
 - The kernel K of § 4: from front-pressure history to created entropy.
 - IMC's own leakage past the front, measured with the net-flux tally rather than the Rosseland formula. This is the only way left for transport (not diffusion) to reach the shocked region.
 - The rezone spikes (§ 1): merge only away from the smeared shock, or smooth the merged cells, if the late profiles are to go into the paper.
-- Late IMC (§ 6): rerun from the 2 ns checkpoints with the ablated layer left unmerged, or with source tilting.
+- ~~Late IMC (§ 6)~~: done with the ablated layer unmerged (`--keep-ablated 1.5`, 3 Dec). The relay IMC run is still the merged one.
 
 ## Reproduce
 
@@ -361,6 +380,7 @@ uv run python -m test_misalignment.test3_photon_leakage --start relay --run 2T
 uv run python -m test_misalignment.test3_photon_leakage --start cold  --run 2T --refine h2 --t-end 2e-9
 uv run python -m test_misalignment.test3_photon_leakage --start cold  --run imc1
 uv run python -m test_misalignment.test3_photon_leakage --start relay --run imc1
+uv run python -m test_misalignment.test3_photon_leakage --start cold  --run imc1 --keep-ablated 1.5   # late IMC (from the 1.3 ns state)
 # figures, tables, the page
 uv run python -m test_misalignment.test3_photon_leakage_figures
 uv run python -m test_misalignment.test3_photon_leakage_figures --only entropy zoom profiles

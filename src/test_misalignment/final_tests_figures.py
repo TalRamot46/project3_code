@@ -129,7 +129,13 @@ def analytic_on_grid(test, t, grid, cut=1e-6):
 def run_frame(test, t, physics="2T"):
     """(t, cell-centre mass [g/cm^2], rho, p, u, T) of the test's cold run (physics 2T or imc1) nearest t."""
     if test == "test3":
-        d = dict(np.load(F.REPO / "results" / "misalignment" / "test3_photon_leakage" / "runs" / f"long_cold_{physics}.npz"))
+        runs = F.REPO / "results" / "misalignment" / "test3_photon_leakage" / "runs"
+        # IMC: the rerun that never merges the ablated layer (cells inside 1.5 m_f(50 ns)); the merged run's IMC
+        # front runs ahead after 2 ns (teleportation in thick merged cells), md/misalignment/08_photon_leakage.md
+        path = runs / f"long_cold_{physics}_keepab.npz"
+        if physics == "2T" or not path.exists():
+            path = runs / f"long_cold_{physics}.npz"
+        d = dict(np.load(path))
         k = int(np.argmin(np.abs(np.log(d["t"] / t))))
         n = int(d["ncell"][k])
         m = d["m"][k][:n].astype(float)

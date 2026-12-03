@@ -16,6 +16,7 @@ so an interrupted run resumes from its last finished segment when the same comma
     uv run python -m test_misalignment.test3_photon_leakage --start cold --run 2T
     uv run python -m test_misalignment.test3_photon_leakage --start relay --run imc1
     uv run python -m test_misalignment.test3_photon_leakage --start cold --run 2T --refine h2 --t-end 2e-9   # convergence
+    uv run python -m test_misalignment.test3_photon_leakage --start cold --run imc1 --keep-ablated 1.5      # late IMC
 
 Runs: results/misalignment/test3_photon_leakage/runs/long_<start>_<physics>[_h2].npz (frames: t, ncell, m, x, rho,
 p, u, T_material, T_rad, padded with NaN), .json (command, per-segment cells, steps, wall time, energy error,
@@ -46,16 +47,17 @@ STAGES = (2e-9, 7.64e-9, 2.92e-8, 1e-7)     # the last stage ends at t_end (defa
 TARGETS = (0.1e-9, 0.2e-9, 0.5e-9, 1e-9, 2e-9, 5e-9, 1e-8, 2e-8, 5e-8, 1e-7)
 
 
-def coarsen(st: dict) -> dict:
-    """Merge cell pairs (0,1), (2,3), ...; an odd last cell is kept."""
+def coarsen(st: dict, m_keep: float = 0.0) -> dict:
+    """Merge cell pairs (i0,i0+1), (i0+2,i0+3), ...; an odd last cell is kept.  i0 is the first cell whose inner edge
+    lies at m >= m_keep: the cells inside m_keep (the ablated layer, --keep-ablated) keep their resolution."""
     x, u, rho, e, Tr = st["x"], st["u"], st["rho"], st["e_material"], st["T_rad"]
     dm = rho * np.diff(x)
     n = dm.size
+    m_in = np.concatenate(([0.0], np.cumsum(dm)[:-1]))   # inner edge of each cell
+    i0 = int(np.searchsorted(m_in, m_keep)) if m_keep > 0 else 0
     keep = np.ones(n + 1, bool)
-    if n % 2 == 0:
-        keep[1:n:2] = False
-    else:
-        keep[1:n - 1:2] = False
+    last = n if (n - i0) % 2 == 0 else n - 1             # never remove the outer boundary node
+    keep[i0 + 1:last:2] = False
     xn, un = x[keep], u[keep]
     cid = np.cumsum(keep[:-1]) - 1                      # new cell of each old cell
     m_new = np.bincount(cid, dm)
@@ -132,7 +134,8 @@ def load_frames(name):
     return out
 
 
-def run(physics: str, t_end: float = 5e-8, tag: str = "", stages_override=None, start: str = "relay", refine: str = ""):
+def run(physics: str, t_end: float = 5e-8, tag: str = "", stages_override=None, start: str = "relay", refine: str = "",
+        keep_ablated: float = 0.0):
     """Segments end at the rezone stages (STAGES: cells merged, cold cells appended) and at the CHECKPOINTS
     (state saved, nothing changed).  Every segment saves the frames (<name>.npz/.json) and the next segment's
     start state (<name>_state<k>.npz), so an interrupted run resumes from its last finished segment."""
@@ -140,7 +143,10 @@ def run(physics: str, t_end: float = 5e-8, tag: str = "", stages_override=None, 
     from rad_hydro_sim.simulation.iterator import simulate_rad_hydro
 
     OUT.mkdir(parents=True, exist_ok=True)
-    name = f"long_{start}_{physics}{refine and '_' + refine}{tag}"
+    name = f"long_{start}_{physics}{refine and '_' + refine}{'_keepab' if keep_ablated else ''}{tag}"
+    # --keep-ablated F: cells inside F m_f(t_end) are never merged (IMC: merged optically thick cells of the ablated
+    # layer teleport emission energy and the heat front runs ahead; md/misalignment/08_photon_leakage.md, sec. 6)
+    m_keep = keep_ablated * F.solver_masses(TEST, t_end)[0] if keep_ablated else 0.0
     if start == "relay":
         F.ensure_relay_state(TEST)
     case, cfg = F.case_and_config(TEST, f"{start}_{physics}" + (f"_{refine}" if refine else ""), t_end=t_end)
@@ -153,7 +159,9 @@ def run(physics: str, t_end: float = 5e-8, tag: str = "", stages_override=None, 
     log_path = OUT / f"{name}.json"
     log = json.loads(log_path.read_text()) if log_path.exists() else dict(test=TEST, run=name, segments=[])
     log["command"] = (f"uv run python -m test_misalignment.test3_photon_leakage --start {start} --run {physics}"
-                      + (f" --refine {refine}" if refine else "") + f" --t-end {t_end:g}")
+                      + (f" --refine {refine}" if refine else "") + f" --t-end {t_end:g}"
+                      + (f" --keep-ablated {keep_ablated:g}" if keep_ablated else ""))
+    log["m_keep"] = m_keep
     log.setdefault("segments", [])
     frames = load_frames(name)
     # resume: the last segment whose start state exists and whose frames reach that state's time
@@ -181,7 +189,7 @@ def run(physics: str, t_end: float = 5e-8, tag: str = "", stages_override=None, 
                 st = dict(st_prev)
                 is_rezone = any(abs(lower / r - 1) < 1e-6 for r in rezone)
                 if is_rezone:
-                    st = coarsen(st)
+                    st = coarsen(st, m_keep)
                     _, ms_end = F.solver_masses(TEST, min(t_end, min([r for r in rezone if r > lower * 1.000001] + [t_end])))
                     st = append_cold(st, case, 1.15 * ms_end, cap)
                     dke = st["dKE_rel"]
@@ -238,8 +246,10 @@ def main(argv=None):
     ap.add_argument("--tag", default="")
     ap.add_argument("--stages", type=float, nargs="+")
     ap.add_argument("--refine", default="", choices=("", "h2"), help="h2: every cell mass halved (convergence)")
+    ap.add_argument("--keep-ablated", type=float, default=0.0, metavar="F",
+                    help="never merge the cells inside F m_f(t_end) (late IMC; 1.5 recommended)")
     a = ap.parse_args(argv)
-    run(a.run, a.t_end, a.tag, a.stages, a.start, a.refine)
+    run(a.run, a.t_end, a.tag, a.stages, a.start, a.refine, a.keep_ablated)
 
 
 if __name__ == "__main__":

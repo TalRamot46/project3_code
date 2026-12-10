@@ -217,6 +217,29 @@ The terms $(1-y)^{{j\\delta}}$ are the front corrections; $y^{{p_F}}$ absorbs th
         A(f"${nm[v]}$ & {p['K']}, {p['J']} & {p['n']} & {pct(p['max_err'])} & {pct(p['avg_err'])} & {pct(R['sub_layer_err'][v])}\\\\")
     A(r"\bottomrule\end{tabular}\end{center}")
     A(r"$\hat T=(PV^{1-\mu})^{1/\beta}$ is the dimensionless temperature ($\hat T(0)=1$); density $\rho=1/v$. The fits of $V$, $P$, $\hat T$ are mutually consistent with the EOS to the fit accuracy.")
+    if R.get("surf_fit"):
+        SU = R["surf_fit"]
+        A(r"\subsection{Surface layer, $y\in[10^{-6}," + str(YC) + r"]$}\label{sec:surffits}")
+        A(r"Near the ablation surface the exact solution is an isothermal rarefaction into vacuum ($\hat T\to1$, $V\to\infty$ about as $y^{-1}$, $P\to0$, $U\to-\infty$), outside the family above. "
+          r"With $\ell=\ln(y/" + str(YC) + r")$ the layer is fitted by $F(y)=F(" + str(YC) + r")\exp\big[\sum_{k=1}^{K}c_k\ell^k\big]$ for $V,P,\hat T$ and $U(y)=U(" + str(YC) + r")+\sum_{k=1}^{K}c_k\ell^k$, "
+          r"where $F(" + str(YC) + r")$ is the outer fit at $y=" + str(YC) + r"$, so the two pieces join continuously.")
+        A(r"\begin{align}")
+        rows = []
+        for v in "VUPT":
+            q = SU[v]
+            terms = "".join(f"{'+' if c >= 0 else '-'}{N(abs(c), 5)}\\,\\ell^{{{k + 1}}}" for k, c in enumerate(q["c"]))
+            terms = terms.replace("\\ell^{1}", "\\ell")
+            if q["kind"] == "log":
+                rows.append(f"{nm[v]}(y) &= {N(q['F0'])}\\,\\exp\\big[{terms.lstrip('+')}\\big]")
+            else:
+                rows.append(f"{nm[v]}(y) &= {N(q['F0'])}{terms}")
+        A("\\\\\n".join(rows))
+        A(r"\end{align}")
+        A(r"\begin{center}\begin{tabular}{lccc}\toprule & $K$ & max rel.\ err.\ $y\in[10^{-6}," + str(YC) + r"]$ & mean\\\midrule")
+        for v in "VUPT":
+            q = SU[v]
+            A(f"${nm[v]}$ & {q['K']} & {pct(q['max_err'])} & {pct(q['avg_err'])}\\\\")
+        A(r"\bottomrule\end{tabular}\end{center}")
     A(f"""\\subsection{{Shocked region, $y_s\\in(0,1]$}}\\label{{sec:shockfits}}
 $V_s$ and $\\hat T_s=(P_sV_s^{{1-\\mu}})^{{1/\\beta}}$ use $F=F(1)\\,y_s^{{e}}\\exp[\\sum a_i(1-y_s)^i]$ with the exact piston exponents $e_V={QD(E['eV_piston'])}$, $e_T=(1-\\mu)e_V/\\beta={QD(E['eT_piston'])}$;
 $U_s$, $P_s$ use $F=F(0)+[F(1)-F(0)]\\,y_s^{{d}}\\exp[\\sum a_i(1-y_s)^i]$. All are exact at the shock (Hugoniot values) and at the piston.
@@ -315,12 +338,18 @@ with $\\mathcal I(1)=\\frac{{(2-\\omega)U_s(0)}}{{\\tau_s(3-\\omega)+2}}={N(eh['
         cells = [pct(row[(reg, key)]) for reg in ("sub", "shock") for key in ("rho", "u", "p", "T", "x")]
         A(f"{row['t']/NS:g} & " + " & ".join(cells) + r"\\")
     A(r"\bottomrule\end{tabular}\end{center}")
+    if R.get("surf_fit"):
+        A(r"Surface layer $y\in[10^{-6}," + str(YC) + r"]$ (surface-layer fits; $x$ relative to the position itself):")
+        A(r"\begin{center}\small\begin{tabular}{c|ccccc}\toprule $t$ [ns] & $\rho$ & $u$ & $p$ & $T$ & $x$\\\midrule")
+        for row in R["verify"]:
+            A(f"{row['t']/NS:g} & " + " & ".join(pct(row[("surf", key)]) for key in ("rho", "u", "p", "T", "x")) + r"\\")
+        A(r"\bottomrule\end{tabular}\end{center}")
     # ---------------- numerics
     A(r"\section{Numerical notes}\label{sec:numerics}")
     if exact:
         A(r"\begin{itemize}")
         A(NUMERICS_EXACT)
-        A(r"\item The fits are made on $y\ge" + str(YC) + r"$; the surface layer $y<" + str(YC) + r"$ is exact but has $V\to\infty$, $U\to-\infty$, outside the fit family.")
+        A(r"\item The outer fits are made on $y\ge" + str(YC) + r"$; the surface layer $10^{-6}\le y<" + str(YC) + r"$, where $V\to\infty$ and $U\to-\infty$, has its own fits (\S\ref{sec:surffits}). Below $y=10^{-6}$ the surface-layer polynomials are not to be extrapolated.")
         A(r"\item The shock solver is re-driven with the front pressure of this solution, $p_{0,s}=P_fA^{a_3}B^{b_3}$.")
         A(r"\item Tests~3 and~4 have exactly the subsonic solution of Test~1: the heat solver does not depend on $\omega$ or $\rho_0$.")
         A(r"\end{itemize}")

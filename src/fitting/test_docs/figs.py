@@ -11,7 +11,20 @@ def selfsimilar(R, path):
     fig, ax = plt.subplots(2, 8, figsize=(17, 4.6), gridspec_kw=dict(height_ratios=[3, 1.3]), sharex="col")
     sp, sf = R["sub_prof"], R["sub_fit"]
     names = dict(V="V", U="U", P="P", T=r"\hat T")
+    surf = R.get("surf_fit")
+    if "prof" not in R:
+        fit_funcs(R)
     for i, v in enumerate("VUPT"):
+        if surf is not None:          # whole ablated region on a log axis: surface-layer fit + outer fit
+            yl = np.geomspace(1e-6, YC, 120)
+            Fl = R["h"].get_self_similar_profiles(xsi_vec=yl * R["h"].xsi_f)[v]
+            y = np.r_[yl, sp["y"]]; F = np.r_[Fl, sp[v]]; Ff = R["prof"](v, y)
+            a = ax[0, i]; a.plot(y, F, c=C_REF, lw=1.6, label="solver"); a.plot(y, Ff, "--", c=C_FIT, lw=1.3, label="fit")
+            a.axvline(YC, c="0.6", lw=0.8, ls=":"); a.set_xscale("log"); a.set_title(f"sub ${names[v]}(y)$")
+            if v in "VP": a.set_yscale("log")
+            ax[1, i].loglog(y, np.abs(Ff / F - 1) + 1e-12, c=C_FIT); ax[1, i].set_ylim(1e-6, 1e-1); ax[1, i].set_xlabel("$y=m/m_f$")
+            ax[1, i].axvline(YC, c="0.6", lw=0.8, ls=":")
+            continue
         y = sp["y"]; F = sp[v]; Ff = subfit.ev(sf[v], y)
         yl = np.geomspace(2e-3, YC, 60); Fl = R["h"].get_self_similar_profiles(xsi_vec=yl * R["h"].xsi_f)[v]
         a = ax[0, i]; a.plot(np.r_[yl, y], np.r_[Fl, F], c=C_REF, lw=1.6, label="solver")
@@ -29,7 +42,15 @@ def selfsimilar(R, path):
         a.axvspan(min(yh), max(yh), color="#9ecae1", alpha=0.4); a.set_xscale("log"); a.set_title(f"shock ${names[v]}_s(y_s)$")
         if v in "VT": a.set_yscale("log")
         ax[1, 4 + i].loglog(y, np.abs(Ff / F - 1) + 1e-12, c=C_FIT); ax[1, 4 + i].set_ylim(1e-7, 1e-1); ax[1, 4 + i].set_xlabel("$y_s=m/m_s$")
-    fig.suptitle(f"{R['meta']['name']}: self-similar profiles (black) and fits (red). Grey: surface layer $y<{YC}$ (fit not valid). Blue: $\\hat y(t)=m_f/m_s$ for 0.1–2 ns", fontsize=10)
+    lay = (f"Dotted: $y={YC}$, where the surface-layer fit joins the outer fit" if surf is not None
+           else f"Grey: surface layer $y<{YC}$ (fit not valid)")
+    fig.suptitle(f"{R['meta']['name']}: self-similar profiles (black) and fits (red). {lay}. Blue: $\\hat y(t)=m_f/m_s$ for 0.1–2 ns", fontsize=10)
+    from matplotlib.ticker import LogLocator
+    for a_ in ax.flat:
+        if a_.get_xscale() == "log":
+            a_.set_xticks([1e-6, 1e-4, 1e-2, 1.0])                            # no crowding
+            a_.set_xticklabels([r"$10^{-6}$", r"$10^{-4}$", r"$10^{-2}$", r"$1$"] if a_ in ax[1] else [])
+            a_.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     fig.tight_layout(); fig.savefig(path); plt.close(fig)
 
 def dimensional(R, path_m, path_x, times=(0.5e-9, 1e-9, 2e-9)):
@@ -38,7 +59,8 @@ def dimensional(R, path_m, path_x, times=(0.5e-9, 1e-9, 2e-9)):
     cols = ["#1f77b4", "#ff7f0e", "#2ca02c"]
     for t, c in zip(times, cols):
         mf = s.heat_solver.ablated_mass(time=t); ms = s.shock_solver.shocked_mass(time=t)
-        m_sub = mf * np.linspace(YC, 0.999, 200)
+        y0 = 1e-6 if R.get("surf_fit") else YC
+        m_sub = mf * np.unique(np.r_[np.geomspace(y0, YC, 80), np.linspace(YC, 0.999, 200)])
         m_sh = np.unique(np.concatenate([mf * (1 + np.geomspace(1e-4, 1e-1, 40)), np.geomspace(mf * 1.1, ms * 0.999, 250)]))
         m = np.concatenate([m_sub, m_sh]); ref = s.solve(mass=m, time=t)
         fs, fh = F["sub"](m_sub, t), F["shock"](m_sh, t)
@@ -46,16 +68,17 @@ def dimensional(R, path_m, path_x, times=(0.5e-9, 1e-9, 2e-9)):
         rv = dict(rho=ref["density"], u=ref["velocity"] * 1e-5, p=ref["pressure"] * 1e-12, T=ref["temperature"] / KPH)
         fv = dict(rho=1 / fit["v"], u=fit["u"], p=fit["p"], T=fit["T"])
         for j, key in enumerate(("rho", "u", "p", "T")):
-            for axs, X, Xf in ((axm, m, m), (axx, ref["position"] * 1e4, fit["x"] * 1e4)):
-                axs[j].plot(X, rv[key], c=c, lw=1.8, alpha=0.6, label=f"solver {t/NS:g} ns")
-                axs[j].plot(Xf, fv[key], "--", c="k", lw=0.9, label="fit" if t == times[0] else None)
+            keep = m >= mf * 1e-3                 # Eulerian panels: y >= 1e-3 (the layer below spans hundreds of microns)
+            for axs, X, Xf, sel in ((axm, m, m, slice(None)), (axx, ref["position"] * 1e4, fit["x"] * 1e4, keep)):
+                axs[j].plot(X[sel], rv[key][sel], c=c, lw=1.8, alpha=0.6, label=f"solver {t/NS:g} ns")
+                axs[j].plot(Xf[sel], fv[key][sel], "--", c="k", lw=0.9, label="fit" if t == times[0] else None)
     labels = dict(rho=r"$\rho$ [g/cm$^3$]", u="$u$ [km/s]", p="$p$ [MBar]", T="$T$ [HeV]")
     for j, key in enumerate(("rho", "u", "p", "T")):
         axm[j].set_ylabel(labels[key]); axm[j].set_xlabel(r"$m$ [g/cm$^2$]"); axm[j].set_xscale("log")
         axx[j].set_ylabel(labels[key]); axx[j].set_xlabel(r"$x$ [$\mu$m]")
         if key == "rho": axm[j].set_yscale("log"); axx[j].set_yscale("log")
     axm[0].legend(fontsize=7); axx[0].legend(fontsize=7)
-    figm.suptitle(f"{R['meta']['name']}: Lagrangian profiles, solver (colour) vs. fit formulas (black dashed); sub region shown for $y\\geq{YC}$", fontsize=10)
+    figm.suptitle(f"{R['meta']['name']}: Lagrangian profiles, solver (colour) vs. fit formulas (black dashed)", fontsize=10)
     figx.suptitle(f"{R['meta']['name']}: Eulerian profiles, solver (colour) vs. fit formulas (black dashed)", fontsize=10)
     for f_, p_ in ((figm, path_m), (figx, path_x)):
         f_.tight_layout(); f_.savefig(p_); plt.close(f_)

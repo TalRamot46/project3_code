@@ -3,7 +3,7 @@ import numpy as np, logging
 logging.disable(logging.CRITICAL)
 from load import load, load_heat_tight
 from exact import exponents
-import fits, subfit
+import fits, subfit, surfit
 from project3_code.rad_hydro_sim.simulation.radiation_step import KELVIN_PER_HEV as KPH
 
 NS = 1e-9
@@ -46,6 +46,11 @@ def compute(k):
     # errors of the extrapolated fits inside the surface layer y < YC (regularisation dependent)
     yl = np.geomspace(1e-3, YC, 60); pl = h.get_self_similar_profiles(xsi_vec=yl * h.xsi_f)
     R["sub_layer_err"] = {v: float(np.max(np.abs(subfit.ev(R["sub_fit"][v], yl) / pl[v] - 1))) for v in "VUPT"}
+    # surface-layer fits, y in [1e-6, YC] (exact separatrix profiles), joined continuously at YC
+    if getattr(h, "separatrix", None) is not None:
+        ys_ = np.geomspace(surfit.Y_MIN, YC, 300); ps_ = h.get_self_similar_profiles(xsi_vec=ys_ * h.xsi_f)
+        R["surf_fit"] = {v: surfit.fit(ys_, ps_[v], float(subfit.ev(R["sub_fit"][v], YC)), YC, "lin" if v == "U" else "log")
+                         for v in "VUPT"}
     R["sub_prof"] = dict(y=y, **{v: pr[v] for v in "VUPTS"})
     # ---------------- shock fits ----------------
     ys = shock_grid(); V, U, P = sh.get_self_similar_profiles(xsi_vec=ys * sh.xsi_s)
@@ -113,12 +118,21 @@ def fit_funcs(R):
     E, sc, h, sh = R["E"], R["sc"], R["h"], R["sh"]
     SF, HF = R["sub_fit"], R["shock_fit"]
     tn = lambda t: t / NS
+    SU = R.get("surf_fit")
+    def prof(v, y):              # dimensionless ablated profile: surface-layer fit for y < YC, outer fit above
+        y = np.asarray(y, float)
+        out = subfit.ev(SF[v], np.maximum(y, YC))
+        if SU is not None:
+            inner = y < YC
+            out = np.where(inner, surfit.ev(SU[v], np.where(inner, y, YC)), out)
+        return out
+    R["prof"] = prof
     def sub(m, t):
         y = m / (sc["mf"] * tn(t)**float(E["mf"]))
-        V = subfit.ev(SF["V"], y); U = subfit.ev(SF["U"], y)
+        V = prof("V", y); U = prof("U", y)
         return dict(y=y, v=sc["v"] * tn(t)**float(E["cv"]) * V, u=sc["u"] * tn(t)**float(E["cu"]) * U,
-                    p=sc["p"] * tn(t)**float(E["cp"]) * subfit.ev(SF["P"], y),
-                    T=sc["T"] * tn(t)**float(E["tau"]) * subfit.ev(SF["T"], y),
+                    p=sc["p"] * tn(t)**float(E["cp"]) * prof("P", y),
+                    T=sc["T"] * tn(t)**float(E["tau"]) * prof("T", y),
                     x=x_af(t) + sc["Cpos"] * tn(t)**float(E["xb"]) * (U - h.c * h.xsi_f * y * V))
     def shock(m, t):
         ys = m / (sc["ms"] * tn(t)**float(E["ms"]))
@@ -151,17 +165,23 @@ def verify(R):
         m_sub = mf * np.linspace(YC, 0.995, 300)
         m_sh = np.unique(np.concatenate([mf * (1 + np.geomspace(1e-4, 1e-1, 40)), np.linspace(mf * 1.1, ms * 0.995, 300)]))
         m_sh = m_sh[(m_sh > mf * 1.0001) & (m_sh < ms * 0.999)]
-        m = np.concatenate([m_sub, m_sh])
+        m_su = mf * np.geomspace(1e-6, YC * 0.999, 150) if R.get("surf_fit") else mf * np.array([])
+        m = np.concatenate([m_su, m_sub, m_sh])
         ref = s.solve(mass=m, time=t)
         fs, fh = F["sub"](m_sub, t), F["shock"](m_sh, t)
-        n = len(m_sub)
+        nu, n = len(m_su), len(m_su) + len(m_sub)
         row = dict(t=t)
-        for reg, fv, sl in (("sub", fs, slice(0, n)), ("shock", fh, slice(n, None))):
+        regions = [("sub", fs, slice(nu, n)), ("shock", fh, slice(n, None))]
+        if nu:
+            regions.insert(0, ("surf", F["sub"](m_su, t), slice(0, nu)))
+        for reg, fv, sl in regions:
             for key, rk, conv in (("rho", "density", None), ("u", "velocity", 1e-5), ("p", "pressure", 1e-12), ("T", "temperature", 1 / KPH), ("x", "position", 1.0)):
                 rv = ref[rk][sl]
                 fvv = 1 / fv["v"] if key == "rho" else fv[key]
                 if conv: rv = rv * conv
-                if key == "x":
+                if key == "x" and reg == "surf":
+                    err = np.abs(fvv / rv - 1)               # surface layer: relative to the position itself
+                elif key == "x":
                     err = np.abs(fvv - rv) / (np.max(np.abs(rv)) if reg == "sub" else (np.max(rv) - np.min(rv)))  # x: relative to the region width/extent
                 else:
                     err = np.abs(fvv / rv - 1)
@@ -172,7 +192,7 @@ def verify(R):
         xb_ref = ref["boundary_position"] + ref["heat_position"]   # solver returns x_b relative to the ablation front
         row["x_b"] = float(F["x_b"](t) / xb_ref - 1)
         row["x_b_ref"] = xb_ref; row["x_af_ref"] = ref["heat_position"]; row["x_s_ref"] = ref["shock_position"]
-        row["x_yc_ref"] = float(ref["position"][0])                 # the element y = YC (m_sub[0] = YC m_f)
+        row["x_yc_ref"] = float(ref["position"][nu])                # the element y = YC (m_sub[0] = YC m_f)
         row["x_yc"] = float(F["x_yc"](t) / row["x_yc_ref"] - 1)
         row["x_p_ref"] = ref["piston_position"]
         out.append(row)

@@ -20,6 +20,7 @@ def run(k):
     # machine-readable summary
     summ = dict(sub_fit={v: {kk: vv for kk, vv in p.items()} for v, p in R["sub_fit"].items()},
                 shock_fit={v: {kk: vv for kk, vv in p.items()} for v, p in R["shock_fit"].items()},
+                surf_fit={v: {kk: vv for kk, vv in p.items()} for v, p in R.get("surf_fit", {}).items()},
                 scales=R["sc"], verify=[{str(kk): vv for kk, vv in row.items()} for row in R["verify"]])
     json.dump(summ, open(os.path.join(d, f"test{k}_fit_parameters.json"), "w"), indent=1, default=float)
     return R

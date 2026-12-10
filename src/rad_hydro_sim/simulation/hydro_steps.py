@@ -16,6 +16,13 @@ from hydro_sim.core.eos import pressure_ideal_gas
 from hydro_sim.core.boundary import apply_velocity_bc, apply_pressure_bc
 from rad_hydro_sim.problems.RadHydroCase import RadHydroCase
 
+def _T_of(case, e, rho):
+    """Material temperature from e = f T^beta rho^-mu (used only by the binary EOS; None otherwise)."""
+    if getattr(case, "r_cold", None) is None:
+        return None
+    return ((np.maximum(e, 1e-300) / case.f_Kelvin) * rho ** case.mu) ** (1.0 / case.beta_Rosen)
+
+
 def get_e_star_from_hydro(
     state: RadHydroState,
     geom: Geometry,
@@ -92,7 +99,7 @@ def update_nodes_from_pressure(
     t_old: float = 0.0,
 ) -> RadHydroState:
     # (17) pressure EOS
-    p_new = pressure_ideal_gas(state.rho, new_e_material, gamma=case.r+1)
+    p_new = pressure_ideal_gas(state.rho, new_e_material, gamma=case.r_of(_T_of(case, new_e_material, state.rho)) + 1)
 
     # (18) acceleration from new (p,q)
     # p_left=0 at m=0 for ablation (vacuum); pressure drive uses bc_left as prescribed value
@@ -220,8 +227,11 @@ def update_nodes_compatible(
     P_old = state_old.p + state_old.q
     P_rad = 0.0 if P_rad_new is None else P_rad_new
     e_new = state_star.e_material + de_radiation           # the standard scheme's value
+    # binary EOS: r is frozen over the fixed point at its value for the predictor energy (a cell that flips
+    # between r1 and r2 inside the iteration would otherwise stop it from converging)
+    r_cells = case.r_of(_T_of(case, e_new, state_star.rho))
     for _ in range(max_iter):
-        p_new = pressure_ideal_gas(state_star.rho, e_new, gamma=case.r + 1)
+        p_new = pressure_ideal_gas(state_star.rho, e_new, gamma=r_cells + 1)
         p_left_bc, p_right_bc = _get_boundary_pressures(bc_left, bc_right, p_new + P_rad, t_old + dt)
         a_new = compute_acceleration_nodes(state_star.x, p_new + P_rad, state_star.q, m, planar(),
                                            p_left=p_left_bc, p_right=p_right_bc)
@@ -237,7 +247,7 @@ def update_nodes_compatible(
         raise RuntimeError("Compatible energy update did not converge; reduce dt.")
 
     # Final state, consistent with the converged energy.
-    p_new = pressure_ideal_gas(state_star.rho, e_new, gamma=case.r + 1)
+    p_new = pressure_ideal_gas(state_star.rho, e_new, gamma=r_cells + 1)
     p_left_bc, p_right_bc = _get_boundary_pressures(bc_left, bc_right, p_new + P_rad, t_old + dt)
     a_new = compute_acceleration_nodes(state_star.x, p_new + P_rad, state_star.q, m, planar(),
                                        p_left=p_left_bc, p_right=p_right_bc)

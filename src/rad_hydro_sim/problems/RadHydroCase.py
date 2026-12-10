@@ -108,6 +108,25 @@ class RadHydroCase(ABC):
     # verification.imc_vs_diffusion --calibrate-bath (md/phase_c/phase_c_results.md).
     bath_correction: str | None = None
 
+    # Optional separate Planck (absorption) opacity for the radiation-matter coupling (continuation Paper II):
+    # sigma_P = rho^(1 + planck_lambda) / (planck_g_Kelvin T^planck_alpha) [1/cm]; the Rosseland law above keeps
+    # setting the diffusion coefficient.  None -> the coupling uses the Rosseland opacity (the original model).
+    planck_g_Kelvin: float | None = None
+    planck_alpha: float | None = None
+    planck_lambda: float | None = None
+
+    # Optional binary equation of state (continuation Paper III; Heizler, Shussman & Malka 2016): the Gruneisen-like
+    # coefficient r = p/(rho e) is `r` for matter hotter than T_switch_Kelvin (the ablated plasma) and `r_cold` below
+    # it (the shocked target).  The specific energy e(T, rho) is unchanged.  None -> one r everywhere (the original).
+    r_cold: float | None = None
+    T_switch_Kelvin: float | None = None
+
+    def r_of(self, T_material):
+        """Cell-wise r = p/(rho e): `r`, or the binary EOS when r_cold is set."""
+        if self.r_cold is None or T_material is None:
+            return self.r
+        return np.where(np.asarray(T_material) > self.T_switch_Kelvin, self.r, self.r_cold)
+
 
     @property
     def has_ablation_surface(self) -> bool:

@@ -173,7 +173,7 @@ def initialize_problem(case: RadHydroCase, config: SimulationConfig) -> RadHydro
         T_material = np.asarray(st["T_material"], dtype=float)
         T_rad = np.asarray(st["T_rad"], dtype=float)
         E_rad = np.asarray(st["E_rad"], dtype=float)
-        p = case.r * rho * e
+        p = case.r_of(T_material) * rho * e
         x_cells = 0.5 * (x_nodes[:-1] + x_nodes[1:])
         case = replace(case, t_sec_start=float(st["t"]))
     if getattr(config, "subtract_radiation_energy", False) and case.initial_condition != "temperature, density":
@@ -898,7 +898,7 @@ def simulate_rad_hydro(
                 state=state,
                 scenario=rad_hydro_case.scenario,
                 CFL=simulation_config.CFL,
-                gamma=rad_hydro_case.r + 1.0,
+                gamma=max(rad_hydro_case.r, getattr(rad_hydro_case, 'r_cold', None) or rad_hydro_case.r) + 1.0,
                 E_rad_last=prev_E_rad,
                 T_rad_last=prev_T_rad,
                 dt_ramp_max=getattr(simulation_config, "dt_ramp_max", None),

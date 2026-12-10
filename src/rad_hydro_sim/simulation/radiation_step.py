@@ -680,6 +680,10 @@ def radiation_step(
         beta = calculate_beta_from_temperature_and_density(T_material_star, rho)
     sigma = calculate_sigma_from_temperature_and_density(T_material_star, rho)
     D = calculate_D_from_sigma(sigma)
+    if getattr(rad_hydro_case, "planck_g_Kelvin", None) is not None:
+        # separate Planck opacity for the coupling; the Rosseland sigma above sets only D
+        sigma = rho ** (1.0 + rad_hydro_case.planck_lambda) / (
+            rad_hydro_case.planck_g_Kelvin * T_material_star ** rad_hydro_case.planck_alpha)
     A = calculate_A(beta, sigma, dt)
 
     # Calculate tridiagonal system coefficients.

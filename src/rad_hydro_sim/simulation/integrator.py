@@ -100,7 +100,7 @@ def step_rad_hydro(
     if case.scenario == "hydro_only" and hydro_energy == "compatible":
         # No retry/CFL shrinking here: the compatible close needs the same dt
         # in the predictor, the corrector and the clock.
-        state_star = get_e_star_from_hydro(state, case.geom, case.r, config.sigma_visc, dt, bc_left, bc_right)
+        state_star = get_e_star_from_hydro(state, case.geom, case.r_of(state.T_material), config.sigma_visc, dt, bc_left, bc_right)
         new_state = update_nodes_compatible(
             state, state_star, case, np.zeros_like(state_star.rho), dt, bc_left, bc_right, t_old=state.t)
         new_state.T_material = calculate_temperature_from_specific_energy(
@@ -120,7 +120,7 @@ def step_rad_hydro(
         attempt_dt = min(dt, float(cfl_dt))
         while True:
             try:
-                state_star = get_e_star_from_hydro(state, case.geom, case.r, config.sigma_visc, attempt_dt, bc_left, bc_right)
+                state_star = get_e_star_from_hydro(state, case.geom, case.r_of(state.T_material), config.sigma_visc, attempt_dt, bc_left, bc_right)
                 break
             except RuntimeError as e:
                 if retries <= 0:
@@ -150,7 +150,7 @@ def step_rad_hydro(
             else:
                 raise
     elif case.scenario == "full_rad_hydro":
-        state_star = get_e_star_from_hydro(state, case.geom, case.r, config.sigma_visc, dt, bc_left, bc_right)
+        state_star = get_e_star_from_hydro(state, case.geom, case.r_of(state.T_material), config.sigma_visc, dt, bc_left, bc_right)
         if getattr(config, "rad_energy_per_mass", False):
             # Manuscript d(v E_r)/dt: radiation rides with the mass through the
             # hydro step, so E_rad V is unchanged (original: E_rad unchanged).

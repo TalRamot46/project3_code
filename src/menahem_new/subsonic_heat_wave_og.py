@@ -38,6 +38,17 @@ class NumericalParameters:
                      # shot down to adjacent doubles: P(0) ~ (Pf - Pf*)^0.3, so xtol=1e-8 alone leaves P(0) ~ 4e-3 Pf
     T0_xtol = 1e-8 # tolerance for bracketing xsi_f
 
+    # How find_xsi_f determines the two eigenvalues (xsi_f, Pf):
+    #   "scaling"  (default) the similarity ODE and the front asymptotics are invariant under
+    #              xsi -> lam xsi, V -> lam^aV V, P -> lam^(aV+2) P, U -> lam^(aV+1) U, aV = 2(n-2)/(1-n-q),
+    #              and T(0) -> lam^theta T(0), theta = (aV+2+k aV)/beta (see SubsonicHeatWave.scaling_exponents).
+    #              So Pf*(xsi_f) = Pi xsi_f^(aV+2) exactly: one inner root (P(0)=0) at a trial xsi_f, then
+    #              lam = T0_trial^(-1/theta) gives xsi_f and Pf in closed form.  ~1 % of the shots of "shooting".
+    #   "shooting" the original nested search: bisection on xsi_f for T(0)=1, each step an fsolve on Pf for P(0)=0.
+    xsi_f_method = "scaling"
+    xsi_f_trial = 0.5      # trial xsi_f for "scaling" (any value in [xsi_f_low, xsi_f_high] whose shot succeeds)
+    xsi_f_scaling_iter = 3 # "scaling": re-apply the rescaling from the last xsi_f while |T(0)-1| > T0_xtol
+
     P0_err_fatal = 1e-2 #fatal if resulting P0 is larger than this value (for the correct xsi_f)
     T0_err_fatal = 1e-3 #fatal if |T0-1| is larger than this value (for the correct xsi_f)
 
@@ -594,22 +605,72 @@ class SubsonicHeatWave():
         Pf_root = root[0]
         if NumericalParameters.P0_bisect:
             Pf_root = self.bisect_Pf(Pf=Pf_root, xsi_f=xsi_f)
-        V0, Vp0, P0, Pp0, U0, xsi_min = self.integrate_inward(Pf=Pf_root, xsi_f=xsi_f)
-        T0 = self.get_T(P=P0, V=V0)
+        result = self.shot_result(Pf=Pf_root, xsi_f=xsi_f)
+        logger.info(f"{self.rep}: xsi_f={xsi_f}: Root found Pf={Pf_root}: P0={result['P0']:g} T0={result['T0']} xsi_min={result['xsi_min']:g}")
 
-        result = dict(
-            Pf=Pf_root, 
-            V0=V0, 
-            Vp0=Vp0, 
-            P0=P0, 
-            Pp0=Pp0, 
-            U0=U0, 
+        return result
+
+    def shot_result(self, *, Pf, xsi_f):
+        """one inward shot for given (Pf, xsi_f), packed as the dict find_P0 returns"""
+        V0, Vp0, P0, Pp0, U0, xsi_min = self.integrate_inward(Pf=Pf, xsi_f=xsi_f)
+        T0 = self.get_T(P=P0, V=V0)
+        return dict(
+            Pf=Pf,
+            V0=V0,
+            Vp0=Vp0,
+            P0=P0,
+            Pp0=Pp0,
+            U0=U0,
             T0=T0,
             xsi_min=xsi_min, #minimal xsi for which the ODE soluion did not crash
         )
-        logger.info(f"{self.rep}: xsi_f={xsi_f}: Root found Pf={Pf_root}: P0={P0:g} T0={T0} xsi_min={result['xsi_min']:g}")
 
-        return result
+    def scaling_exponents(self):
+        """Exponents of the scaling symmetry of the ablated-region similarity ODE (fode) and of its front asymptotics:
+        xsi -> lam xsi, V -> lam^aV V, P -> lam^bP P, U -> lam^(aV+1) U, T -> lam^theta T, with
+            hydrodynamics  k P ~ (c xsi)^2 V              ->  bP = aV + 2
+            conduction     V^-q P^(1-n) ~ xsi^-2          ->  bP (1-n) - q aV = -2
+            temperature    T = (P V^k)^(1/beta)           ->  theta = (bP + k aV) / beta.
+        The temporal powers c, c1, c2, c3 do not enter, so this holds for any tau.  T0 (i.e. A) appears only through
+        the normalization T(0) = 1, which is why xsi_f is a scale and Pf*(xsi_f) = Pi xsi_f^bP is a power law."""
+        aV = 2.*(self.n-2.)/(1.-self.n-self.q)
+        bP = aV + 2.
+        theta = (bP + self.k*aV)/self.beta
+        return aV, bP, theta
+
+    def _find_xsi_f_shooting(self):
+        """nested shooting: scipy.optimize.bisect on xsi_f for T(0)=1, each evaluation an fsolve on Pf for P(0)=0"""
+        xsi_f_root = scipy.optimize.bisect(
+            f=self.fxsi_f, 
+            a=NumericalParameters.xsi_f_low, 
+            b=NumericalParameters.xsi_f_high, 
+            xtol=NumericalParameters.T0_xtol,
+        )
+        return xsi_f_root, self.find_P0(xsi_f=xsi_f_root)
+
+    def _find_xsi_f_scaling(self):
+        """one inner root at a trial xsi_f, then the exact scaling symmetry (scaling_exponents):
+            lam = T0_trial^(-1/theta),  xsi_f = lam xsi_trial,  Pf = lam^bP Pf_trial.
+        The rescaled pair is re-shot (and, with P0_bisect, re-bisected to adjacent doubles) to fill V0, P0, U0, T0;
+        if |T0-1| > T0_xtol (round-off / fsolve noise of the trial root) the rescaling is applied again."""
+        aV, bP, theta = self.scaling_exponents()
+        if not np.isfinite(theta) or abs(theta) < 1e-12:
+            raise ValueError(f"degenerate scaling exponent theta={theta}")
+        xsi = NumericalParameters.xsi_f_trial
+        result = self.find_P0(xsi_f=xsi)
+        for it in range(1 + NumericalParameters.xsi_f_scaling_iter):
+            T0 = result["T0"]
+            if not (np.isfinite(T0) and T0 > 0.):
+                raise ValueError(f"trial shot at xsi_f={xsi} failed (T0={T0})")
+            if it > 0 and abs(T0-1.) <= NumericalParameters.T0_xtol:
+                break
+            lam = T0**(-1./theta)
+            xsi, Pf = lam*xsi, result["Pf"]*lam**bP
+            if NumericalParameters.P0_bisect:
+                Pf = self.bisect_Pf(Pf=Pf, xsi_f=xsi)
+            result = self.shot_result(Pf=Pf, xsi_f=xsi)
+            logger.info(f"{self.rep}: scaling step {it}: lam={lam:.12g} -> xsi_f={xsi:.12g} Pf={Pf:.12g} T0-1={result['T0']-1.:+.3e}")
+        return xsi, result
 
     def fxsi_f(self, xsi_f):
         """
@@ -626,26 +687,33 @@ class SubsonicHeatWave():
         res = self.find_P0(xsi_f=xsi_f_f)["T0"]-1.
         return res
 
-    def find_xsi_f(self):
+    def find_xsi_f(self, method=None):
         """
-        use scipy.optimize.bisect to bracket xsi_f, by requiring that T(0)=1
+        find the eigenvalues (xsi_f, Pf) such that P(0)=0 and T(0)=1.
         This will set this solver to be ready to calculate the solution
         since now we will have the correct xsi_f and Pf
+
+        method: "scaling" (one inner root + the exact scaling symmetry, fast) or "shooting" (nested bisection on
+        xsi_f with an fsolve on Pf at every step).  None -> NumericalParameters.xsi_f_method (default "scaling").
+        If "scaling" fails (trial shot crashes), it falls back to "shooting".
         """
-        logger.info(f"{self.rep}: Begin bracketing xsi_f such that T(0)=1...")
+        method = NumericalParameters.xsi_f_method if method is None else method
+        assert method in {"scaling", "shooting"}, method
+        logger.info(f"{self.rep}: Begin search for xsi_f such that T(0)=1 (method={method!r})...")
 
         assert self.xsi_f == None
         assert self.Pf == None
 
-        xsi_f_root = scipy.optimize.bisect(
-            f=self.fxsi_f, 
-            a=NumericalParameters.xsi_f_low, 
-            b=NumericalParameters.xsi_f_high, 
-            xtol=NumericalParameters.T0_xtol,
-        )
-
-        result = self.find_P0(xsi_f=xsi_f_root)
-        logger.info(f"{self.rep}: Root found xsi_f={xsi_f_root}")
+        if method == "scaling":
+            try:
+                xsi_f_root, result = self._find_xsi_f_scaling()
+            except (ValueError, AssertionError, FloatingPointError) as e:
+                logger.warning(f"{self.rep}: scaling search failed ({e}); falling back to nested shooting")
+                method = "shooting"
+        if method == "shooting":
+            xsi_f_root, result = self._find_xsi_f_shooting()
+        self.xsi_f_method_used = method
+        logger.info(f"{self.rep}: Root found xsi_f={xsi_f_root} (method={method!r})")
 
         result = dict(
             xsi_f=xsi_f_root,

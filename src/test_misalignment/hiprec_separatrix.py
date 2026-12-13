@@ -1,6 +1,6 @@
 """High-precision shooting of the subsonic heat-wave solution down to the ablation surface.
 
-    uv run python -m test_misalignment.hiprec_separatrix test6 [--prec 200] [--y-end 1e-7]
+    uv run python -m test_misalignment.hiprec_separatrix test6 [--prec 200] [--y-end 1e-7] [--xsi-f-method scaling|shooting] [--verify-xsi-f]
 
 Why.  The self-similar subsonic solution (menahem_new.subsonic_heat_wave_og) is shot from the heat front inward with
 the free-surface condition P(0) = 0.  Near the surface the exact solution is isothermal (T -> 1) with
@@ -16,7 +16,11 @@ dropped after every step, so this is plain multiprecision), integrated with an a
 xi_f/2.  P_f is bisected on the departure direction (d ln P / d ln xi -> 0 above the root, > 1.5 or P <= 0 below),
 until a shot follows the separatrix to y_end = xi/xi_f.  That shot is tabulated (V, V', P, P', U on a log grid)
 and saved as results/patching_poc/separatrix_<label>.npz, used by final_tests_figures.analytic_on_grid.
-xi_f is then refined by a secant on T(surface) = 1 (the double-precision xi_f carries the shooting noise).
+xi_f is then refined to T(surface) = 1 (the double-precision xi_f carries the shooting noise), either
+  --xsi-f-method scaling (default): one separatrix at the double-precision xi_f, then the exact scaling symmetry of
+      the ODE (SubsonicHeatWave.scaling_exponents: T -> lam^theta T, P -> lam^bP P, y = xi/xi_f invariant) gives
+      xi_f = lam xi_f0 with lam = T_s^(-1/theta), and P_f ~ lam^bP P_f0 as the bisection guess; or
+  --xsi-f-method shooting: a secant on T_s(xi_f) = 1 (one separatrix bisection per secant step).
 """
 from __future__ import annotations
 
@@ -275,9 +279,23 @@ def surface_T(test, xsi_f, Pf_guess, prec=200):
     return float(r["T"][0]), r["Pf"]
 
 
-def refine_xsi_f(test, prec=200, tol=1e-10, verbose=True):
-    """Secant on T_surface(xi_f) = 1 (the condition SubsonicHeatWave.find_xsi_f imposes in double precision)."""
+def scaling_exponents(h):
+    """(aV, bP, theta) of the scaling symmetry of the ablated-region ODE; same as SubsonicHeatWave.scaling_exponents
+    (recomputed here so that solvers pickled before that method existed also work)."""
+    aV = 2.0 * (float(h.n) - 2.0) / (1.0 - float(h.n) - float(h.q))
+    bP = aV + 2.0
+    return aV, bP, (bP + float(h.k) * aV) / float(h.beta)
+
+
+def refine_xsi_f(test, prec=200, tol=1e-10, verbose=True, method="scaling", verify=False):
+    """xi_f such that T_surface = 1 (the condition SubsonicHeatWave.find_xsi_f imposes in double precision).
+    method="scaling": one separatrix at the double-precision xi_f, then the exact rescaling (verify=True re-shoots
+    at the rescaled xi_f and repeats while |T_s - 1| > tol; Test 1 lands at T_s - 1 = 7e-13 after one step);
+    method="shooting": secant on T_surface(xi_f) = 1."""
+    assert method in ("scaling", "shooting"), method
     h = M.tight_solver(test).heat_solver
+    if method == "scaling":
+        return _refine_xsi_f_scaling(test, h, prec=prec, tol=tol, verbose=verbose, verify=verify)
     x0 = float(h.xsi_f)
     T0, P0 = surface_T(test, x0, float(h.Pf), prec)
     x1 = x0 * (1 + 1e-5)
@@ -296,6 +314,24 @@ def refine_xsi_f(test, prec=200, tol=1e-10, verbose=True):
     return x1, P1
 
 
+def _refine_xsi_f_scaling(test, h, prec=200, tol=1e-10, verbose=True, verify=False, maxit=4):
+    aV, bP, theta = scaling_exponents(h)
+    x, Pg = float(h.xsi_f), float(h.Pf)
+    for it in range(maxit):
+        T, P = surface_T(test, x, Pg, prec)
+        if verbose:
+            print(f"  xi_f = {x!r}: T_s - 1 = {T-1:+.3e}", flush=True)
+        if abs(T - 1) < tol:
+            break
+        lam = T ** (-1.0 / theta)
+        x, Pg = x * lam, P * lam ** bP
+        if verbose:
+            print(f"  scaling (theta = {theta:.6g}, bP = {bP:.6g}): lam = {lam!r} -> xi_f = {x!r}", flush=True)
+        if not verify:
+            break
+    return x, Pg
+
+
 def path_for(test):
     return CACHE / f"separatrix_{FF.SOLVER_PKL[test]}.npz"
 
@@ -305,9 +341,11 @@ def main(argv=None):
     ap.add_argument("tests", nargs="+")
     ap.add_argument("--prec", type=int, default=200)
     ap.add_argument("--y-end", type=float, default=1e-8)
+    ap.add_argument("--xsi-f-method", choices=("scaling", "shooting"), default="scaling")
+    ap.add_argument("--verify-xsi-f", action="store_true", help="scaling: re-shoot at the rescaled xi_f to confirm T_s = 1")
     a = ap.parse_args(argv)
     for test in a.tests:
-        xf, Pg = refine_xsi_f(test, prec=a.prec)
+        xf, Pg = refine_xsi_f(test, prec=a.prec, method=a.xsi_f_method, verify=a.verify_xsi_f)
         res = separatrix(test, prec=a.prec, y_end=a.y_end, xsi_f=xf, Pf_guess=Pg)
         res["xsi_f_double"] = float(M.tight_solver(test).heat_solver.xsi_f)
         np.savez(path_for(test), **res)

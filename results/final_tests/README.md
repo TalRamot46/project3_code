@@ -50,6 +50,25 @@ falls only slowly with the miss, ξ* ∝ (P_f − P_f*)^0.2–0.5, so:
    `final_tests_figures.analytic_solver` interpolates them (cubic in log ξ) in place of the double-precision ODE.
    ξ_f moves by +1.1×10⁻⁴ (Al), +1.2×10⁻⁶ (Au), +2×10⁻⁶ (Cu) relative; the shock part is kept as built.
 
+### ξ_f from the scaling symmetry (13 Dec)
+
+The ablated ODE and its front asymptotics are invariant under ξ → λξ, V → λ^a V, P → λ^b P, U → λ^(a+1) U with
+a = 2(n−2)/(1−n−q), b = a + 2 (T0 does not enter the ODE; A enters only through T(0) = 1). So the separatrix root is an
+exact power law, P_f*(ξ_f) = Π ξ_f^b, and T(0) ∝ ξ_f^θ with θ = (b + k a)/β (Test 1: a = −92/147, b = 202/147,
+θ = 0.52245). There is one genuine eigenvalue, Π; ξ_f is a scale fixed by T(0) = 1, so the outer loop on ξ_f is replaced
+by one rescaling, ξ_f = ξ_trial · T_trial^(−1/θ).
+
+- `NumericalParameters.xsi_f_method = "scaling"` (**default**) or `"shooting"` (the old bisection, bit-for-bit);
+  `find_xsi_f(method=...)` overrides per call and falls back to shooting if the trial shot fails
+  (`h.xsi_f_method_used` records which ran). 66 shots instead of ~2000 at default tolerances.
+- The two agree to the double-precision shooting noise: relative ξ_f difference 4e-5 (τ = 0) and 7e-5 (τ = 0.1) at
+  default tolerances; against the 200-bit ξ_f, 1.2e-6 (Test 1) and 3.9e-5 (Test 6; shooting 1.1e-4).
+- `hiprec_separatrix.refine_xsi_f(method="scaling")` needs one 200-bit separatrix instead of a secant of three or more
+  (CLI `--xsi-f-method scaling|shooting`, `--verify-xsi-f`).
+- Accuracy limit: the shots start at ξ_f(1 − 1e-6) from the leading-order front asymptotics, whose next term is
+  O(eps^(1/q)); this limits P_f* and ξ_f to ~5e-5 relative, not 1e-50 (that is the precision of the separatrix
+  selection given the start point). Fix if needed: start at eps = 1e-30 in 200-bit, or add the next front term.
+
 Diffusion / analytic density with the separatrix tables, at m = 0.01, 0.03, 0.1, 1 mg/cm²:
 
 | test | 0.01 | 0.03 | 0.1 | 1 |

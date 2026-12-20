@@ -37,7 +37,7 @@ M_LO = 1e-2                                          # mg/cm^2
 SIM_COLOR, SOL_COLOR, IMC_COLOR = "#1f5fa8", "#111111", "#2e9e44"
 IMC_RUN = "imc1"                                     # cold-start IMC drawn on top (seed 1)
 SN_RUN = "sn8"                                       # cold-start deterministic S_8 transport (src/sn), paper mode
-SN_TESTS = ("test1", "test2", "test4", "test5", "test6")  # Test 3 S_N waits for the run without merged ablated cells
+SN_TESTS = ("test1", "test2", "test3", "test4", "test5", "test6")  # Test 3: run_frame picks long_cold_sn8_keepab (ablated cells never merged)
 TIMES = {"test1": 2e-9, "test2": 2e-9, "test3": 5e-8, "test4": 5e-8, "test5": 5e-8, "test6": 5e-8}
 LABEL = {"test1": r"Test 1 (Au, $\omega = 0$)", "test2": r"Test 2 (Au, $\omega = 0$)",
          "test3": r"Test 3 (Au, $\omega = 1/2$)", "test4": r"Test 4 (Au, $\omega = -1/2$)",

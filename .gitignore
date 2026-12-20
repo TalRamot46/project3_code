@@ -83,3 +83,11 @@ results/final/*/figures/slider/slider_data.json
 !/results/validation_suite/**/summary.json
 !/results/validation_suite/overnight.log
 /src/validation_suite/.km_cache/
+
+# ==============================================================================
+# Local only: scratch copies, transfer folders and bundles (not part of the project)
+# ==============================================================================
+/Claude outputs/
+/final_results_view/
+/_to_delete/
+*.bundle

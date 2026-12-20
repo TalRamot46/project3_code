@@ -225,10 +225,16 @@ def _figure(test, paper=False):
     simkey = {"rho": "rho", "T": "T_material", "u": "u", "p": "p"}
     fig, axes = plt.subplots(2, 2, figsize=(9.0, 6.8) if paper else (12.8, 9.2))
     for ax, (key, lab, sc, loglog) in zip(axes.ravel(), qty):
-        ax.plot(grid * 1e3, sol[key] * sc, color=SOL_COLOR, lw=1.6, label="analytic", zorder=3)
-        ax.plot(mc * 1e3, sim[simkey[key]] * sc, color=SIM_COLOR, lw=2.6, alpha=0.85, label="diffusion", zorder=2)
-        if imc is not None:
-            ax.plot(imc[1] * 1e3, imc[2][simkey[key]] * sc, color=IMC_COLOR, lw=1.3, label="IMC", zorder=4)
+        if paper:      # PoF style (Krief & McClarren): one line style per method, so overlapping curves all stay visible
+            if imc is not None:
+                ax.plot(imc[1] * 1e3, imc[2][simkey[key]] * sc, color="black", ls="-", lw=2.0, label="Transport IMC", zorder=2)
+            ax.plot(mc * 1e3, sim[simkey[key]] * sc, color="#00cc00", ls="--", lw=2.0, label="Diffusion", zorder=3)
+            ax.plot(grid * 1e3, sol[key] * sc, color="red", ls=":", lw=2.0, label="Analytic", zorder=4)
+        else:
+            ax.plot(grid * 1e3, sol[key] * sc, color=SOL_COLOR, lw=1.6, label="analytic", zorder=3)
+            ax.plot(mc * 1e3, sim[simkey[key]] * sc, color=SIM_COLOR, lw=2.6, alpha=0.85, label="diffusion", zorder=2)
+            if imc is not None:
+                ax.plot(imc[1] * 1e3, imc[2][simkey[key]] * sc, color=IMC_COLOR, lw=1.3, label="IMC", zorder=4)
         mass_axis(ax, m_hi)
         if loglog:
             ax.set_yscale("log")

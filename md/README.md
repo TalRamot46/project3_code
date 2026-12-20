@@ -55,7 +55,37 @@ The investigation that grew out of Phase C. Results: `results/misalignment/<stud
 | [04_analytic_start.md](misalignment/04_analytic_start.md) | the seeded start for gold: method, fix A, the improved start, what remains |
 | [05_shocked_region.md](misalignment/05_shocked_region.md) | E–H: hydro-only checks; 300 K; growing cells; the pressure diagnostic; the flicker |
 | [06_runs.md](misalignment/06_runs.md) | every run, mesh, cost and command |
+| [07_final_results.md](misalignment/07_final_results.md) | the final protocol (30 K, graded mesh, relay start, late times) and the final tables of every test |
+| [08_photon_leakage.md](misalignment/08_photon_leakage.md) | Test 3 to 50 ns: no radiative conduction past the front; the shocked-region density error is the adiabat set at shock passage |
+| [09_omega_memory.md](misalignment/09_omega_memory.md) | why Test 3 (ω = +0.5) keeps the coupling imprint and Test 4 (ω = −0.5) does not; the pressure → entropy kernel R(x), R(0) = 2/(2+k) |
 
+
+## `sn/`: the S_N transport module
+| File | Contents |
+|---|---|
+| [README.md](sn/README.md) | Phases A–E of `plans/full_plan_sn_comparison.md`: the S_N solver in rad_hydro_sim, radiation-only and full rad-hydro Tests 1–6, angle/mesh/scheme studies, paper figures |
+
+## `theory_extensions/`: what the Shussman–Menahem solver leaves out
+| File | Contents |
+|---|---|
+| **[README.md](theory_extensions/README.md)** | **Start here**: POC-1 (coupled solver on the critical line), POC-2 (first-order correction off the line), POC-3 (two-temperature) |
+| [00_intuition.md](theory_extensions/00_intuition.md) | the whole study in plain words, with the remaining gaps |
+| [01](theory_extensions/01_poc1_coupled_critical_line.md), [02](theory_extensions/02_poc2_first_order_off_line.md), [03](theory_extensions/03_poc3_two_temperature.md) | one doc per POC |
+
+## `validation_suite/`: independent checks a referee would ask for
+| File | Contents |
+|---|---|
+| [README.md](validation_suite/README.md) | Suite A: the Krief–McClarren 2T benchmarks; Suite B: the full Au critical line |
+| [01_krief_mcclarren_2t.md](validation_suite/01_krief_mcclarren_2t.md), [02_garnier_critical_line.md](validation_suite/02_garnier_critical_line.md) | the two suites in detail |
+
+## `continuation/`: code behind the follow-up papers (I–III)
+| File | Contents |
+|---|---|
+| **[README.md](continuation/README.md)** | Papers I (generalized patching), II (gray 2T), III (binary EOS): code, state, how to run. Texts are in `project3_docs/continuation_papers/` |
+| [paper1_code_map.md](continuation/paper1_code_map.md) | Paper I, item by item |
+
+## Paper figures and the exact ablation surface
+`results/final_tests/README.md`: the paper's profile figures (analytic vs 2T diffusion vs IMC) and the high-precision separatrix behind the analytic surface layer (`src/test_misalignment/hiprec_separatrix.py`), including ξ_f from the scaling symmetry.
 
 ## Where to start
 - **New to the IMC:** `theory/imc_mc_derivation.md` §1, then `imc_code/imc_core.md`.
@@ -64,13 +94,12 @@ The investigation that grew out of Phase C. Results: `results/misalignment/<stud
 
 When a later phase is added, give it its own folder here for its text (e.g. `phase_c/`), and put its figures and tables in `results/<phase>/` (layout: `results/README.md`).
 
-## Repositories, branches and results (2026-11-07)
+## Repositories, branches and results (2026-12-20)
 
-Every test result, figures and tables included, is now in `results/` next to the run data (map: `results/README.md`); this folder keeps only the text.
+Every test result, figures and tables included, is in `results/` next to the run data (map: `results/README.md`); this folder keeps only the text. Run data (npz, pickles, logs) stays untracked.
 
 | repository | remote | branches |
 |---|---|---|
-| `project3_code` (this one) | GitHub `TalRamot46/project3_code` | `main`, the stable line. `feat/patching-poc` is the current work: Phase C, the fine meshes, all of `md/phase_c/`. `docs/solver-differs-restructure` is the 4 Nov restructure of `why_the_solver_differs.md` (now `misalignment/02_patching.md`, `01_surface_equilibrium.md`), kept aside and not merged. `data/runs-backup` is on GitHub only and holds the run files behind the figures. |
-| `subsonic_self_similar_paper` (the manuscript) | Overleaf's git bridge (`git.overleaf.com`); no GitHub copy | `main` only, since Overleaf syncs a single branch. Pull before editing (`git pull`), and push to publish to Overleaf (`git push`). |
-| `project3_docs` | GitHub `TalRamot46/project3_docs` | `main`; the local copy is 1 commit ahead and not pushed. There is also a local branch `agents/subsonic-regime-derivation-eq443-462`. |
-
+| `project3_code` (this one) | GitHub `TalRamot46/project3_code` | `feat/validation-suite` is the current work and contains every other feature branch (`feat/patching-poc` → `feat/final-results` + `feat/sn-module` → `feat/theory-extensions` → `feat/validation-suite`). `main` is the stable line from July–October and has none of this yet. `docs/solver-differs-restructure` (4 Nov) is superseded by `misalignment/` and not merged. `data/runs-backup` is on GitHub only and holds the run files behind the figures. |
+| `subsonic_self_similar_paper` (the manuscript) | Overleaf's git bridge (`git.overleaf.com`); no GitHub copy | `main` only, since Overleaf syncs a single branch. Pull before editing (`git pull`), and push to publish to Overleaf (`git push`). Figures live in `figs/`; add new ones before pushing or Overleaf will not compile. |
+| `project3_docs` | GitHub `TalRamot46/project3_docs` | `main`: LaTeX notes, fitting docs (`fitting/`), the continuation papers (`continuation_papers/`), the validation report. LaTeX build files are git-ignored. |

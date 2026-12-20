@@ -28,7 +28,7 @@ C_REF, C_FIT, C_BAND = "black", "#e00000", "#9ecae1"
 NAMES = dict(V=r"\tilde v", U=r"\tilde u", P=r"\tilde p", T=r"\tilde T")
 SHOCK_FAM = dict(V="piston", U="blend", P="blend", T="piston")
 LETTERS = "abcdefghijklmnop"
-ERR = "rel. error"
+ERR = r"$\mathrm{rel.\ error}$"               # CM roman, like the other axis labels
 
 def _letter(a, i):
     a.text(0.0, 1.03, f"({LETTERS[i]})", transform=a.transAxes, fontsize=10, va="bottom", ha="left")
@@ -38,9 +38,16 @@ def _logticks(a, labels):
     a.set_xticklabels([r"$10^{-6}$", r"$10^{-4}$", r"$10^{-2}$", r"$1$"] if labels else [])
     a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 
+ERR_TOP = 1e-3                                       # lowest top of the relative-error axes
+
 def _errax(e, ylo):
-    e.set_ylim(ylo, 1e-1); e.set_yticks([1e-6, 1e-4, 1e-2])
-    e.set_yticklabels([r"$10^{-6}$", r"$10^{-4}$", r"$10^{-2}$"]); e.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    top = max((np.nanmax(np.abs(l.get_ydata())) for l in e.lines if len(l.get_ydata()) > 2), default=0.0)
+    ERR_TOP_ = max(ERR_TOP, 10.0**np.ceil(np.log10(top))) if top > 0 else ERR_TOP   # first decade above the largest error
+    e.set_ylim(ylo, ERR_TOP_)
+    dec = list(range(int(round(np.log10(ylo))), int(round(np.log10(ERR_TOP_))) + 1))
+    dec = dec[::-1][::2][::-1] if len(dec) > 4 else dec          # at most four labelled decades, the top one always
+    e.set_yticks([10.0**d for d in dec]); e.set_yticklabels([rf"$10^{{{d}}}$" for d in dec])
+    e.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 
 def _title(fig, text, y=1.0):
     if TITLES:
@@ -156,6 +163,9 @@ def profiles_x_figure(R, path, times=(0.5e-9, 1e-9, 2e-9)):
             ax[j].set_ylabel(labels[key]); ax[j].set_xlabel(ps.lab("x", r"\mu m")); _letter(ax[j], 3 + j)   # (d)-(g): under the fronts
             if key == "rho": ax[j].set_yscale("log")
             ax[j].xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
+            xs_ = np.concatenate([np.asarray(l.get_xdata(), float) for l in ax[j].lines])
+            lo_, hi_ = np.nanmin(xs_), np.nanmax(xs_)               # end the axis at the shock, not at a round 150-200 um
+            ax[j].set_xlim(lo_ - 0.02 * (hi_ - lo_), hi_ + 0.04 * (hi_ - lo_))
         h_, l_ = ax[0].get_legend_handles_labels(); order = [i for i, l in enumerate(l_) if l != "fit"] + [l_.index("fit")]
         ax[2].legend([h_[i] for i in order], [l_[i] for i in order], loc="upper left")
         fig.savefig(path); plt.close(fig)

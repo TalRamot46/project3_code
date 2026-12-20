@@ -83,6 +83,8 @@ def case_and_config(name: str, t_end: float = T_END):
         case = replace(case, chi=1000.0)
     if physics.startswith("imc"):
         cfg.update(IMC, imc_seed=int(physics[3:] or 1))
+    if physics.startswith("sn"):              # deterministic transport (src/sn): S_N, N = sn<N>
+        cfg.update(radiation_solver="sn", sn_n_mu=int(physics[2:] or 8))
     return case, cfg
 
 

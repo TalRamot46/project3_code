@@ -116,13 +116,15 @@ EXISTING = {
     "test5": {**{n: f"misalignment/cu_long/runs/{n}.npz" for n in ("cold_2T", "cold_chi1000", "seeded_2T",
                                                                     "seeded_chi1000")},
               **{f"seeded_imc{k}": f"misalignment/cu_long/runs/seeded_imc{k}.npz" for k in (1, 2, 3)},
-              **{f"cold_imc{k}": f"misalignment/cu_long/runs/cold_imc{k}.npz" for k in (1, 2, 3)}},
+              **{f"cold_imc{k}": f"misalignment/cu_long/runs/cold_imc{k}.npz" for k in (1, 2, 3)},
+              "cold_sn8": "misalignment/cu_long/runs/cold_sn8.npz"},
     "test6": {"cold_2T": "misalignment/al_long/runs/cold_2T.npz",
               "cold_chi1000": "misalignment/al_long/runs/cold_chi1000.npz",
               "seeded_2T": "misalignment/al_long/runs/seeded_2T.npz",
               "seeded_chi1000": "misalignment/al_long/runs/seeded_chi1000.npz",
               **{f"seeded_imc{k}": f"misalignment/al_long/runs/seeded_imc{k}.npz" for k in (1, 2, 3)},
-              **{f"cold_imc{k}": f"misalignment/al_long/runs/cold_imc{k}.npz" for k in (1, 2, 3)}},
+              **{f"cold_imc{k}": f"misalignment/al_long/runs/cold_imc{k}.npz" for k in (1, 2, 3)},
+              "cold_sn8": "misalignment/al_long/runs/cold_sn8.npz"},
 }
 # Phase C runs (cold, paper / calibrated baths, 300 K, the fine default meshes): the "before"
 PHASE_C = {"test1": "test1_fine", "test2": "test2_fine", "test3": "test3_smooth", "test4": "test4_fine",

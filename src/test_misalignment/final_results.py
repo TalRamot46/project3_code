@@ -216,6 +216,11 @@ def case_and_config(test: str, name: str, t_end: float | None = None):
         if spec.imc_t_end:
             t_end = min(t_end, spec.imc_t_end)
             case = replace(case, t_sec_end=t_end)
+    elif physics.startswith("sn"):              # deterministic transport (src/sn), S_N with N = sn<N> (S_8 is angle-converged)
+        cfg.update(radiation_solver="sn", sn_n_mu=int(physics[2:] or 8))
+        if spec.imc_t_end:
+            t_end = min(t_end, spec.imc_t_end)
+            case = replace(case, t_sec_end=t_end)
     return case, cfg
 
 

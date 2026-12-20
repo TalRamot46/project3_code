@@ -16,7 +16,7 @@ Runs (all 2T diffusion, chi = 1, cold start from t = 0, 30 K target, the final-r
 from __future__ import annotations
 
 import logging
-import sys
+import os, sys
 
 import numpy as np
 
@@ -177,7 +177,8 @@ def mass_axis(ax, m_hi):
     else:
         crowd = None
     ax.xaxis.set_major_locator(FixedLocator(ticks))
-    fmt = lambda v, _: "" if crowd is not None and abs(v / crowd - 1) < 1e-9 else rf"${v:g}$"
+    tex = plt.rcParams["text.usetex"]                 # PoF paper style: plain sans-serif tick labels
+    fmt = lambda v, _: "" if crowd is not None and abs(v / crowd - 1) < 1e-9 else (rf"${v:g}$" if tex else f"{v:g}")
     ax.xaxis.set_major_formatter(FuncFormatter(fmt))
     ax.xaxis.set_minor_locator(LogLocator(base=10, subs=np.arange(2, 10) * 0.1, numticks=30))
     ax.xaxis.set_minor_formatter(NullFormatter())
@@ -196,7 +197,8 @@ def figure(test, paper=False):
     FF.case_of(test)
     run_frame(test, TIMES[test])
     imc_frame(test, TIMES[test])
-    with plt.rc_context({**STYLE, **(PAPER_STYLE if paper else {})}):
+    import paper_style as ps                       # src/paper_style.py: the figure style of the published PoF papers
+    with plt.rc_context(ps.RC if paper else STYLE):
         _figure(test, paper)
 
 
@@ -216,8 +218,12 @@ def _figure(test, paper=False):
            ("T", r"temperature $T$ [eV]", 1 / K_EV, False),
            ("u", r"velocity $u$ [km\,s$^{-1}$]", 1e-5, False),
            ("p", r"pressure $P$ [Mbar]", 1e-12, False))
+    if paper:                                      # PoF style: symbol and roman unit only
+        import paper_style as ps
+        qty = (("rho", ps.lab(r"\rho", "g/cm^3"), 1.0, True), ("T", ps.lab("T", "eV"), 1 / K_EV, False),
+               ("u", ps.lab("u", "km/s"), 1e-5, False), ("p", ps.lab("p", "Mbar"), 1e-12, False))
     simkey = {"rho": "rho", "T": "T_material", "u": "u", "p": "p"}
-    fig, axes = plt.subplots(2, 2, figsize=(12.8, 9.2))
+    fig, axes = plt.subplots(2, 2, figsize=(9.0, 6.8) if paper else (12.8, 9.2))
     for ax, (key, lab, sc, loglog) in zip(axes.ravel(), qty):
         ax.plot(grid * 1e3, sol[key] * sc, color=SOL_COLOR, lw=1.6, label="analytic", zorder=3)
         ax.plot(mc * 1e3, sim[simkey[key]] * sc, color=SIM_COLOR, lw=2.6, alpha=0.85, label="diffusion", zorder=2)
@@ -243,7 +249,12 @@ def _figure(test, paper=False):
             ax.set_ylim(lo - pad, hi + pad)
         ax.set_ylabel(lab)
     if paper:
+        import paper_style as ps
+        for ax in axes.ravel():
+            ax.set_xlabel(ps.lab("m", "mg/cm^2"))
         axes[0, 0].legend(loc="lower right")
+        if os.environ.get("NO_TITLES", "0") != "1":
+            fig.suptitle(ps.title(f"Test {test[-1]}"), fontsize=18, y=1.0)
         fig.tight_layout(h_pad=1.6, w_pad=1.6)
         PAPER_OUT.mkdir(parents=True, exist_ok=True)
         stem = PAPER_OUT / f"Test{test[-1]}_profiles_sim"

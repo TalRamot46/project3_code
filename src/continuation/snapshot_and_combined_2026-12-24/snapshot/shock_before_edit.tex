@@ -1,0 +1,246 @@
+%% Third follow-up draft.  Layout: pofpreprint.sty (same as the main paper).  Build: pdflatex, bibtex, pdflatex, pdflatex.
+%% AUTHORS: check page number and full author list of Baker (2015); ask R. E. Olson / Prism for permission and for the original Nova data; the reference to the HELIOS benchmark has no date.
+%% AUTHORS, before submission: author list, acknowledgments, CRediT roles, statement on the use of AI tools (AIP policy); title of Newman (1980); co-authors of Piriz (2016) to be checked.
+\documentclass[10pt,letterpaper,twocolumn]{article}
+\usepackage{pofpreprint}
+\graphicspath{{figs/}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\ns}{n_*}
+\newcommand{\nx}{n_\times}
+\pofFooter{Preprint \textbar\ What a shock wave knows about its drive \textbar\ 24 December 2026}
+\hypersetup{pdftitle={What a shock wave knows about its drive},pdfauthor={T. Ramot, S. I. Heizler, M. Krief}}
+\makeatletter\@namedef{b@aip42Control}{}\makeatother
+\begin{document}
+\twocolumn[\begin{@twocolumnfalse}
+\pofTitleBlock{What a shock wave knows about its drive}{Tal Ramot\textsuperscript{1}, Shay I. Heizler\textsuperscript{1}, and Menahem Krief\textsuperscript{1}\textsuperscript{,a)}}{\textsuperscript{1}Racah Institute of Physics, The Hebrew University, 9190401 Jerusalem, Israel\\[2pt]\textsuperscript{a)}Author to whom correspondence should be addressed: \href{mailto:menahem.krief@mail.huji.ac.il}{\textcolor{pofblue}{menahem.krief@mail.huji.ac.il}}}{%
+The velocity of a shock wave is used to infer the pressure or the radiation temperature that drives it. We ask which part of the drive the shock can report. For a strong planar shock and a pressure $p\propto t^{n}$ we compute the complete linear response to a change of the drive. Three parts of the drive differ. The early part is remembered only through its impulse. This is exact, and the error of the shock position decays as $t^{-(1+n)}$. The middle part is heard, directly and through echoes. The last part is not heard, because sound needs time to catch the shock. For ablation at a constant temperature this silent part is the last $55$--$61\%$ of the drive. If the pressure falls faster than $t^{\ns}$, with $\ns=-0.82$ to $-0.78$ for $\gamma=5/4$ to $5/3$, the silence is permanent and the self-similar solution does not exist. We then invert the problem: the path of the shock determines the flow behind it, and therefore the drive. In simulations the inversion returns the pressure to $1\%$. We test it on published experiments. For aluminum at the Nova laser, the hohlraum temperature calculated from the shock alone agrees with the measurement to $5\%$ (rms), without adjusted constants. For five pulses in plastic at the National Ignition Facility the difference is $5.5\%$ with one common calibration factor, although in four of them most of the recovered drive precedes the first recorded velocity.}
+\end{@twocolumnfalse}]
+
+\section{Introduction\label{sec:intro}}
+A pressure applied to the surface of a solid drives a shock into it. The velocity of the shock is easier to measure than the pressure, and it is therefore used to infer the drive. In hohlraums this is a standard way to measure the temperature of the radiation\cite{kauffman1994high,li2010radiation,huo2012determination,li2009experimental,heizler2021radiation}. The shock is observed when it leaves the target, about a nanosecond after the start of the drive. The drive changes during this time, and it is not obvious which part of it the velocity represents.
+
+For a pressure that is a power of time, $p=p_0t^n$, the flow is self-similar\cite{adamskii1959motion,krief2023piston}. Such solutions, combined with an ablation wave, describe radiation-driven shocks\cite{shussman2015full,heizler2016self,ramot2026generalized}. A real drive rises in a finite time, changes slope and ends. We therefore study how the self-similar shock responds to a change of its drive.
+
+Parts of the answer are known. Fratanduono \emph{et al.}\cite{fratanduono2014hugoniot} related small changes of the pressure to changes of the shock velocity for a steady shock. Piriz \emph{et al.}\cite{piriz2016hydrodynamic} described shocks driven by arbitrary pulses with an approximate momentum equation and a delayed pressure. Adamskii and Popov\cite{adamskii1959motion} showed that the self-similar solution has a limit, at the exponent of a short blow\cite{zeldovich1967physics}. Newman\cite{newman1980conservation} used conservation laws to find perturbations of blast waves. We add the complete response for any exponent $n$, an exact law for the memory of the early drive, the time after which the drive is not heard, and an inversion that needs no model of the pulse.
+
+\section{Response of the shock\label{sec:response}}
+We consider a half space of cold gas at rest with density $\rho_0x^{-\omega}$, $\omega<1$, a strong shock, and an ideal gas with adiabatic index $\gamma$. With the mass $m$ per unit area as the coordinate, the specific volume $v$, velocity $u$ and pressure $p$ obey
+\begin{equation}
+\frac{\partial v}{\partial t}=\frac{\partial u}{\partial m},\qquad \frac{\partial u}{\partial t}=-\frac{\partial p}{\partial m},\qquad pv^\gamma=S(m).\label{eq:hydro}
+\end{equation}
+The entropy function $S(m)$ is set when the shock passes. The surface pressure is $p(0,t)=p_0t^n$. In the self-similar flow the shocked mass is
+\begin{equation}
+m_s\propto t^{\delta},\qquad \delta=\frac{1-\omega}{2-\omega}\,(2+n).\label{eq:delta}
+\end{equation}
+We now change the drive by a small relative amount $\varepsilon t^{s}$. The shocked mass changes by the relative amount
+\begin{equation}
+\frac{\delta m_s}{m_s}=\varepsilon\,R(s)\,t^{s}.\label{eq:R}
+\end{equation}
+The function $R(s)$ follows from linear ordinary differential equations, which we integrate from the shock to the surface (Appendix~\ref{app:num}). It contains the full linear response, because any change of the drive is a sum of such powers. Three of its properties are exact:
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item \emph{Scale.} A constant factor in the pressure rescales the solution, so $R(0)=(1-\omega)/(2-\omega)$.
+\item \emph{Time shift.} The drive $(t+t_0)^n$ gives a shifted solution. Its first-order change is $\varepsilon=nt_0$ and $s=-1$, so $R(-1)=\delta/n$.
+\item \emph{Momentum.} $R$ has a pole at $s=-(1+n)$ (Sec.~\ref{sec:memory}).
+\end{enumerate}
+The numerical solution satisfies all three to at least ten digits.
+
+A pole of $R$ is a perturbation that survives without a change of the drive. It decays as $t^s$. Figure~\ref{fig:map}(b) shows the two poles that matter. One is the momentum pole. The other is due to sound that is reflected between the surface and the shock. At $n=0$ its rate is
+\begin{equation}
+-s=\frac{\operatorname{artanh}2M}{\operatorname{artanh}M},\qquad M^2=\frac{\gamma-1}{2\gamma},\label{eq:sound}
+\end{equation}
+where $M$ is the Mach number of the shock relative to the gas behind it. For $\gamma=1.4$ the rate is $2.5$, much faster than the rate $1$ of the momentum pole.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_map}
+\caption{(a) What the shock knows at time $t$, for $p\propto t^{-0.45}$ and $\gamma=5/4$: the path of the shock, the last signal that reaches it (solid red), and the path of the first echo (dashed). (b) Rates at which an error of the shock position decays, for $\gamma=7/5$. The self-similar solution ends where the rate of the sound vanishes.}
+\label{fig:map}
+\end{figure*}
+
+\section{The early drive: only its impulse counts\label{sec:memory}}
+Consider two drives that differ only before some time $t_1$. The momentum of the shocked matter is the impulse that it received,
+\begin{equation}
+\int_0^{m_s}u\,\dd m=\int_0^tp(0,t')\,\dd t'.\label{eq:momentum}
+\end{equation}
+After $t_1$ the two momenta differ by the constant $I_0=\int\delta p\,\dd t$. The momentum itself grows as $I(t)=p_0t^{1+n}/(1+n)$. The relative difference therefore decays as $t^{-(1+n)}$, and no process in the flow can remove it faster. For the mass of the shock this gives
+\begin{equation}
+\frac{\delta m_s}{m_s}=K(n,\gamma,\omega)\,\frac{I_0}{I(t)}.\label{eq:memory}
+\end{equation}
+The coefficient $K$ is the residue of $R$ and is listed in Table~\ref{tab:hydro}. The shape and the time of the early change do not matter, and the change need not be small. Only the late error must be small.
+
+Equation~\eqref{eq:momentum} does not use the equation of state, so the rate $t^{-(1+n)}$ holds for any material whose shock is close to self-similar. For a constant drive the coefficient is also universal. The late flow is then uniform, the additional mass $\delta m$ moves with the velocity $u$, and $I_0=u\,\delta m$. Since $p_0=u\,\dd m_s/\dd t$, the shock is early by
+\begin{equation}
+\Delta t=\frac{I_0}{p_0}\label{eq:shift}
+\end{equation}
+in any material. A drive that rises slowly delays the shock by its missing impulse divided by the final pressure.
+
+Figure~\ref{fig:memory} compares Eq.~\eqref{eq:memory} with nonlinear simulations. The drive is changed by up to a factor of 10 before $t\approx1$. As soon as the error is below about $30\%$, the simulations follow the lines to about $3\%$ of the error. If the early drive has the right impulse, the memory disappears. We add a short spike to the slow rise, with an amplitude chosen so that $I_0=0$. The error of $8.4\%$ at $t=10$ becomes $0.3\%$, and the error of $2.8\%$ at $t=30$ becomes less than $0.1\%$. A pulse can thus put the shock on the self-similar path early. This is useful for experiments that need a steady shock and for simulations that start with a wrong boundary condition.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_memory}
+\caption{Memory of the early drive for (a) $n=0$, $\gamma=7/5$ and (b) $n=-0.45$, $\gamma=5/4$. Symbols: nonlinear simulations, relative to a simulation without the disturbance. Lines: Eq.~\eqref{eq:memory}, with no adjustable parameter. Squares: slow rise with a spike that restores the missing impulse.}
+\label{fig:memory}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Uniform density. Limit $\ns$ of the self-similar solution, exponent $\nx$ below which the sound decays more slowly than the impulse, coefficient $K$ of the memory, and fraction $z_0$ of the time after which the drive is not heard.}
+\label{tab:hydro}
+\setlength{\tabcolsep}{2.6pt}
+\begin{poftable}{lcccccccccc}
+ & & & \multicolumn{2}{c}{$n=0$} & \multicolumn{2}{c}{$-0.2$} & \multicolumn{2}{c}{$-0.45$} & \multicolumn{2}{c}{$-0.6$}\\
+$\gamma$ & $\ns$ & $\nx$ & $K$ & $z_0$ & $K$ & $z_0$ & $K$ & $z_0$ & $K$ & $z_0$\\
+\hline
+$5/4$ & $-0.821$ & $-0.787$ & 1.00 & 0.68 & 0.93 & 0.61 & 0.87 & 0.45 & 0.89 & 0.28\\
+$7/5$ & $-0.800$ & $-0.762$ & 1.00 & 0.62 & 0.94 & 0.54 & 0.91 & 0.37 & 0.98 & 0.22\\
+$5/3$ & $-0.779$ & $-0.737$ & 1.00 & 0.55 & 0.96 & 0.47 & 0.96 & 0.30 & 1.10 & 0.16\\
+\end{poftable}
+\end{table}
+
+\section{The late drive: not heard\label{sec:deaf}}
+A change of the surface pressure travels to the shock with the speed of sound. The shock moves away, so the signal needs a long time to reach it. In the mass coordinate the signal moves with $C=(\gamma p/v)^{1/2}$. With $\zeta=m/m_s(t)$ and $\hat C(\zeta)=Ct/m_s$, a signal that arrives at time $t$ left the surface at the time $z_0t$,
+\begin{equation}
+\ln z_0=-\int_0^1\frac{\dd\zeta}{\hat C(\zeta)-\delta\,\zeta}.\label{eq:z0}
+\end{equation}
+At $n=0$ this is $z_0=1-M$. The shock at time $t$ is unaffected by the drive after $z_0t$. Table~\ref{tab:hydro} shows that this part is large, and that it grows when the pressure falls.
+
+Figure~\ref{fig:kernel} shows the response to a small step of the drive at the time $t_1$. Nothing happens until $t_1/z_0$. The first signal then changes the shock pressure by $70$--$86\%$ of the final value, and the rest arrives with the echoes. At $n=0$ the response is a series of steps. The shock pressure is an average of the drive at the times $z_0t$, $z_0t/\Lambda$, $z_0t/\Lambda^2$, \dots, with the weights $1-r$, $(1-r)r$, $(1-r)r^2$, \dots, where
+\begin{equation}
+r=\frac{1-2M}{1+2M},\qquad\Lambda=\frac{1+M}{1-M}.\label{eq:echo}
+\end{equation}
+For $\gamma=7/5$ the first weight is $0.86$. The pressure at the shock thus reports the drive at the time $0.62\,t$, and for $n=-0.45$ and $\gamma=5/4$ at the time $0.45\,t$.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{fig_kernel}
+\caption{Response of the pressure at the shock to a step of the drive at the time $t_1$, divided by the size of the step. Lines: linear theory. Symbols: simulations with a step of $10\%$. The shock does not react before $t_1/z_0$.}
+\label{fig:kernel}
+\end{figure}
+
+When $n$ decreases, the denominator of Eq.~\eqref{eq:z0} becomes small inside the flow. At $n=\ns$ it vanishes, and $z_0=0$: a sonic point appears, and no signal from the surface can reach the shock. This is the exponent of a short blow\cite{zeldovich1967physics,adamskii1959motion}. For $\gamma=7/5$ we obtain $\ns=-0.800000$, and the known exact value is $-4/5$. The rate of the second pole vanishes at the same point [Fig.~\ref{fig:map}(b)]. For $n<\ns$ the shock follows the short-blow solution, whatever the drive. In simulations with $\gamma=7/5$ the exponent of the shock mass for $n=-0.85$ and $-0.95$ approaches $0.600$ ($0.613$ and $0.604$ at late times), and not the values $0.575$ and $0.525$ of Eq.~\eqref{eq:delta}.
+
+The memory changes its nature on the way. Between $\ns$ and $\nx$ the sound decays more slowly than the impulse, and it sets the rate. At $\ns$ the rate is zero. The shock is then independent of the present drive and never forgets the early one. The two kinds of self-similarity\cite{barenblatt1996scaling} are connected in this way: a solution of the first kind loses its drive and becomes a solution of the second kind.
+
+\section{From the path of the shock to the drive\label{sec:inverse}}
+The path $m_s(t)$ of a strong shock gives the pressure, velocity and entropy of the matter behind it at every point of the path. These are complete data for Eqs.~\eqref{eq:hydro}, which can be integrated from the shock back to the surface along the characteristics
+\begin{equation}
+\dd p\pm C\,\dd u=0\quad\text{on}\quad\frac{\dd m}{\dd t}=\pm C.\label{eq:char}
+\end{equation}
+The mathematical problem is known as the inverse piston problem\cite{chen2026inverse}. The result is the drive $p(0,t')$ for $t'<z_0t$, without an assumption on its shape. The calculation is explicit and takes less than a second. For the self-similar solutions it returns the drive to $2\times10^{-6}$ and stops at the time $z_0t$ of Eq.~\eqref{eq:z0} to three digits, which is an independent test of both. At $n=0$ the linear form of the inversion is
+\begin{equation}
+\delta p(0,z_0t)=\frac{\delta p_s(t)-r\,\delta p_s(t/\Lambda)}{1-r},\label{eq:two}
+\end{equation}
+where $p_s$ is the pressure at the shock. It shows that the inversion amplifies an error of the data by $(1+r)/(1-r)$ at most, or $1.3$ for $\gamma=7/5$.
+
+Figure~\ref{fig:inverse} shows three pulses. The path was taken from simulations. In five pulses, including a dip and a ramp, the recovered drive differs from the true one by $0.7$--$1.1\%$ (rms). The pressure at the shock at the same time differs from the drive by $16$--$38\%$. With a random error of $2\%$ in the velocity the error of the drive is $2.0$--$3.4\%$. The method has one limitation. If the drive rises so fast that a second shock forms behind the first, characteristics cross, and the drive is recovered only up to that signal.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_inverse}
+\caption{Drive pressure recovered from the path of the shock (circles), compared with the true drive (solid) and with the pressure at the shock at the same time (dashed). The drive in the shaded range had not reached the shock when the record ended.}
+\label{fig:inverse}
+\end{figure*}
+
+\section{Shocks driven by radiation\label{sec:rad}}
+\subsection{Limit of the self-similar solutions\label{subsec:limit}}
+Radiation with a surface temperature $T\propto t^\tau$ ablates the wall, and the ablation pressure is a power of time\cite{shussman2015full,ramot2026generalized},
+\begin{equation}
+n=\beta\tau-(1-\mu)\,\frac{1-(4+\alpha-2\beta)\,\tau}{2+\lambda-2\mu}.\label{eq:cp}
+\end{equation}
+The opacity is $\propto T^{-\alpha}\rho^{\lambda}$ and the specific energy $\propto T^{\beta}\rho^{-\mu}$. Table~\ref{tab:rad} lists the results for five materials. At a constant temperature the pressure falls as $t^{-0.37}$ to $t^{-0.45}$, and the shock at time $t$ reports only the drive before $0.39\,t$ to $0.45\,t$. If the temperature falls faster than about $t^{-0.12}$ to $t^{-0.14}$, then $n<\ns$. The patched self-similar solution does not exist, and the drive is not heard at late times. The condition $\tau>-2$ that is found from the motion of the shock alone\cite{krief2023piston} is weaker. For a density $\propto x^{-\omega}$ and $\gamma=5/4$ the limit is $\ns=-0.875$ at $\omega=1/2$ and $-0.790$ at $\omega=-1/2$.
+
+\begin{table}[t]
+\caption{Radiation-driven shocks in uniform walls, $n=n_0+n_1\tau$ for $T\propto t^\tau$. $K$ and $z_0$ are for a constant temperature. The patched solution exists for $\tau>\tau_*$.}
+\label{tab:rad}
+\begin{poftable}{lcccccc}
+ & $\gamma$ & $n_0$ & $n_1$ & $K$ & $z_0$ & $\tau_*$\\
+\hline
+gold & 1.25 & $-0.448$ & $2.63$ & 0.87 & 0.45 & $-0.14$\\
+copper & 1.40 & $-0.428$ & $2.85$ & 0.91 & 0.39 & $-0.13$\\
+aluminum & 1.30 & $-0.422$ & $3.18$ & 0.88 & 0.44 & $-0.12$\\
+beryllium & 1.55 & $-0.367$ & $3.56$ & 0.93 & 0.39 & $-0.12$\\
+lead & 1.34 & $-0.441$ & $2.81$ & 0.89 & 0.40 & $-0.13$\\
+\end{poftable}
+\end{table}
+
+\subsection{Which temperature does a shock measure?\label{subsec:which}}
+In two experiments the shock velocity in aluminum was measured between two steps of a target, and the temperature $T(t)$ of the hohlraum was recorded\cite{huo2012determination,li2009experimental}. We use simulations with radiation transport of these pulses\cite{ramot2026approach}, which give $33.4$ and $41.5$~km/s. The measured values are $34.6\pm0.7$ and $42.5\pm2.5$~km/s. We then change the temperature in short intervals and record the change of the velocity.
+
+Figure~\ref{fig:which} shows the result. In the experiment of Huo \emph{et al.}\cite{huo2012determination} the shock moved between the two steps from 0.84 to 1.29~ns. Its velocity depends on the temperature between 0.5 and 0.9~ns, which carries $98\%$ of the sensitivity. A change after 0.9~ns has no effect. The temperature has its maximum at 0.96~ns. In the experiment of Li \emph{et al.}\cite{li2009experimental} the velocity was measured from 1.06 to 1.43~ns and depends on the temperature between 0.6 and 1.0~ns ($96\%$), and the maximum is at 1.05~ns. The peak temperature that is quoted for these pulses is therefore not the temperature that the shock measured. Both pulses are nearly flat, so the difference is small. The temperature averaged with the sensitivity is $97\%$ and $98\%$ of the peak. For the first experiment this equals the uncertainty of the temperature ($3\%$) and corresponds to $5\%$ of the velocity.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{fig_which}
+\caption{Temperature of the hohlraum (black, relative to its peak) and sensitivity of the measured shock velocity to the temperature, $\partial\ln D/\partial\ln T$, for intervals of 0.1~ns (colored): (a) Huo \emph{et al.}\cite{huo2012determination}, (b) Li \emph{et al.}\cite{li2009experimental} Gray: time during which the shock moved between the two steps. Triangles: peak temperature.}
+\label{fig:which}
+\end{figure}
+
+A single temperature at a suitable time does not replace the pulse. We simulated 27 pulses with nine shapes and peak temperatures of 140, 160 and 200~eV. A power law between the velocity and the peak temperature leaves a scatter of $3.3\%$. With the temperature at a fixed fraction of the time of the measurement, the scatter is larger, $5.6\%$ at best. The ablated mass depends on the complete history of the temperature, and so does the pressure. The shape of the pulse must therefore be taken into account.
+
+\subsection{Temperature from the path of the shock\label{subsec:path}}
+The inversion of Sec.~\ref{sec:inverse} gives the ablation pressure, and the relation between pressure and temperature gives the hohlraum temperature. For this step we use the similarity relations with the memory of the ablated mass and the correction for a finite optical depth\cite{ramot2026approach}. The heat front moves into the wall, so the pressure is evaluated at its position, which we find by iteration. Figure~\ref{fig:path} shows two pulses in aluminum with an energy $\propto T^{1.2}$ and $\gamma=1.3$. The only input is the path of the shock from a transport simulation. The recovered temperature differs from the true one by $3\%$ (rms) for a ramp and $4\%$ for a pulse that rises to $200$~eV and falls again. The largest error, $11\%$, occurs during the steep rise. An approximation that ignores the delay between the surface and the shock gives $34\%$ for the second pulse.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{fig_path}
+\caption{Hohlraum temperature recovered from the path of the shock in aluminum (circles) and the true temperature (lines). The record of the shock ends at 4~ns.}
+\label{fig:path}
+\end{figure}
+
+\section{Test with measured drives\label{sec:test}}
+The inversion can be tested where both the shock and the drive were measured. We need the path or the velocity of a shock over an extended time, and an independent temperature of the hohlraum. We read the data from published figures. The drives were calculated from the shock data alone.
+
+\subsection{Aluminum at Nova\label{subsec:nova}}
+Olson measured the breakout of the shock from aluminum samples of different thickness on a hohlraum with a pulse of 2~ns. The data and the temperature, which is based on the Dante spectrometer, are given in Ref.~\onlinecite{heliosbenchmark}. There are 23 points between 12 and $104~\mu$m from two shots [Fig.~\ref{fig:nova}(a)]. We fit them with $\ln x$ quadratic in $\ln t$, and apply Eq.~\eqref{eq:char} with the measured Hugoniot of aluminum and the ablation relations of Sec.~\ref{subsec:path}. Nothing is adjusted. The method and the result were fixed before we read the temperature from its figure.
+
+Figure~\ref{fig:nova}(b) shows the result. The shock gives $191$~eV at $0.25$~ns, $211$~eV at $0.5$~ns, and a plateau of $212$--$216$~eV up to $1.15$~ns. Later parts of the drive had not affected the shock enough when the record ended. The measured temperature is $196$, $214$ and $217$--$232$~eV. The rms difference is $4.8\%$. It is $1$--$3\%$ up to $0.6$~ns and reaches $8.5\%$ at the end. Two controls show its origin. A simulation with the measured temperature reproduces the 23 points to $2.0~\mu$m (rms), with a mean difference in time of 6~ps. The model of the ablation is therefore adequate. When the simulated path is sampled at the same 23 times with the same errors, the inversion has an error of $2.7\%$ and a bias of $-2.4\%$. The rest is in the data, since the two shots differ by up to $7~\mu$m near $0.8$~ns. For this smooth pulse an empirical law between the velocity and the temperature\cite{kauffman1994high}, used at each instant, is almost as good ($5.8\%$).
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_nova}
+\caption{Aluminum at Nova (data of Olson\cite{heliosbenchmark}). (a) Measured positions of the shock and a transport simulation with the measured temperature. (b) Temperature calculated from the measured positions alone, with its uncertainty, and the measured temperature.}
+\label{fig:nova}
+\end{figure*}
+
+\subsection{Five pulses at the National Ignition Facility\label{subsec:nif}}
+Baker \emph{et al.}\cite{baker2015adiabat} measured the velocity of the first shock inside a plastic capsule with an interferometer, together with the temperature of the hohlraum, for five pulses. Three of them have a strong picket and a weak trough, so that the drive falls. The interferometer is blind at first, and the record starts 3.6 to 7.8~ns after the start of the pulse. The authors compare the velocities with a simple scaling, and note that it omits the propagation time from the ablation front to the shock.
+
+The shell is $195~\mu$m thick, which fixes the position of the shock at all recorded times. We search for all pressures $p(t)$ that reproduce the recorded velocity within $2\%$ and the time of breakout (Appendix~\ref{app:num}). The calculation includes the spherical geometry, the Hugoniot of plastic\cite{barrios2010high} and the ablated mass\cite{olson2011xray}. The pressure is converted to a temperature with $p\propto T^{3.5}$. The constant of this law is the only calibration, and it is common to the five pulses. It raises the temperatures by a factor of $1.12$ relative to $p=20$~Mbar at 160~eV.
+
+Figure~\ref{fig:nif} compares the results. Where the calculated uncertainty is below $7.5\%$, the temperatures agree with the measured ones to $5.5\%$ (rms). The shapes alone, with a separate factor for each pulse, agree to $2$--$5\%$, and these factors vary by $4\%$. With the pressure law of Ref.~\onlinecite{baker2015adiabat}, $p\propto T^{3.15}t^{-0.1}$, the difference is $5.4\%$. In four of the pulses, $80$--$100\%$ of the recovered drive lies before the first recorded velocity. This is the strongest test, since an instantaneous law gives nothing there. We compare with the simplest alternative, in which the drive implied by the first recorded velocities is extended backward as a constant, also with one common factor. For the three falling pulses the difference is $6.2\%$, and the constant drive gives $9.7\%$. The temperature itself varies by $8.2\%$ (rms) in these intervals. The calculated shape removes half of this variation and leaves $4.2\%$. If we keep only the times with an uncertainty below $5\%$, much of the fall is excluded, and the two differences are $5.3\%$ and $6.4\%$. For the two flat pulses there is little to recover, and both methods give about $4\%$. The method distinguishes the low foot, the high foot and the adiabat-shaped pulses, but not all the adiabat-shaped pulses from each other.
+
+The uncertainty grows in the late part of the drive, as Sec.~\ref{sec:deaf} predicts. The data show this directly [Fig.~\ref{fig:nif}(f)]. The temperature rises from $95$ to $130$~eV between $7.8$ and $9.1$~ns, and the velocity of the first shock does not respond before the shock leaves the shell at $11.2$~ns.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_nif}
+\caption{Plastic capsules at the National Ignition Facility\cite{baker2015adiabat}. (a)--(e) Temperature calculated from the shock (lines, with uncertainty) and measured temperature (circles). Gray bars: times at which the velocity of the shock was recorded. One calibration factor is common to all panels. (f) Measured temperature and measured velocity of the first shock for one pulse.}
+\label{fig:nif}
+\end{figure*}
+
+\section{Limits\label{sec:limits}}
+The theory is planar. In spherical or cylindrical geometry the momentum is not conserved, and the memory law does not hold. The shock must be strong, and the gas behind it ideal. The inversion itself needs only the Hugoniot and the isentropes, so it can be used with a tabulated equation of state. The examples with radiation are gray simulations, and the measured pulses were read from published figures. The conclusion about the time interval depends on the sound speed in shocked aluminum, which we take from the measured Hugoniot through an effective $\gamma$. The tests of Sec.~\ref{sec:test} use data that we read from figures. In the low-foot case the temperature and the velocity belong to different shots with the same pulse. The pressure of plastic needs one calibration constant. For a smooth drive the inversion is not better than an empirical law. Its advantage appears when the drive changes, or when the beginning of the shock was not recorded. A target with two steps gives one number, which is not enough.
+
+\section{Conclusion\label{sec:conclusion}}
+A shock is an incomplete witness of its drive. It remembers the impulse of the early drive, and nothing else about it. It hears the middle part with a delay. It has no information about the last part. The boundaries follow from the self-similar solution: the error left by the early drive decays as $t^{-(1+n)}$, and the drive after $z_0t$ is not heard. When the pressure falls as $t^{\ns}$ or faster, the shock hears nothing more, and the self-similar solution ends.
+
+Within these limits the path of the shock contains the drive, and the drive can be calculated from it without a model of the pulse. In six measured pulses at two lasers the temperatures obtained in this way agree with the measured ones to about $5\%$, with one calibration constant for plastic. This includes times at which the shock was not yet observed. For radiation-driven shocks this means that a measured velocity is evidence about a part of the pulse that ended well before the shock was observed.
+
+\section*{Author declarations}
+\subsection*{Conflict of interest}
+The authors have no conflicts to disclose.
+
+\section*{Data availability}
+The data that support the findings of this study are available from the corresponding author upon reasonable request.
+
+\appendix
+\section{Numerical methods\label{app:num}}
+\emph{Response.} We write $v=t^{w\delta}[V(\zeta)+\varepsilon t^sV_1(\zeta)]$, $u=t^{n+1-\delta}[U+\varepsilon t^sU_1]$, $p=t^n[P+\varepsilon t^sP_1]$, with $\zeta=m/t^\delta$ and $w=\omega/(1-\omega)$, and normalize the self-similar shock to $\zeta=1$. The perturbed shock is at $\zeta=1+\varepsilon ht^s$. The strong-shock conditions, expanded about $\zeta=1$, give $V_1$, $U_1$, $P_1$ and the relative change of the entropy, $\sigma$, in proportion to $h$. The entropy is frozen in the matter, so that
+\begin{equation}
+\frac{P_1}{P}+\gamma\,\frac{V_1}{V}=\sigma\,\zeta^{s/\delta}.
+\end{equation}
+The two remaining equations are integrated in $\ln\zeta$ from the shock to the surface with a fourth-order Runge--Kutta method. The response is $R(s)=hP(0)/P_1(0)$. The coefficient of the memory is $K=\lim_{s\to-(1+n)}(1+n+s)R(s)/(1+n)$. Figure~\ref{fig:kernel} uses the inverse Mellin transform of $2(1+s/\delta)R(s)/s$ on the line $\operatorname{Re}s=0.3$, with a step that is smoothed over $6\%$ in time.
+
+\emph{Hydrodynamic simulations.} The simulations are Lagrangian with artificial viscosity and a mesh that is uniform in $\ln m$ with cells of $0.3$--$0.4\%$. The differences in Fig.~\ref{fig:memory} are reliable down to about $0.05\%$ in panel (a) and $0.1\%$ in panel (b).
+
+\emph{Inversion.} The path is given on 400--700 times that are uniform in $\ln t$. Each node of the characteristic net follows from its two neighbors on the shock side with a predictor and two corrections. The velocity of a simulated shock is obtained with a smoothing spline. In the noise test the velocity has a random error of $2\%$ at 60 times, and the mass is calculated from the velocity.
+
+\emph{Plastic capsules.} The pressure is described by its logarithm at 12--14 times after an unknown start, with a random walk of $0.55$ per node as the only prior on its shape. A spherical Lagrangian calculation gives the velocity for each trial. The equation of state is of the Mie--Gr\"uneisen form on the Hugoniot $U_s=2.71+1.305\,u$ (km/s), with a Gr\"uneisen coefficient of $0.6$. Values of $0.4$ and $0.75$, no ablation, and twice the ablation rate change the temperature by a few percent in the interval that is heard. The uncertainty follows from the linearized problem at the best solution. In the first adiabat-shaped pulse we use the record after $5.5$~ns, because the earlier symbols in the published figure are a fitted curve. We made this choice after the comparison. It changes the overall difference by less than $0.1\%$. The calibration factor and the limit of $7.5\%$ were also chosen at the comparison. The calculated pressures were fixed before the temperatures were read.
+
+\emph{Radiation.} The transport code and the material laws are those of Ref.~\onlinecite{ramot2026approach}. The simulations of the experiments use cells of $1\%$ in Fig.~\ref{fig:which} and $2\%$ for the 27 pulses.
+
+\bibliography{aipcontrol,datab,followup}
+\end{document}

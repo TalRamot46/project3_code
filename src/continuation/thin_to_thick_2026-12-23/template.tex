@@ -1,0 +1,352 @@
+%% Follow-up paper 2, from thin to thick plasma.  Layout: pofpreprint.sty (same as the main paper).
+%% Build: pdflatex, bibtex, pdflatex, pdflatex.
+%% Before submission, the authors decide: author list, acknowledgments, CRediT roles, statement on the use of AI tools (AIP policy).
+\documentclass[10pt,letterpaper,twocolumn]{article}
+\usepackage{pofpreprint}
+\graphicspath{{figs/}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\cp}{\bar c_p}
+\newcommand{\T}{\mathcal T}
+\newcommand{\Th}{\mathcal T_{\rm h}}
+\newcommand{\Tm}{\mathcal T_m}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\eq}{^{\mathrm{eq}}}
+\pofFooter{Preprint \textbar\ Subsonic Marshak waves from thin to thick plasma \textbar\ 23 December 2026}
+\hypersetup{pdftitle={Self-similar solutions of subsonic Marshak waves with radiation transport, from thin to thick plasma},pdfauthor={T. Ramot, S. I. Heizler, M. Krief}}
+\makeatletter\@namedef{b@aip42Control}{}\makeatother
+\begin{document}
+\twocolumn[\begin{@twocolumnfalse}
+\pofTitleBlock{Self-similar solutions of subsonic Marshak waves with radiation transport, from thin to thick plasma}{Tal Ramot\textsuperscript{1}, Shay I. Heizler\textsuperscript{1}, and Menahem Krief\textsuperscript{1}\textsuperscript{,a)}}{\textsuperscript{1}Racah Institute of Physics, The Hebrew University, 9190401 Jerusalem, Israel\\[2pt]\textsuperscript{a)}Author to whom correspondence should be addressed: \href{mailto:menahem.krief@mail.huji.ac.il}{\textcolor{pofblue}{menahem.krief@mail.huji.ac.il}}}{%
+Self-similar solutions of the subsonic Marshak wave assume that the ablated plasma is optically thick. In copper and aluminum at 100~eV it is only a few optical depths thick, and the solutions place the shock ahead of transport simulations. We derive this error from similarity solutions that include two temperatures and angular transport. At early times the diffusion solution draws from the source twice the flux that the source can supply. The plasma then absorbs all the radiation that reaches it and regulates its own thickness to about one optical depth. This limit is self-similar for any power-law material and gives the ablation pressure in closed form. The pressure falls below the diffusion value by at most $22$--$31\%$. A family of similarity solutions, one set of ordinary differential equations for each optical depth, connects the thin limit to diffusion without any adjustable parameter. It reproduces the pressure of simulations to $2\%$ and the shock mass to $0.5\%$ in gold, copper and aluminum, and in blind tests with beryllium and lead. The shock remembers the momentum that it did not receive while the plasma was thin, which gives a closed formula for its lag. With the finite-mass correction of a companion paper, it reduces the error of the shock mass in the copper and aluminum benchmarks from up to $18\%$ to at most $1.6\%$. When the opacity is inversely proportional to the Lagrangian mass, the optical depth is constant and the complete problem, with the shock, is exactly self-similar.}
+\end{@twocolumnfalse}]
+
+\section{Introduction\label{sec:intro}}
+In a subsonic Marshak wave, radiation heats an opaque wall, the heated matter expands toward the source, and the ablation pressure drives a shock into the cold material. Self-similar solutions describe the ablated plasma\cite{pakula1985self,hammer2003consistent,garnier2006self,saillard2010principles} and the shock\cite{shussman2015full,heizler2016self,ramot2026generalized}. They are used to verify radiation-hydrodynamics codes and to analyze experiments\cite{lindl2004physics,rosen2005fundamentals,heizler2021radiation}. They assume equilibrium diffusion: matter and radiation have one temperature, and the mean free path is short.
+
+The assumption holds well in gold. In materials of lower opacity it does not. A heat wave driven at 100~eV into aluminum for 1~ns is only two optical depths thick. In the copper and aluminum benchmarks that we defined recently\cite{ramot2026generalized}, the self-similar solution places the shock $9\%$ and $13\%$ ahead of discrete-ordinates ($S_N$) and implicit Monte Carlo (IMC) simulations at 2~ns. The error is still $3\%$ and $4\%$ at 50~ns, when the plasma has long become thick. So far such errors were measured case by case, or absorbed in an effective opacity that is fitted to transport simulations\cite{heizler2021radiation}.
+
+Two ratios control the accuracy of the equilibrium solution. One is the ratio of the ablated to the shocked mass, $\epsilon=m_f/m_s$, which measures the error of patching the ablation to the shock. It is treated in a companion paper\cite{ramot2026beyond}. The other is the optical depth of the ablated plasma, $\T$, and it is the subject of this paper.
+
+An expansion in $1/\T$ around the diffusion solution is the obvious approach. It has been carried out for radiation hydrodynamics in general\cite{ferguson2017equilibrium}, and it shows that transport corrections start at the second order. It is of little use here, because the damage is done when $\T$ is of order one or less. We therefore start from the opposite end. The limit of a thin plasma turns out to be self-similar as well. The plasma absorbs all the radiation that reaches it and hardly emits. If it were thinner, radiation would reach the cold wall and ablate more matter, and if it were thicker, the wall would be shielded. It therefore keeps a thickness of about one optical depth. Such self-regulation is well known in laser ablation\cite{krokhin1965self,caruso1966ionization,caruso1968some,mora1982theoretical}, and Hatchett\cite{hatchett1991ablation} described the optically thin stage of x-ray ablation in low-$Z$ materials in similar terms. New here are its connection to the Marshak wave that follows it, and its consequences for the shock.
+
+We obtain three results. The first is a closed expression for the deficit of the ablation pressure in the thin limit (Sec.~\ref{sec:drive}). The second is a family of similarity solutions, with transport and two temperatures, that leads from the thin limit to diffusion without any adjustable parameter. It gives the pressure at every optical depth, and with it the lag of the shock (Sec.~\ref{sec:lag}). The third is an exact member of this family, in which the optical depth does not change in time and the shock is included (Sec.~\ref{sec:exact}). Non-equilibrium similarity solutions exist for supersonic waves, in the diffusion approximation and for special drives or density profiles\cite{krief2024self,derei2024non}. Zhu \emph{et al.}\cite{zhu2026subsonic} modeled subsonic ablation outside local thermodynamic equilibrium. With transport, exact similarity is more restrictive. Coggeshall and Axford\cite{coggeshall1986lie} and Robert\cite{robert2021determination} classified the symmetries of radiation hydrodynamics, Fal\'ize \emph{et al.}\cite{falize2011similarity} its scaling laws, and semi-analytic solutions with $S_N$ transport are known for steady radiative shocks\cite{ferguson2017nonrelativistic}, which extend the diffusion solutions of Lowrie and Edwards\cite{lowrie2008radiative}. To our knowledge, an ablation front, a shock and radiation transport have not been combined in one exact solution before.
+
+Section~\ref{sec:targets} applies the theory to the copper and aluminum benchmarks, and Sec.~\ref{sec:limits} discusses its limits.
+
+\section{Model\label{sec:model}}
+In the Lagrangian mass coordinate $m$, the flow obeys
+\begin{align}
+\partial_tv&=\partial_mu,\qquad \partial_tu=-\partial_mp,\label{eq:hydro}\\
+\partial_te+p\,\partial_tv&=c\kappa\left(E-aT^4\right),\label{eq:matter}
+\end{align}
+where $v$ is the specific volume, $u$ the velocity, $p$ the pressure, $e$ the specific energy and $T$ the matter temperature. The gray intensity $I(m,\varpi,t)$, integrated over the azimuth, obeys
+\begin{equation}
+\varpi\,\partial_mI=\kappa\left(\tfrac12acT^4-I\right),\qquad cE=\int_{-1}^{1}I\,\dd\varpi,\label{eq:transport}
+\end{equation}
+where $\varpi$ is the direction cosine. The radiation temperature is $T_r=(E/a)^{1/4}$. As in Ref.~\onlinecite{ramot2026generalized}, the energy and pressure of the radiation are neglected, and one opacity $\kappa$ is used for absorption and transport. The material is
+\begin{equation}
+e=fT^{\beta}v^{\mu},\qquad p=\frac{re}{v},\qquad \kappa=\kappa_0T^{-\alpha}v^{-\lambda},\label{eq:material}
+\end{equation}
+with $T$ in units of 100~eV. The parameters of gold, copper and aluminum are those of Ref.~\onlinecite{ramot2026generalized}, and those of beryllium and lead are given in Appendix~\ref{app:numerics}. The surface pressure vanishes, and the initial density $\rho_0$ is uniform.
+
+The reference is the equilibrium solution, marked ``eq'', in which $T_r=T$, the flux is $s=-(c/3\kappa)\partial_m(aT^4)$ and the surface temperature is a constant, $T_0$. To compare it with transport, the wall in the simulations is exposed to an isotropic bath of temperature $T_b$ that would produce the same surface temperature under the Marshak condition,
+\begin{equation}
+T_b^4(t)=T_0^4+\frac{2b}{ac}\,s\eq(0,t),\label{eq:bath}
+\end{equation}
+with $b=1$. This is the drive of the benchmarks of Ref.~\onlinecite{ramot2026generalized}. The solution of the Milne problem gives $b=1.066$ for a thick wall, and we use it as a second case.
+
+The error of equilibrium diffusion is measured by the drive deficit and the shock lag,
+\begin{equation}
+\varphi(t)=1-\frac{p_f}{p_f\eq},\qquad \ell(t)=1-\frac{m_s}{m_s\eq},\label{eq:defs}
+\end{equation}
+where $p_f$ is the ablation pressure, at the heat front, and $m_s$ is the shocked mass. In the equilibrium solution $p_f\eq\propto t^{\cp}$, and the optical depth between the surface and the heat front (at $T=0.3T_0$) is a power of time,
+\begin{align}
+\T(t)&=\left(\frac{t}{t_1}\right)^{\eta},\qquad \cp=-\frac{2(1-\mu)}{4+2\lambda-4\mu},\nonumber\\
+\eta&=\frac{\cp}{2}\cdot\frac{2-\mu+2\lambda}{1-\mu}+1,\label{eq:depth}
+\end{align}
+so that $t_1$ is the time at which the plasma is one optical depth thick. Throughout, $\T$ denotes this depth of the equilibrium solution, which serves as a clock. Sections~\ref{sec:drive} and~\ref{sec:lag} treat a target of very high density, for which $\epsilon\to0$ and the error is due to the finite optical depth alone.
+
+\subsection{Natural units: one curve for each material\label{subsec:curve}}
+Equilibrium diffusion in a dense wall contains two dimensional constants, $F=fT_0^{\beta}$ and $\kappa_0T_0^{-\alpha}/(acT_0^4)$. Three units have to be formed, of length, mass and time, so one combination of $m$ and $t$ remains: the problem is self-similar. With transport and energy exchange, $\kappa_0T_0^{-\alpha}$ and $acT_0^4$ appear separately. There are now three constants for three units. Self-similarity is lost, but no dimensionless number is left either. The natural units are
+\begin{align}
+v_*&=\left(\frac{F^{3/2}}{acT_0^4}\right)^{\frac{1}{1-3\mu/2}},\qquad e_*=Fv_*^{\mu},\nonumber\\
+\kappa_*&=\kappa_0T_0^{-\alpha}v_*^{-\lambda},\qquad t_*=\frac{e_*}{\kappa_*\,acT_0^4}.\label{eq:units}
+\end{align}
+Here $v_*$ is the specific volume at which the energy density times the sound speed equals the radiative flux $acT_0^4$, and $t_*$ is the time to heat one mean free path. In these units the equations contain only the exponents and $r$. Each material therefore has one curve $\varphi(\T)$ and one curve $\ell(\T)$. The drive temperature and the opacity coefficient set the clock $t_1$ and nothing else. For example, $t_1\propto T_0^{-1.52}$ in copper and $T_0^{-0.51}$ in aluminum, and $t_1\propto\kappa_0^{-1}$ in both. The initial density is a fourth constant. It brings back one number, which is the mass ratio $\epsilon$.
+
+Figure~\ref{fig:universal} confirms this. In copper, runs at 100 and 250~eV and a run with an opacity ten times smaller fall on one curve. We repeated the test with the independent $S_8$ code of Ref.~\onlinecite{ramot2026generalized}. If the density is also scaled, so that $\epsilon$ is preserved, a run at 200~eV must reproduce the benchmark at 100~eV after a change of the units of time ($0.350$) and mass ($2.80$). The shock masses agree to $0.15\%$.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_universal}
+\caption{One curve for each material. (a) Lag of the shock in copper for two drive temperatures and two opacities, as a function of $t/t_1$. (b) The same test in the $S_8$ code of Ref.~\onlinecite{ramot2026generalized}, with the time axis shifted by the predicted factor. The density of the 200~eV run was chosen to give the same mass ratio $\epsilon$ as in the benchmark at 100~eV.}
+\label{fig:universal}
+\end{figure*}
+
+\section{The drive, from thin to thick\label{sec:drive}}
+\subsection{What the bath can supply\label{subsec:supply}}
+The equilibrium solution has the surface flux $s\eq(0,t)=\Sigma_0(D/\T)\,acT_0^4$, where $\Sigma_0$ and $D$ are the dimensionless flux and the depth $\T$ at $t=t_*$ (Table~\ref{tab:theory}). It diverges at early times. As is well known in the analysis of supersonic waves\cite{cohen2020key}, the bath must then be much hotter than the surface. The flux that enters the wall from the bath is, by Eq.~\eqref{eq:bath},
+\begin{equation}
+s_{\rm in}=\tfrac14acT_b^4=\tfrac b2\,s\eq(0,t)+\tfrac14acT_0^4.\label{eq:sin}
+\end{equation}
+At early times this is only one half of the flux that the diffusion solution absorbs. Diffusion balances its books with a negative outgoing flux, which the Marshak condition permits and which does not exist. The wall can absorb at most $s_{\rm in}$. Figure~\ref{fig:drive}(a) shows that it does: in the simulation the absorbed flux follows $s_{\rm in}$ up to $\T\approx1$, and then crosses over to diffusion.
+
+\subsection{The thin limit\label{subsec:thin}}
+When all the incoming radiation is absorbed and the emission is negligible, the radiation does not depend on the temperature of the matter. An isotropic incoming flux $s_{\rm in}$ heats the plasma at the rate
+\begin{equation}
+\partial_te+p\,\partial_tv=2\kappa\,s_{\rm in}(t)\,E_2(\tau),\qquad \tau=\int_0^m\kappa\,\dd m',\label{eq:thin}
+\end{equation}
+where $E_2$ is the exponential integral. With $s_{\rm in}\propto t^{-\eta}$, the leading term of Eq.~\eqref{eq:sin}, Eqs.~\eqref{eq:hydro}, \eqref{eq:material} and~\eqref{eq:thin} are self-similar for any exponents of the material. The scales $\hat m$, $\hat v$ and $\hat e$ follow from three balances,
+\begin{equation}
+\hat\kappa\hat m=1,\qquad \hat m\hat e=s_{\rm in}t,\qquad \hat m\hat v/t=\hat e^{1/2}.\label{eq:balances}
+\end{equation}
+The first is the self-regulation: the plasma stays about one optical depth thick. The other two are the energy and the expansion at the sound speed. The solution is an ablation wave without a sharp heat front, since the radiation decays exponentially into the wall, and it follows from ordinary differential equations as in the equilibrium case (Appendix~\ref{app:numerics}).
+
+The pressure scale is $\hat p=\hat m\hat e^{1/2}/t=s_{\rm in}/\hat e^{1/2}$, the flux divided by the sound speed. This explains why the effect on the drive is moderate. A thin plasma receives less energy than in the diffusion solution, which lowers the pressure, but it is also colder and expands more slowly, which raises it. Relative to equilibrium diffusion,
+\begin{align}
+\frac{p_f}{p_f\eq}&\to\cR(\T)=C\left(\frac{\T}{D}\right)^{-x}\left(b+\frac{\T}{2D\Sigma_0}\right)^{s},\label{eq:R}\\
+x&=\frac{1/2}{1+(\alpha/\beta)(1-3\mu/2)+3\lambda/2},\nonumber\\
+s&=1-x\left(1+\lambda-\alpha\mu/\beta\right),\label{eq:xs}
+\end{align}
+where $C$ is the ratio of the pressures of the two self-similar solutions. The exponents $x$ and $s$ depend on the material alone. The last factor in Eq.~\eqref{eq:R} includes the second term of Eq.~\eqref{eq:sin}, with the response $\hat p\propto s_{\rm in}^{\,s}$ at a fixed time. Table~\ref{tab:theory} gives the values. The amplitude $C$ is close to $1/2$ in all the materials, which is the factor of two of Sec.~\ref{subsec:supply}.
+
+\begin{table*}[t]
+\caption{Theory for a constant drive temperature: exponents of the ablation pressure and of the optical depth, optical depth at 1~ns and time of unit optical depth at 100~eV, constants of Eq.~\eqref{eq:R}, and the maximum deficit $\varphi_m$ and its depth $\Tm$, Eq.~\eqref{eq:max}, for $b=1$. The last columns are the depth $\Th$ at which the deficit has fallen to $\varphi_m/2$, from the full family and from Eq.~\eqref{eq:R} alone.}
+\label{tab:theory}
+\begin{poftable}{lcccccccccccccc}
+ & $\cp$ & $\eta$ & $\T(1\,{\rm ns})$ & $t_1$ [ps] & $D$ & $\Sigma_0$ & $x$ & $s$ & $C$ & $\Tm$ & $\varphi_m$ & $\Th$ & $\Th$, Eq.~\eqref{eq:R}\\
+\hline\noalign{\vskip 1.5pt}
+TABTHEORY\end{poftable}
+\end{table*}
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_drive}
+\caption{The drive in a dense wall at a constant temperature. (a) Flux at the surface in copper: equilibrium diffusion, the flux that the bath supplies, Eq.~\eqref{eq:sin}, and the flux absorbed in the simulation. (b), (c) Ablation pressure relative to equilibrium diffusion, from the family of similarity solutions of Sec.~\ref{subsec:family}, from the thin limit, Eq.~\eqref{eq:R}, and from simulations. No parameter was adjusted, and the theory for beryllium and lead was computed before the simulations.}
+\label{fig:drive}
+\end{figure*}
+
+\subsection{The maximum deficit\label{subsec:max}}
+At very early times $\cR>1$. The equilibrium solution then has a plasma that is much thinner than one optical depth, whereas the real plasma has regulated itself to a larger mass. The pressure ratio falls slowly, as $\T^{-x}$, and rises again when the constant part of the incoming flux takes over. The minimum of Eq.~\eqref{eq:R} is
+\begin{equation}
+\Tm=\frac{2bD\Sigma_0\,x}{s-x},\qquad \varphi_m=1-C\left(\frac{D}{\Tm}\right)^{x}\left(\frac{bs}{s-x}\right)^{s}.\label{eq:max}
+\end{equation}
+The deficit is largest when the plasma is between $0.14$ (beryllium) and $0.74$ (gold) optical depths thick, and its largest value is between $22\%$ and $31\%$. Equation~\eqref{eq:R} neglects the emission of the plasma. It follows the full solution to $2\%$ of the pressure up to $\T\approx0.8$ in the four metals of Table~\ref{tab:theory} other than beryllium, and up to $\T\approx0.45$ in beryllium [dashed lines in Figs.~\ref{fig:drive}(b) and~\ref{fig:drive}(c)]. It crosses the equilibrium pressure between $\T=1.5$ (beryllium) and $3.9$ (gold). The drive is thus roughly the smaller of two self-similar pressures: one is set by the flux that the bath supplies, and the other by the temperature that it imposes.
+
+\subsection{All optical depths\label{subsec:family}}
+Between the two limits we write each field as its equilibrium scale times a function of $y=m/m_f$ and of $\T$. For instance, $p=p_f\eq(t)\,P(y,\T)$. Since $\T\propto t^{\eta}$, the time derivative at constant $y$ is
+\begin{equation}
+\left.\frac{\partial\ln p}{\partial\ln t}\right|_y=\cp+\eta\,\frac{\partial\ln P}{\partial\ln\T}\equiv c_P(y,\T).\label{eq:local}
+\end{equation}
+If the exponents $c_P$, $c_V$, $c_U$ of the pressure, the volume and the velocity, and the exponent of $m_f$, were known, Eqs.~\eqref{eq:hydro}--\eqref{eq:transport} at a given $\T$ would be ordinary differential equations in $y$, with the full angular transport and two temperatures. We solve them for 14 values of $\T$, starting from exponents interpolated between the two limits. The solutions at neighboring depths give new exponents by Eq.~\eqref{eq:local}, and the cycle is repeated. In boundary-layer theory the first steps of this scheme are known as the methods of local similarity and local nonsimilarity\cite{sparrow1970local,sparrow1971local}. Here the iteration converges: after six cycles the pressure changes by less than $0.6\%$. The result is then the solution of the full equations and not an approximation of them. Every depth is calculated from ordinary differential equations, and neither a simulation nor a fitted number enters.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_profiles}
+\caption{Profiles in copper at three optical depths, from the family of similarity solutions (lines) and from a simulation (symbols), in units of the equilibrium solution (dotted). (a) Temperatures of matter (solid lines, circles) and radiation (dashed lines, crosses). (b) Pressure.}
+\label{fig:profiles}
+\end{figure*}
+
+Figures~\ref{fig:drive} and~\ref{fig:profiles} compare the family with transport simulations. The pressures agree to $2\%$ in gold, copper and aluminum over the whole range $0.2<\T<10$, for $b=1$ and $b=1.066$ alike. Beryllium and lead were computed as a blind test: the theory was evaluated first and was not changed afterwards. BLINDTEXT The profiles show how the plasma changes with depth. At $\T=0.27$ the matter in copper is at half the temperature of the radiation, and the heat wave extends over $1.4$ times the mass of the equilibrium solution. At $\T=3.2$ the two temperatures differ only near the front.
+
+The recovery of the drive is close to $1/\T^2$, as expected from the expansion around diffusion\cite{ferguson2017equilibrium}. The reason is the energy balance. The ablated mass is heated by the flux that diffuses through it, $m_fe\sim acT_0^4t/\T$, and the ratio of the time to the time in which matter exchanges its energy with the radiation is
+\begin{equation}
+\Lambda\sim\frac{c\kappa aT_0^4\,t}{e}\sim\kappa m_f\T\sim\T^2.\label{eq:Lambda}
+\end{equation}
+The departure from a single temperature and the finite optical depth are thus one small parameter and not two. A calculation with two temperatures and Eddington diffusion is therefore not a systematic improvement. In the copper and aluminum benchmarks of Ref.~\onlinecite{ramot2026generalized} it gives between $59\%$ and $77\%$ of the lag of the shock. The family solved with a constant Eddington factor of $1/3$ gives $59$--$82\%$ at the same depths.
+
+\section{The lag of the shock\label{sec:lag}}
+\subsection{Memory of the missing momentum\label{subsec:memory}}
+The deficit of the drive disappears quickly, but the lag does not. In gold at $\T=10$ the drive has recovered to $0.4\%$ and the shock still lags by $2.9\%$. The reason is momentum. The shocked slab is pushed by the ablation pressure alone, and its velocity is nearly uniform, so that its momentum is the impulse $\int p_f\,\dd t$. With $u\propto\dot m_s$ for a uniform density, $m_s\dot m_s\propto\int p_f\,\dd t$, and therefore\cite{ramot2026beyond,piriz2016hydrodynamic}
+\begin{equation}
+m_s^2(t)\propto\int_0^t(t-t')\,p_f(t')\,\dd t'.\label{eq:snowplow}
+\end{equation}
+The constant of proportionality is the same with and without transport. With Eq.~\eqref{eq:depth},
+\begin{align}
+\ell&=1-\sqrt{1-A(\T)},\label{eq:lag}\\
+A(\T)&=(1+\cp)(2+\cp)\int_0^1(1-z)\,z^{\cp}\,\varphi(\T z^{\eta})\,\dd z.\nonumber
+\end{align}
+Once a momentum is missing, the lag can only be diluted by the impulse that arrives later. It therefore decays as $t^{-(1+\cp)}$, the inverse of the total impulse, whatever happened in detail at early times.
+
+Equation~\eqref{eq:lag} underestimates the lag by $3$--$13\%$ of its value, because the slab is compressible. For a precise comparison we apply the pressure of the family to a one-dimensional hydrodynamic calculation of the shocked slab, without radiation. Figure~\ref{fig:lag}(a) shows the result. The theory reproduces the lag of the transport simulations to $0.5\%$ of the shock mass for $\T>1$ in all five materials. In beryllium, for example, it gives $14.7\%$, $8.0\%$ and $2.1\%$ at $\T=1$, $3$ and $10$, and the simulation gives $14.8\%$, $7.8\%$ and $2.2\%$.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_lag}
+\caption{Lag of the shock as a function of the optical depth. (a) Dense walls of five materials at a constant drive temperature: the family of similarity solutions, without any adjustable parameter, and transport simulations. (b) The closed formula, Eqs.~\eqref{eq:lag} and~\eqref{eq:phi} with the constants of Table~\ref{tab:theory}, and the $S_8$ and IMC simulations of the uniform copper and aluminum benchmarks of Ref.~\onlinecite{ramot2026generalized}.}
+\label{fig:lag}
+\end{figure*}
+
+\subsection{Closed formula\label{subsec:closed}}
+For applications we replace the curve $\varphi(\T)$ by a simple function with the right maximum and the right recovery,
+\begin{equation}
+\varphi(\T)=\frac{\varphi_m}{1+(\T/\Th)^2}.\label{eq:phi}
+\end{equation}
+Both numbers follow from the theory. The maximum deficit $\varphi_m$ is Eq.~\eqref{eq:max}, and $\Th$ is the depth at which the deficit has fallen to $\varphi_m/2$. The thin limit alone, Eq.~\eqref{eq:R}, already gives $\Th$ to $20\%$, and to $30\%$ in beryllium (Table~\ref{tab:theory}). For $\T\gtrsim6$ the integral can be done analytically,
+\begin{align}
+\ell\simeq\frac{(1+\cp)(2+\cp)\varphi_m}{2}\bigg[&\frac{\pi}{2\eta\sin(\pi\nu/2)}\left(\frac{\Th}{\T}\right)^{\nu}\nonumber\\
+&-\frac{(\Th/\T)^2}{(2\eta-1-\cp)(2+\cp-2\eta)}\bigg],\label{eq:analytic}
+\end{align}
+with $\nu=(1+\cp)/\eta$. The first term is the memory. The second is the present deficit of the drive.
+
+For $\T\geq1.5$, Eqs.~\eqref{eq:lag} and~\eqref{eq:phi} give the lag of the simulations to $CLOSEDMAX\%$ of its value in gold, copper, aluminum and lead, and to $CLOSEDBE\%$ in beryllium. They are less accurate than the full calculation, but they need only the constants of Table~\ref{tab:theory}. For orientation, $\ell\approx1/(4\T)$ to within $16\%$ for $3\leq\T\leq30$ in gold, copper and aluminum. This is a rule of thumb and not an asymptotic law.
+
+\section{Exact solution at constant optical depth\label{sec:exact}}
+\subsection{Similarity\label{subsec:similar}}
+The family of Sec.~\ref{subsec:family} is locally self-similar, because the optical depth of a uniform material grows with time. It becomes exactly self-similar, and can include the shock, if the optical depth is constant. This is the case if the opacity is graded in mass,
+\begin{equation}
+\kappa=K(T,v)\,\frac{m_*}{m},\label{eq:graded}
+\end{equation}
+where $m_*$ is a constant and $K$ any function. If the bath temperature is constant and $\rho_0$ is uniform, the equations are invariant under
+\begin{equation}
+t\to bt,\quad x\to bx,\quad m\to bm,\label{eq:scaling}
+\end{equation}
+with all the intensive fields unchanged: $v$, $u$, $p$, $T$ and $I$ depend only on $\xi=m/t$, or on $x/t$. The argument uses only the fact that $\kappa m$ is invariant. It therefore holds for any equation of state and any $K$, for a frequency-dependent opacity, and also when the retardation, the energy and the pressure of the radiation are included, since the velocities are unchanged. No relation between the exponents of the material is needed. The price is the profile of Eq.~\eqref{eq:graded}, which in practice describes a graded dopant.
+
+With a prime for $\dd/\dd\ln\xi$, Eqs.~\eqref{eq:hydro}--\eqref{eq:transport} become
+\begin{align}
+u'&=-\xi v',\qquad p'=-\xi^2v',\qquad s'=-Q,\nonumber\\
+v'&=-\frac{rQ}{\xi\left[(1+r)p-\xi^2v\right]},\nonumber\\
+Q&=cKm_*(E-aT^4),\nonumber\\
+\varpi I'&=Km_*\left(\tfrac12acT^4-I\right),\label{eq:ode}
+\end{align}
+where $s=\int\varpi I\,\dd\varpi$, and the equation of state~\eqref{eq:material} was used for $v'$. Between the shock at $\xi_s=\rho_0D$ and the foot of the heat front at $\xi_f$, the slab is uniform, with
+\begin{equation}
+p_+=\frac{2\rho_0D^2}{\gamma+1},\quad u_+=\frac{2D}{\gamma+1},\quad v_+=\frac{\gamma-1}{(\gamma+1)\rho_0},\label{eq:hugoniot}
+\end{equation}
+where $D$ is the constant shock velocity and $\gamma=1+r$. The unknowns $D$ and $\xi_f$ are fixed by two conditions at the surface, $p=0$ and the incoming intensity of the bath. The method of solution is described in Appendix~\ref{app:numerics}.
+
+\subsection{Results\label{subsec:exactresults}}
+Figure~\ref{fig:exact} and Table~\ref{tab:exact} show three members of the family, with the exponents of aluminum, $\rho_0=2.78$~g/cm$^3$ and a bath of 125~eV. They range from $\T=1.3$, where the matter in the heat wave is on average a fifth colder than the radiation, to $\T=3.4$. The simulations are initialized with a cold wall and reach the solution after a transient. At 1 and 10~ps they fall on the same curves. With a mesh of $0.5\%$ in mass, the heat front agrees with the solution to $0.2\%$, the pressure of the slab to $0.1\%$ and the shock mass to $0.5\%$. The last difference comes from the numerical width of the shock, and it is $1.1\%$ for a mesh of $1\%$.
+
+We also tested the claim that the material is arbitrary. With an equation of state and an opacity that are not power laws (a coefficient $r$ that varies from $0.3$ to $0.9$ with temperature, and an opacity peak of a factor of five), $m_f/t$ and $m_s/t$ are constant to $0.4\%$ over a factor of 100 in time, also when the energy of the radiation is included. With 16 frequency groups and a Planck mean 5 or 15 times the Rosseland mean, they are constant to $0.8\%$ from $0.1$ to 20~ps.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_exact}
+\caption{Exact solution at constant optical depth, for the three values of $\T$ of Table~\ref{tab:exact}. (a) Matter temperature (solid) and radiation temperature (dashed). (b) Pressure, including the shock. Symbols: simulations at two times.}
+\label{fig:exact}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Exact solution for $e=9.04\,T^{1.2}$, $r=0.3$, $K=1487\,T^{-3.1}v^{-0.3685}$ (in $10^{13}$~erg/g, cm$^2$/g, 100~eV and cm$^3$/g), $\rho_0=2.78$~g/cm$^3$ and a bath of 125~eV: optical depth, heat front (position of $T=30$~eV), shock mass, pressure of the shocked slab, and surface temperature, where $T=T_r$.}
+\label{tab:exact}
+\setlength{\tabcolsep}{2pt}
+\begin{poftable}{cccccc}
+$m_*$ & $\T$ & $m_f/t$ & $m_s/t$ & $p_+$ & $T(0)$\\[1pt]
+[mg/cm$^2$] & & \multicolumn{2}{c}{[mg\,cm$^{-2}$\,ns$^{-1}$]} & [Mbar] & [100 eV]\\
+\hline\noalign{\vskip 1.5pt}
+0.15 & 1.27 & 1.960 & 6.687 & 13.98 & 1.116\\
+0.40 & 1.91 & 1.316 & 5.770 & 10.41 & 1.152\\
+1.20 & 3.35 & 0.7689 & 4.576 & 6.550 & 1.190\\
+\end{poftable}
+\end{table}
+
+\subsection{No memory\label{subsec:nomemory}}
+The exact solution also isolates the memory. At constant optical depth the drive is constant and $\ell=1-(p_f/p_f\eq)^{1/2}$ at all times. For copper with the opacity of Eq.~\eqref{eq:graded} we find $\ell\approx0.11/\T$ for $1.4\leq\T\leq13$. For $\T\geq3$ this is less than half of the lag at the same optical depth in uniform copper. The remainder in the uniform wall is the memory of the time when it was thinner.
+
+\section{Copper and aluminum targets\label{sec:targets}}
+\subsection{Shock mass\label{subsec:shockmass}}
+In a real target both small parameters matter, and to first order their corrections multiply,
+\begin{equation}
+m_s=m_s^{\rm pat}\left[1+\delta(\epsilon)\right]\left[1-\ell(\T)\right],\label{eq:both}
+\end{equation}
+where $m_s^{\rm pat}$ is the patched self-similar solution, $\delta$ is the first-order correction of Ref.~\onlinecite{ramot2026beyond} and $\ell$ is given by the closed formula, Eqs.~\eqref{eq:lag} and~\eqref{eq:phi}. Figure~\ref{fig:targets} and Table~\ref{tab:targets} compare this with the $S_8$ simulations of the uniform copper and aluminum benchmarks\cite{ramot2026generalized}. The error of the patched solution is $12\%$ and $18\%$ at 0.5~ns. The mass-ratio correction removes about a quarter to a half of it, and the lag removes nearly all the rest. The final error is at most $0.7\%$ in copper and $1.6\%$ in aluminum at all times from 0.5 to 50~ns. The IMC simulations give the same result to $0.2\%$. Neither correction contains a number that was adjusted to a simulation.
+
+The small error is partly fortunate. With the full calculation of $\ell$ instead of the closed formula, the error at 0.5~ns is $1.7\%$ in copper and $2.7\%$ in aluminum, and it falls below $1.4\%$ after 5~ns. In a target of finite density the lag is smaller than in a dense wall, by a term of order $\epsilon/\T$ that Eq.~\eqref{eq:both} omits.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{fig_targets}
+\caption{Error of the shock mass relative to the $S_8$ simulations of the uniform benchmarks at 100~eV: patched self-similar solution, the same with the correction for the finite mass ratio\cite{ramot2026beyond}, and with both corrections, Eq.~\eqref{eq:both}.}
+\label{fig:targets}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Shock mass divided by the $S_8$ result: patched solution, with the mass-ratio correction, and with both corrections.}
+\label{tab:targets}
+\begin{poftable}{lccccccc}
+ & \multicolumn{3}{c}{copper} & \multicolumn{3}{c}{aluminum}\\
+$t$ [ns] & pat. & $+\delta$ & $+\ell$ & pat. & $+\delta$ & $+\ell$\\
+\hline\noalign{\vskip 1.5pt}
+TABTARGETS\end{poftable}
+\end{table}
+
+\subsection{Effective opacity\label{subsec:opacity}}
+Diffusion codes are often corrected with an opacity multiplier. Heizler \emph{et al.}\cite{heizler2021radiation} adjusted the opacity of aluminum to IMC simulations at 100~eV, and found factors of $1.5$ at 1~ns and $1.25$ at 2~ns, nearly the same for drives of 100 to 300~eV. The multiplier follows from the family of Sec.~\ref{subsec:family}. Since $m_f\eq\propto\kappa_0^{-\eta}$, equilibrium diffusion gives the ablated mass of the transport solution if the opacity is multiplied by
+\begin{equation}
+M=\left[1-\delta_f(\T)\right]^{-1/\eta},\label{eq:multiplier}
+\end{equation}
+where $\delta_f=1-m_f/m_f\eq$ is listed in Table~\ref{tab:law}. For aluminum at 100~eV this gives $1.34$ at 1~ns and $1.28$ at 2~ns. If the position of the front in space is matched instead of its mass, our simulations give $1.48$ and $1.35$. The multiplier depends only on $t/t_1$. Since $t_1$ in aluminum depends weakly on the temperature, Eq.~\eqref{eq:multiplier} gives $1.31$ and $1.24$ at 200~eV, which explains the near universality that was observed. The multiplier does not repair the shock. In copper at 5~ns, $M=1.11$ moves the shock back by $2.3\%$, while the lag is $4.7\%$.
+
+\section{Limits of the theory\label{sec:limits}}
+\emph{Spectrum.} The theory is gray. We repeated the copper and aluminum runs with multigroup transport, with groups chosen so that the Rosseland mean is unchanged and the Planck mean is larger by a factor $R$. For $R=1.5$ the lag is larger than in the gray runs by at most $10\%$. For $R=5$ it grows by up to a third in copper and a half in aluminum, and for $R=15$ it doubles at late times. For a real spectrum we thus expect a larger lag. The thin limit of Sec.~\ref{subsec:thin} can be extended to this case, since the absorbed flux is then a sum over groups.
+
+\emph{Drive.} The theory is not restricted to a constant temperature. The exponents $x$ and $s$ do not change with the drive, and $C$ changes little. For $T_0\propto t^{0.123}$ in gold (constant flux) and $T_0\propto t^{0.1}$ in copper, the family gives the lag of the simulations to $5\%$ of its value, and the closed formula to $10\%$, for $1.5\leq\T\leq7$. A decaying drive, $T_0\propto t^{-0.1}$ in copper, is harder. There $1+\cp=0.29$ and the shock hardly forgets. The family overestimates the lag by $3$--$10\%$, and the closed formula underestimates it by up to $15\%$ at large depth.
+
+\emph{Bath.} Part of the lag is a matter of definition. If the bath is raised to $b=1.066$, the lag falls by about a fifth, in the simulations and in the theory. A comparison between transport and equilibrium diffusion at this level should state how the drive was converted.
+
+\section{Conclusion\label{sec:conclusion}}
+Equilibrium diffusion places the shock of a subsonic Marshak wave too far ahead when the ablated plasma is only a few optical depths thick. We derived this error from similarity solutions. In the thin limit the plasma absorbs the flux that the bath supplies, which is one half of what the diffusion solution draws, and it regulates its thickness to about one optical depth. The ablation pressure then has a closed form, whose exponents depend on the material alone. The deficit of the drive is at most $22$--$31\%$. A family of solutions with transport and two temperatures connects the thin limit to diffusion, and gives the ablation pressure at every depth from ordinary differential equations. The momentum that is lost while the plasma is thin is not recovered, and the lag of the shock decays as the inverse of the impulse delivered since.
+
+The theory has no adjustable parameter. It agrees with transport simulations of five materials to $2\%$ in the pressure and $0.5\%$ in the shock mass. The closed formula, together with the first-order theory of the mass ratio\cite{ramot2026beyond}, brings the self-similar shock mass of the copper and aluminum benchmarks to within $1.6\%$ of transport simulations from 0.5 to 50~ns. The two corrections, for $m_f/m_s$ and for the optical depth, thus account for nearly all of the difference between the self-similar solution and the simulations.
+
+With an opacity inversely proportional to the Lagrangian mass, the complete problem is exactly self-similar in $x/t$, for any equation of state and any dependence of the opacity on temperature, density and frequency. This solution contains a heat front, a shock and two temperatures at any optical depth. It can serve as a benchmark for codes in the regime where diffusion fails, for which no exact solution with ablation was available. A realistic spectrum increases the lag, and its treatment by the same method is the natural next step.
+
+\section*{Author declarations}
+\subsection*{Conflict of interest}
+The authors have no conflicts to disclose.
+
+\section*{Data availability}
+The data that support the findings of this study are available from the corresponding author upon reasonable request.
+
+\appendix
+\section{Numerical methods\label{app:numerics}}
+\subsection{Simulations}
+The simulations use a staggered Lagrangian scheme with artificial viscosity and an implicit solution of the coupled matter and radiation energy equations. Transport is solved with a variable Eddington factor: the angular equation~\eqref{eq:transport} is integrated along eight directions in each half space with a source that is linear in the optical depth, and the Eddington factor closes the moment equations. The cells are logarithmic in mass. Those used for the dense walls have $\Delta\ln m=0.01$ ($0.02$ in Fig.~\ref{fig:universal} and for other drives), and the wall has 100 times the solid density. In this limit $m_f/m_s<0.035$ for $\T\geq1$. The parameters of beryllium and lead are $f=8.81$ and $3.5$ (in $10^{13}$~erg/g), $\beta=1.0902$ and $1.35$, $\mu=0.0701$ and $0.14$, $r=0.5529$ and $0.3442$, $\kappa_0=402.8$ and $13333$~cm$^2$/g, $\alpha=4.893$ and $2.02$, $\lambda=0.6726$ and $0.23$. The lag is the ratio of two runs on the same mesh, and it changes by less than $0.1\%$ of the shock mass between the two meshes. Pressures and lags are averaged over $10$--$15\%$ in the logarithm of time. In beryllium, whose heat front is very steep, the pressure at the front fluctuates by $2$--$3\%$ as the front crosses the cells, and it is averaged over $30\%$.
+
+The copper and aluminum benchmarks in Figs.~\ref{fig:lag}(b) and~\ref{fig:targets} are the $S_8$ and IMC runs of Ref.~\onlinecite{ramot2026generalized}, made with different codes. The lag in them is relative to the one-temperature diffusion run of the same target. The multigroup version uses 16 groups with an opacity that varies between groups by a fixed factor and has the same dependence on $T$ and $v$. With equal group opacities it reproduces the gray code to four digits.
+
+\subsection{Thin limit and family of solutions}
+The two limits and the family are integrated from the front toward the surface with an implicit Rosenbrock method. The pressure at the front is found by bisection, from the condition that it vanishes at $m=0$, as in the equilibrium solution\cite{ramot2026generalized}. The mass scale is fixed by one more condition. In the thin limit it is the total optical depth, counted from the wall, where $\tau=25$ is taken as infinite. In the family it is the net flux at the surface, $s=\tfrac14acT_b^4-s_{\rm out}$, where $s_{\rm out}$ is the outgoing flux of the transport solution.
+
+In the family the radiation is described by its energy density and flux, with an Eddington factor from the transport equation. The integration starts in the exponential foot of the radiation, $m_f-m=10^{-14}m_f$. The intensity is then integrated along eight directions in each half space on the resulting profile, and the cycle is repeated until $m_f$ changes by less than $10^{-5}$. The exponents of Eq.~\eqref{eq:local} are obtained by fitting $\ln P$, $\ln V$ and $\ln U$ at each $y$ by a polynomial of degree 7 in $\ln\T$, with the slope of the thin limit imposed at the smallest depth. The depths range from $\T/D=0.12$ to $18$. Beyond $\T/D=7.5$ the deficit is small and we continue it as $1/\T^2$, and below the smallest depth we use Eq.~\eqref{eq:R}. The lag in Fig.~\ref{fig:lag}(a) is the ratio of two Lagrangian hydrodynamic calculations of a slab driven by $p_f\eq(1-\varphi)$ and by $p_f\eq$.
+
+\subsection{Exact solution}
+For a given Eddington factor $E^{-1}\int\varpi^2I\,\dd\varpi/c$, Eqs.~\eqref{eq:ode} are five ordinary differential equations. We integrate them from the foot of the heat front toward the surface with an implicit Rosenbrock method. For each $\xi_f$, the shock velocity is found by bisection from the condition that $p$ vanishes at $\xi=0$. As in the equilibrium solution\cite{ramot2026generalized}, this is a separatrix, and round-off drives the integration away from it. We therefore correct the pressure by a relative amount of less than $10^{-8}$ at several positions between $0.6\xi_f$ and $0.025\xi_f$. Closer to the surface the growth of the round-off error is too fast for this method, and it is not needed. The corona is a nearly isothermal expansion, in which $X=p/(\xi^2v)$ follows from the temperature gradient,
+\begin{equation}
+1-\frac1X=\mu-\beta\,(\ln T)'\left[1-\frac12\left(1-\frac1X\right)\right],\label{eq:corona}
+\end{equation}
+up to terms of second order in $1-1/X$. Then $v$ and $p$ are algebraic functions of $T$, and only the radiation equations are integrated, down to $\xi=10^{-10}\xi_f$. This part cannot be cut off: the opacity of Eq.~\eqref{eq:graded} grows toward the surface, and the layer $\xi<0.01\xi_f$ still contains up to $8\%$ of the optical depth. At the matching point $\xi=0.02\xi_f$ the two methods agree to $2\times10^{-4}$. The global balances of energy and momentum close to $1.4\times10^{-4}$. The front $\xi_f$ follows from the incoming flux of the bath. The transport equation is then integrated along 16 directions on the resulting profiles, which gives a new Eddington factor, and the cycle is repeated until $\xi_f$ and $D$ change by less than $10^{-5}$. Table~\ref{tab:profile} gives the profile of one member of the family for the verification of codes.
+
+\begin{table}[t]
+\caption{Profile of the exact solution with $m_*=0.4$~mg/cm$^2$ ($\T=1.91$). The heat front $m_f$ is at $T=30$~eV. The slab ahead of it has $p=10.41$~Mbar, $v=0.0469$~cm$^3$/g and $u=18.05$~km/s.}
+\label{tab:profile}
+\begin{poftable}{ccccc}
+$m/m_f$ & $T$ & $T_r$ & $p$ & $v$\\
+ & [100 eV] & [100 eV] & [Mbar] & [cm$^3$/g]\\
+\hline\noalign{\vskip 1.5pt}
+1 & 0.3000 & 0.5821 & 9.2866 & 0.6886\\
+0.99 & 0.3642 & 0.6277 & 8.9149 & 0.9054\\
+0.95 & 0.4960 & 0.7112 & 8.0090 & 1.460\\
+0.9 & 0.5860 & 0.7646 & 7.2529 & 1.969\\
+0.8 & 0.6969 & 0.8297 & 6.1199 & 2.873\\
+0.6 & 0.8291 & 0.9105 & 4.3707 & 4.956\\
+0.4 & 0.9195 & 0.9707 & 2.8658 & 8.557\\
+0.2 & 0.9990 & 1.0282 & 1.4365 & 18.86\\
+0.1 & 1.0441 & 1.0622 & 0.7238 & 39.46\\
+0.05 & 1.0733 & 1.0848 & 0.3643 & 81.03\\
+0.02 & 1.0984 & 1.1048 & 0.1467 & 206.9\\
+0.01 & 1.1112 & 1.1153 & 0.0736 & 418.1\\
+\end{poftable}
+\end{table}
+
+\section{Tabulated results\label{app:table}}
+Table~\ref{tab:law} lists the drive deficit, the displacement of the heat front and the lag of the shock from the family of similarity solutions. By Sec.~\ref{subsec:curve}, these numbers hold for any constant drive temperature and any opacity coefficient.
+
+\begin{table*}[t]
+\caption{Transport relative to equilibrium diffusion for a dense wall at a constant drive temperature, with the bath of Eq.~\eqref{eq:bath} and $b=1$, in percent, from the family of similarity solutions: drive deficit $\varphi$, displacement of the heat front $\delta_f=1-m_f/m_f\eq$ (at $T=0.3T_0$) and lag $\ell$.}
+\label{tab:law}
+\begin{poftable}{cccccccccccccccc}
+ & \multicolumn{3}{c}{gold} & \multicolumn{3}{c}{copper} & \multicolumn{3}{c}{aluminum} & \multicolumn{3}{c}{beryllium} & \multicolumn{3}{c}{lead}\\
+$\T$ & $\varphi$ & $\delta_f$ & $\ell$ & $\varphi$ & $\delta_f$ & $\ell$ & $\varphi$ & $\delta_f$ & $\ell$ & $\varphi$ & $\delta_f$ & $\ell$ & $\varphi$ & $\delta_f$ & $\ell$\\
+\hline\noalign{\vskip 1.5pt}
+TABLAW\end{poftable}
+\end{table*}
+
+\bibliography{aipcontrol,datab,followup}
+\end{document}

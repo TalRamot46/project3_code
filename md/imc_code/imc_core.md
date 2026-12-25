@@ -166,8 +166,23 @@ print(state.T.max(), state.ledger.relative_error(stepper.total_energy(state, mes
 ## 7. Where later milestones plug in
 
 - **M4/M5:** a `step.py` adapter that calls `imc_step` with a `Mesh.from_masses` mesh inside `rad_hydro_sim`'s integrator.
-- **M6:** continuous absorption as a second kernel mode in `transport.py`.
-- **M7/M7a:** per-cell allocation and per-cell combing in `sources.py` and `population.py`.
+- **M6, done 23 Dec 2026:** continuous absorption (implicit capture), `transport_implicit.py`, `IMCSettings(absorption="implicit")`,
+  `SimulationConfig(imc_absorption="implicit")`.  Between effective scatterings the weight falls as exp(−f k_a d) and the loss is
+  deposited where it happens; below 1 % of its weight at the start of the step a packet goes on with analog absorption, so
+  the energy is conserved exactly and nothing is biased.
+- **M7a, census part done 23 Dec 2026:** per-cell comb, `population_cells.py`, `IMCSettings(census_comb="cells")`,
+  `SimulationConfig(imc_census_comb="cells")`.  Half of the packets are shared by energy, half equally between the cells that
+  hold radiation; the energy of every cell is conserved exactly.  The emission is still allocated by energy (`sources.py`).
+  - Unbiased: a packet of energy w in cell j is drawn M_j w/W_j times on average and each copy carries W_j/M_j.  Check of
+    23 Dec 2026 on the Test 3 cells at 49 ns (100 coupled steps, matter at rest; 4500 runs against 1290 without any
+    population control): heating of the last 7 hot cells +0.9 ± 1.2 %, of the last 27 -2.7 ± 2.1 %, energy lost through the
+    surface +0.3 ± 0.8 %.  `results/misalignment/test3_photon_leakage/comb_check/`.
+  - One random offset per cell (systematic), not one per tooth as in the global comb.  Unbiased, but condition (R1) of
+    Theorem 3 (md/theory/imc_mc_derivation.md, Sec. 7) is stated for stratified combs, so the theorem does not cover it.
+  - Both default to the old behaviour (`"analog"`, `"global"`).  Tests: `tests/imc/test_low_noise_options.py`.
+  - Why: with the global comb every census packet carries the same energy, and one packet absorbed at the foot of the ablation
+    front launches a pressure pulse (md/misalignment/08_photon_leakage.md, sec. 6).
+- **M7, open:** per-cell allocation of the emission packets.
 - **M9:** `ddmc.py`.
 - **MP:** parallel versions of `transport_step`.
 

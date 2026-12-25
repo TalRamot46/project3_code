@@ -135,7 +135,7 @@ def load_frames(name):
 
 
 def run(physics: str, t_end: float = 5e-8, tag: str = "", stages_override=None, start: str = "relay", refine: str = "",
-        keep_ablated: float = 0.0):
+        keep_ablated: float = 0.0, milne: bool = False):
     """Segments end at the rezone stages (STAGES: cells merged, cold cells appended) and at the CHECKPOINTS
     (state saved, nothing changed).  Every segment saves the frames (<name>.npz/.json) and the next segment's
     start state (<name>_state<k>.npz), so an interrupted run resumes from its last finished segment."""
@@ -143,7 +143,7 @@ def run(physics: str, t_end: float = 5e-8, tag: str = "", stages_override=None, 
     from rad_hydro_sim.simulation.iterator import simulate_rad_hydro
 
     OUT.mkdir(parents=True, exist_ok=True)
-    name = f"long_{start}_{physics}{refine and '_' + refine}{'_keepab' if keep_ablated else ''}{tag}"
+    name = f"long_{start}_{physics}{refine and '_' + refine}{'_keepab' if keep_ablated else ''}{'_milne' if milne else ''}{tag}"
     # --keep-ablated F: cells inside F m_f(t_end) are never merged (IMC: merged optically thick cells of the ablated
     # layer teleport emission energy and the heat front runs ahead; md/misalignment/08_photon_leakage.md, sec. 6)
     m_keep = keep_ablated * F.solver_masses(TEST, t_end)[0] if keep_ablated else 0.0
@@ -151,6 +151,8 @@ def run(physics: str, t_end: float = 5e-8, tag: str = "", stages_override=None, 
         F.ensure_relay_state(TEST)
     case, cfg = F.case_and_config(TEST, f"{start}_{physics}" + (f"_{refine}" if refine else ""), t_end=t_end)
     cfg["store_every"] = 500
+    if milne:                                 # transport runs of the paper: B_bath x 1.066
+        cfg["bath_extrapolation"] = F.MILNE
     t0 = case.t_sec_start
     rezone = sorted(set(s for s in (stages_override or STAGES) if t0 < s < t_end * (1 - 1e-9)))
     checks = [] if stages_override else [c for c in CHECKPOINTS if t0 * 1.5 < c < t_end * (1 - 1e-9)]
@@ -160,7 +162,7 @@ def run(physics: str, t_end: float = 5e-8, tag: str = "", stages_override=None, 
     log = json.loads(log_path.read_text()) if log_path.exists() else dict(test=TEST, run=name, segments=[])
     log["command"] = (f"uv run python -m test_misalignment.test3_photon_leakage --start {start} --run {physics}"
                       + (f" --refine {refine}" if refine else "") + f" --t-end {t_end:g}"
-                      + (f" --keep-ablated {keep_ablated:g}" if keep_ablated else ""))
+                      + (f" --keep-ablated {keep_ablated:g}" if keep_ablated else "") + (" --milne" if milne else ""))
     log["m_keep"] = m_keep
     log.setdefault("segments", [])
     frames = load_frames(name)
@@ -248,8 +250,9 @@ def main(argv=None):
     ap.add_argument("--refine", default="", choices=("", "h2"), help="h2: every cell mass halved (convergence)")
     ap.add_argument("--keep-ablated", type=float, default=0.0, metavar="F",
                     help="never merge the cells inside F m_f(t_end) (late IMC; 1.5 recommended)")
+    ap.add_argument("--milne", action="store_true", help="B_bath x 0.7104/(2/3) (transport runs of the paper)")
     a = ap.parse_args(argv)
-    run(a.run, a.t_end, a.tag, a.stages, a.start, a.refine, a.keep_ablated)
+    run(a.run, a.t_end, a.tag, a.stages, a.start, a.refine, a.keep_ablated, a.milne)
 
 
 if __name__ == "__main__":

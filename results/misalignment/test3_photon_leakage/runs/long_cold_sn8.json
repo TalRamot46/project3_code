@@ -1,0 +1,134 @@
+{
+ "test": "test3",
+ "run": "long_cold_sn8",
+ "segments": [
+  {
+   "t0": 0.0,
+   "t1": 3e-12,
+   "cells": 1846,
+   "steps": 409215,
+   "wall_s": 748.3113722801208,
+   "max_energy_error": 4.238970123183589e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 3e-12,
+   "t1": 1e-11,
+   "cells": 1846,
+   "steps": 163197,
+   "wall_s": 270.6054491996765,
+   "max_energy_error": 1.8424548085672346e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 1e-11,
+   "t1": 3e-11,
+   "cells": 1846,
+   "steps": 205755,
+   "wall_s": 351.22190833091736,
+   "max_energy_error": 1.050950937398615e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 3e-11,
+   "t1": 1e-10,
+   "cells": 1846,
+   "steps": 301401,
+   "wall_s": 535.2188014984131,
+   "max_energy_error": 9.440388334986819e-15,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 1e-10,
+   "t1": 3e-10,
+   "cells": 1846,
+   "steps": 342618,
+   "wall_s": 598.6632568836212,
+   "max_energy_error": 1.7647748089165624e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 3e-10,
+   "t1": 7e-10,
+   "cells": 1846,
+   "steps": 321269,
+   "wall_s": 609.6735439300537,
+   "max_energy_error": 6.938040120093617e-15,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 7e-10,
+   "t1": 1.3e-09,
+   "cells": 1846,
+   "steps": 353243,
+   "wall_s": 489.6096251010895,
+   "max_energy_error": 5.551757362975193e-15,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 1.3e-09,
+   "t1": 2e-09,
+   "cells": 1846,
+   "steps": 338827,
+   "wall_s": 466.87443447113037,
+   "max_energy_error": 4.746322629702965e-15,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 2e-09,
+   "t1": 4e-09,
+   "cells": 1505,
+   "steps": 367668,
+   "wall_s": 444.08191561698914,
+   "max_energy_error": 8.71161164069423e-15,
+   "dKE_rel_rezone": 0.00030259986026159565
+  },
+  {
+   "t0": 4e-09,
+   "t1": 7.64e-09,
+   "cells": 1505,
+   "steps": 467654,
+   "wall_s": 557.4186072349548,
+   "max_energy_error": 5.748319100892803e-15,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 7.64e-09,
+   "t1": 1.5e-08,
+   "cells": 1310,
+   "steps": 319559,
+   "wall_s": 350.913964509964,
+   "max_energy_error": 9.611662389620233e-15,
+   "dKE_rel_rezone": 0.0006406735326216925
+  },
+  {
+   "t0": 1.5e-08,
+   "t1": 2.92e-08,
+   "cells": 1310,
+   "steps": 402276,
+   "wall_s": 442.3562390804291,
+   "max_energy_error": 1.9487372216156815e-14,
+   "dKE_rel_rezone": 0.0
+  },
+  {
+   "t0": 2.92e-08,
+   "t1": 4e-08,
+   "cells": 834,
+   "steps": 110146,
+   "wall_s": 93.09638381004333,
+   "max_energy_error": 8.504253100545978e-15,
+   "dKE_rel_rezone": 0.0013130360030416124
+  },
+  {
+   "t0": 4e-08,
+   "t1": 5e-08,
+   "cells": 834,
+   "steps": 83090,
+   "wall_s": 73.27741646766663,
+   "max_energy_error": 9.612630056055483e-15,
+   "dKE_rel_rezone": 0.0
+  }
+ ],
+ "command": "uv run python -m test_misalignment.test3_photon_leakage --start cold --run sn8 --t-end 5e-08",
+ "m_keep": 0.0
+}

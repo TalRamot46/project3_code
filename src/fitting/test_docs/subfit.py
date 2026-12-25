@@ -26,7 +26,7 @@ def ev(p, y):
     z = sum(ak * y**(i + 1) for i, ak in enumerate(p["a"])) + sum(bj * (1 - y)**((j + 1) * p["delta"]) for j, bj in enumerate(p["b"]))
     return p["sign"] * p["A"] * y**p["p"] * (1 - y)**p["e"] * np.exp(z)
 
-def fit(y, F, *, e, delta, tol=5e-3, y_err_max=0.999, combos=COMBOS):
+def fit(y, F, *, e, delta, tol=4e-3, y_err_max=0.999, combos=COMBOS):
     sign = 1.0 if np.all(F > 0) else -1.0
     G = sign * F
     assert np.all(G > 0)

@@ -1,0 +1,233 @@
+{
+ "test": "test3",
+ "run": "long_cold_imc_keepab_hi_s21",
+ "start_state": "long_cold_imc1_keepab_state13.npz",
+ "packets": {
+  "imc_n_emission": 40000,
+  "imc_n_bath": 40000,
+  "imc_max_census": 100000
+ },
+ "segments": [
+  {
+   "seed": 2101,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4e-08,
+   "t1": 4.1e-08,
+   "steps": 68214,
+   "wall_s": 2185.1487209796906,
+   "max_energy_error": 8.970879023725889e-11,
+   "start_state": "long_cold_imc1_keepab_state13.npz",
+   "imc": {
+    "steps": 68214.0,
+    "mean_particles_per_step": 179998.32969771602,
+    "collisions": 178706344.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 4.425082850166787e-12,
+    "max_ledger_error": 1.5603283402728338e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  },
+  {
+   "seed": 2102,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4.1e-08,
+   "t1": 4.2000000000000006e-08,
+   "steps": 65056,
+   "wall_s": 2268.3444697856903,
+   "max_energy_error": 8.501891309179348e-11,
+   "start_state": "c1_state.npz",
+   "imc": {
+    "steps": 65056.0,
+    "mean_particles_per_step": 179998.2491699459,
+    "collisions": 173510741.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 4.4227314083424744e-12,
+    "max_ledger_error": 1.5320082378480004e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  },
+  {
+   "seed": 2103,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4.2000000000000006e-08,
+   "t1": 4.3e-08,
+   "steps": 63763,
+   "wall_s": 2032.2505950927734,
+   "max_energy_error": 8.339388940265645e-11,
+   "start_state": "c2_state.npz",
+   "imc": {
+    "steps": 63763.0,
+    "mean_particles_per_step": 179998.21402694352,
+    "collisions": 170294807.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 4.420386454458726e-12,
+    "max_ledger_error": 1.505303407286683e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  },
+  {
+   "seed": 2104,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4.3e-08,
+   "t1": 4.4000000000000004e-08,
+   "steps": 58199,
+   "wall_s": 2033.2428498268127,
+   "max_energy_error": 7.640330274850343e-11,
+   "start_state": "c3_state.npz",
+   "imc": {
+    "steps": 58199.0,
+    "mean_particles_per_step": 179998.04476021926,
+    "collisions": 161957954.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 4.4126006199243054e-12,
+    "max_ledger_error": 1.4802180831271308e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  },
+  {
+   "seed": 2105,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4.4000000000000004e-08,
+   "t1": 4.5000000000000006e-08,
+   "steps": 56974,
+   "wall_s": 1924.745416879654,
+   "max_energy_error": 7.457794485298299e-11,
+   "start_state": "c4_state.npz",
+   "imc": {
+    "steps": 56974.0,
+    "mean_particles_per_step": 179998.00226419067,
+    "collisions": 158719973.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 3.5240948063659223e-12,
+    "max_ledger_error": 1.6199177881002645e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  },
+  {
+   "seed": 2106,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4.5000000000000006e-08,
+   "t1": 4.6e-08,
+   "steps": 57666,
+   "wall_s": 2033.1352417469025,
+   "max_energy_error": 7.545814189223061e-11,
+   "start_state": "c5_state.npz",
+   "imc": {
+    "steps": 57666.0,
+    "mean_particles_per_step": 179998.0272257483,
+    "collisions": 157983889.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 4.410655944456753e-12,
+    "max_ledger_error": 1.592233783895517e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  },
+  {
+   "seed": 2107,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4.6e-08,
+   "t1": 4.7000000000000004e-08,
+   "steps": 59324,
+   "wall_s": 1963.4571969509125,
+   "max_energy_error": 7.764077337691414e-11,
+   "start_state": "c6_state.npz",
+   "imc": {
+    "steps": 59324.0,
+    "mean_particles_per_step": 179998.08239498347,
+    "collisions": 159379352.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 4.3332532441558755e-12,
+    "max_ledger_error": 1.5777673925052026e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  },
+  {
+   "seed": 2108,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4.7000000000000004e-08,
+   "t1": 4.8000000000000006e-08,
+   "steps": 57144,
+   "wall_s": 1154.609318971634,
+   "max_energy_error": 7.490636136740128e-11,
+   "start_state": "c7_state.npz",
+   "imc": {
+    "steps": 57144.0,
+    "mean_particles_per_step": 179998.00979980401,
+    "collisions": 155634295.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 4.392825901462733e-12,
+    "max_ledger_error": 1.560626068879176e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  },
+  {
+   "seed": 2109,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4.8000000000000006e-08,
+   "t1": 4.9e-08,
+   "steps": 54465,
+   "wall_s": 1161.0657241344452,
+   "max_energy_error": 7.100659247792403e-11,
+   "start_state": "c8_state.npz",
+   "imc": {
+    "steps": 54465.0,
+    "mean_particles_per_step": 179997.91231065823,
+    "collisions": 151094518.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 4.1453742353138826e-12,
+    "max_ledger_error": 1.5379259847488413e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  },
+  {
+   "seed": 2110,
+   "n_emission": 40000,
+   "n_bath": 40000,
+   "max_census": 100000,
+   "t0": 4.9e-08,
+   "t1": 5.0000000000000004e-08,
+   "steps": 53013,
+   "wall_s": 1135.5801329612732,
+   "max_energy_error": 6.984484753572121e-11,
+   "start_state": "c9_state.npz",
+   "imc": {
+    "steps": 53013.0,
+    "mean_particles_per_step": 179997.85575236264,
+    "collisions": 147669195.0,
+    "capped_histories": 0.0,
+    "max_relative_cell_residual": 4.33541800167456e-12,
+    "max_ledger_error": 1.5193898590655416e-15,
+    "radiation_work_total": 0.0,
+    "radiation_work_to_matter": 0.0
+   }
+  }
+ ],
+ "command": "uv run python -m test_misalignment.test3_imc_highstats --seed 21"
+}

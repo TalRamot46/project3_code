@@ -1,12 +1,13 @@
-"""Paper figures of the fits, fronts, Eulerian profiles, bath temperature and tracer paths, drawn in the figure style of
-the published Physics of Fluids papers of the series (src/paper_style.py): sans-serif tick labels, CM-math axis labels
-with roman units, inward ticks on all sides, dotted grid, framed legend, roman "Test N" title.  Vector PDF at the
-journal's full text width (7 in) or column width (3.4 in).  The per-test docs keep their own figures (figs.py).
+"""Paper figures of the fits, fronts, Eulerian profiles, tracer paths and bath temperature, in the figure style of the
+paper (src/paper_style.py): Times throughout, inward ticks on all sides, dotted grid, framed legend, small "Test N"
+title.  Vector PDF at the journal's full text width (7 in).  The per-test docs keep their own figures (figs.py).
+Velocities of the ablated region are in the laboratory frame: u_heat + dx_f/dt (paper, Sec. III D).
 
     uv run python paper_figs.py 1 2 3 4 5 6           # from src/fitting/test_docs
 Output: subsonic_self_similar_paper/figs/ (override with PAPER_FIGS):
   Test<k>_fits.pdf (k = 1, 2, 5, 6), Test34_shock_fits.pdf, Test<k>_fronts.pdf, Test<k>_profiles_x.pdf,
-  Test<k>_Tbath.pdf and Test<k>_tracers.pdf (k = 1, 2).   NO_TITLES=1 drops the "Test N" titles.
+  Test<k>_tracers.pdf (all tests: paths of the mass elements, and T_bath and T_s).
+  NO_TITLES=1 drops the "Test N" titles.  ONLY=tracers draws this figure alone.
 """
 import bootstrap  # noqa: F401  (sys.path)
 import os, sys, logging
@@ -23,15 +24,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAPER_FIGS = os.environ.get("PAPER_FIGS", os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "subsonic_self_similar_paper", "figs")))
 TITLES = os.environ.get("NO_TITLES", "0") != "1"
 W, WC = 7.0, 3.4                                  # full text width, column width [in]
-RC = dict(ps.RC, **{"axes.labelsize": 13, "xtick.labelsize": 9, "ytick.labelsize": 9, "legend.fontsize": 8.5})
+RC = dict(ps.RC)
 C_REF, C_FIT, C_BAND = "black", "#e00000", "#9ecae1"
 NAMES = dict(V=r"\tilde v", U=r"\tilde u", P=r"\tilde p", T=r"\tilde T")
 SHOCK_FAM = dict(V="piston", U="blend", P="blend", T="piston")
 LETTERS = "abcdefghijklmnop"
-ERR = r"$\mathrm{rel.\ error}$"               # CM roman, like the other axis labels
+ERR = "rel. error"
 
 def _letter(a, i):
-    a.text(0.0, 1.03, f"({LETTERS[i]})", transform=a.transAxes, fontsize=10, va="bottom", ha="left")
+    a.text(0.0, 1.03, f"({LETTERS[i]})", transform=a.transAxes, fontsize=ps.LETTER_SIZE, va="bottom", ha="left")
 
 def _logticks(a, labels):
     a.set_xticks([1e-6, 1e-4, 1e-2, 1.0])
@@ -51,7 +52,7 @@ def _errax(e, ylo):
 
 def _title(fig, text, y=1.0):
     if TITLES:
-        fig.suptitle(ps.title(text), y=y, fontsize=15)
+        fig.text(0.5, y, ps.title(text), ha="center", va="bottom", fontsize=ps.TITLE_SIZE)
 
 def _sub_rows(R, ax_p, ax_e, i0):
     sp = R["sub_prof"]
@@ -67,11 +68,11 @@ def _sub_rows(R, ax_p, ax_e, i0):
         a.set_ylabel(f"${NAMES[v]}$"); _letter(a, i0 + i)
         e = ax_e[i]; e.loglog(y, np.abs(Ff / F - 1) + 1e-12, c=C_FIT, lw=1.3)
         e.axvline(YC, c="0.45", lw=0.9, ls="-."); _logticks(e, True); _errax(e, 1e-6); e.set_xlabel(r"$y=m/m_f$")
-    ax_p[0].legend(loc="lower left"); ax_e[0].set_ylabel(ERR)
+    ax_p[3].legend(loc="lower left", handlelength=1.6, borderpad=0.35); ax_e[0].set_ylabel(ERR)
 
 def _shock_rows(R, ax_p, ax_e, i0, legend=False):
     sp, sf = R["shock_prof"], R["shock_fit"]
-    yh = [R["sc"]["yhat"] * (t / NS)**float(R["E"]["yhat"]) for t in (0.1e-9, 2e-9)]
+    yh = [R["sc"]["yhat"] * (t / NS)**float(R["E"]["yhat"]) for t in (0.1e-9, 2e-9 if R["k"] in (1, 2) else 50e-9)]
     for i, v in enumerate("VUPT"):
         y = sp["y"]; F = sp[v]; Ff = fits.ev(SHOCK_FAM[v], sf[v], y)
         a = ax_p[i]; a.plot(y, F, c=C_REF, label="solver"); a.plot(y, Ff, "--", c=C_FIT, lw=1.6, label="fit")
@@ -80,7 +81,7 @@ def _shock_rows(R, ax_p, ax_e, i0, legend=False):
         a.set_ylabel(f"${NAMES[v]}_{{\\rm sh}}$"); _letter(a, i0 + i)
         e = ax_e[i]; e.loglog(y, np.abs(Ff / F - 1) + 1e-12, c=C_FIT, lw=1.3)
         _logticks(e, True); _errax(e, 1e-7); e.set_xlabel(r"$y_s=m/m_s$")
-    if legend: ax_p[0].legend(loc="lower left")
+    if legend: ax_p[0].legend(loc="upper left", handlelength=1.6, borderpad=0.35)
     ax_e[0].set_ylabel(ERR)
 
 def _blocks(n, height_per_block=3.5):
@@ -101,7 +102,7 @@ def fits_figure(R, path):
     with plt.rc_context(RC):
         fig, rows = _blocks(2)
         _sub_rows(R, *rows[0], 0); _shock_rows(R, *rows[1], 4)
-        _title(fig, R["meta"]["name"], y=0.965)
+        _title(fig, R["meta"]["name"], y=0.925)
         fig.savefig(path); plt.close(fig)
 
 def shock_fits_figure(Rs, path):
@@ -109,7 +110,7 @@ def shock_fits_figure(Rs, path):
         fig, rows = _blocks(len(Rs))
         for b, R in enumerate(Rs):
             _shock_rows(R, *rows[b], 4 * b, legend=(b == 0))
-        _title(fig, "Tests 3 and 4", y=0.965)
+        _title(fig, "Tests 3 and 4", y=0.925)
         fig.savefig(path); plt.close(fig)
 
 def fronts_figure(R, path):
@@ -129,17 +130,22 @@ def fronts_figure(R, path):
                 a.plot(t / NS, np.array(ref[key]) * 1e4, c=c, lw=2.2, alpha=0.55, label=lab if a is ax[0] else None)
                 a.plot(t / NS, F[key](t) * 1e4, "--", c="k", lw=1.0)
         ax[0].plot(t / NS, F["x_yc"](t) * 1e4, ":", c="purple", lw=1.8, label=f"$y={YC}$")
-        ax[0].legend(loc="center left")
+        ax[0].legend(loc="lower left")
         mf = [s.heat_solver.ablated_mass(time=ti) for ti in t]; ms = [s.shock_solver.shocked_mass(time=ti) for ti in t]
         ax[1].loglog(t / NS, mf, c="red", lw=2.2, alpha=0.55, label="$m_f$"); ax[1].loglog(t / NS, ms, c="blue", lw=2.2, alpha=0.55, label="$m_s$")
         ax[1].loglog(t / NS, R["sc"]["mf"] * (t / NS)**float(R["E"]["mf"]), "--k", lw=1.0)
         ax[1].loglog(t / NS, R["sc"]["ms"] * (t / NS)**float(R["E"]["ms"]), "--k", lw=1.0)
         ax[1].legend(loc="upper left"); ax[1].set_xlim(t[0] / NS * 0.9, t[-1] / NS * 1.1)
-        for a, yl in zip(ax, (ps.lab("x", r"\mu m"), ps.lab("m", "g/cm^2"), ps.lab("x", r"\mu m"))):
+        for a, yl in zip(ax, (ps.lab("x", r"{\mu}m"), ps.lab("m", "g/cm^2"), ps.lab("x", r"{\mu}m"))):
             a.set_xlabel(ps.lab("t", "ns")); a.set_ylabel(yl)
         for i, a in enumerate(ax): _letter(a, i)
-        _title(fig, R["meta"]["name"], y=1.07)
+        _title(fig, R["meta"]["name"], y=0.99)
         fig.savefig(path); plt.close(fig)
+
+def front_velocity(R, t, h=1e-4):
+    """dx_f/dt [cm/s]; x_f(t) of the patched solution."""
+    F = fit_funcs(R)
+    return float(F["x_af"](t * (1 + h)) - F["x_af"](t * (1 - h))) / (2 * h * t)
 
 def profiles_x_figure(R, path, times=(0.5e-9, 1e-9, 2e-9)):
     F = fit_funcs(R); s = R["s"]
@@ -154,13 +160,14 @@ def profiles_x_figure(R, path, times=(0.5e-9, 1e-9, 2e-9)):
             m = np.concatenate([m_sub, m_sh]); ref = s.solve(mass=m, time=t)
             fs, fh = F["sub"](m_sub, t), F["shock"](m_sh, t)
             fit = {k: np.concatenate([fs[k], fh[k]]) for k in ("v", "u", "p", "T", "x")}
-            rv = dict(rho=ref["density"], u=ref["velocity"] * 1e-5, p=ref["pressure"] * 1e-12, T=ref["temperature"] / KPH)
-            fv = dict(rho=1 / fit["v"], u=fit["u"], p=fit["p"], T=fit["T"])
+            vf = front_velocity(R, t) * 1e-5; lab_ = np.where(m < mf, vf, 0.0)            # frame of the front -> laboratory
+            rv = dict(rho=ref["density"], u=ref["velocity"] * 1e-5 + lab_, p=ref["pressure"] * 1e-12, T=ref["temperature"] / KPH)
+            fv = dict(rho=1 / fit["v"], u=fit["u"] + lab_, p=fit["p"], T=fit["T"])
             for j, key in enumerate(("rho", "u", "p", "T")):
                 ax[j].plot(ref["position"] * 1e4, rv[key], c=c, lw=2.4, alpha=0.5, label=f"$t={t/NS:g}$ ns")
                 ax[j].plot(fit["x"] * 1e4, fv[key], "--", c="k", lw=1.0, label="fit" if t == times[0] else None)
         for j, key in enumerate(("rho", "u", "p", "T")):
-            ax[j].set_ylabel(labels[key]); ax[j].set_xlabel(ps.lab("x", r"\mu m")); _letter(ax[j], 3 + j)   # (d)-(g): under the fronts
+            ax[j].set_ylabel(labels[key]); ax[j].set_xlabel(ps.lab("x", r"{\mu}m")); _letter(ax[j], 3 + j)   # (d)-(g): under the fronts
             if key == "rho": ax[j].set_yscale("log")
             ax[j].xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
             xs_ = np.concatenate([np.asarray(l.get_xdata(), float) for l in ax[j].lines])
@@ -170,41 +177,43 @@ def profiles_x_figure(R, path, times=(0.5e-9, 1e-9, 2e-9)):
         ax[2].legend([h_[i] for i in order], [l_[i] for i in order], loc="upper left")
         fig.savefig(path); plt.close(fig)
 
-def tbath_figure(R, path):
-    h = R["h"]; t = np.geomspace(1e-3, 2, 300) * NS
-    with plt.rc_context(RC):
-        fig, ax = plt.subplots(figsize=(WC, 2.6))
-        ax.semilogx(t / NS, h.Tbath(time=t) / KPH, c="red", label=r"$T_{\mathrm{bath}}$")
-        ax.semilogx(t / NS, h.Tb * t**h.tau / KPH, "--", c="black", label=r"$T_s$")
-        ax.set_xlabel(ps.lab("t", "ns")); ax.set_ylabel(ps.lab("T", "HeV")); ax.legend(loc="best")
-        lo = min(np.min(h.Tb * t**h.tau), np.min(h.Tbath(time=t))) / KPH; ax.set_ylim(0.97 * lo, None); ax.set_xlim(t[0] / NS, t[-1] / NS)
-        if TITLES: ax.set_title(ps.title(R["meta"]["name"]))
-        fig.savefig(path); plt.close(fig)
-
-def tracers_figure(R, path, n=100, t_max=2e-9):
-    s = R["s"]; F = fit_funcs(R)
-    mf2 = s.heat_solver.ablated_mass(time=t_max); ms2 = s.shock_solver.shocked_mass(time=t_max)
+def paths_figure(R, path, n=100):
+    """Paths of the mass elements over the whole blow-off (a) and in the shocked region (b), and the bath and surface
+    temperatures (c).  The time axis of (a), (b) ends at the time of the profile figure: 2 ns in Tests 1-2, 50 ns in 3-6."""
+    k = R["k"]; s = R["s"]; h = R["h"]; sh = s.shock_solver
+    t_max = 2e-9 if k in (1, 2) else 50e-9
+    mf2 = s.heat_solver.ablated_mass(time=t_max); ms2 = float(np.ravel(sh.shocked_mass(time=t_max))[0])
     masses = np.geomspace(0.02 * mf2, 1.2 * ms2, n)
     t = np.geomspace(1e-3, 1, 160) * t_max
+    t = t[t > 1.1 * NS * R["sc"]["yhat"]**(-1 / float(R["E"]["yhat"]))]     # the patched solution needs m_f < m_s (Test 4)
     X, xf, xs = [], [], []
     for ti in t:                                   # one element in every region, so the solver always has all three
-        mf = s.heat_solver.ablated_mass(time=ti); ms = s.shock_solver.shocked_mass(time=ti)
+        mf = s.heat_solver.ablated_mass(time=ti); ms = float(np.ravel(sh.shocked_mass(time=ti))[0])
         extra = np.array([0.5 * mf, mf + 0.5 * (ms - mf), 2 * ms])
         allm = np.r_[extra, masses]; order = np.argsort(allm); inv = np.argsort(order)
         r = s.solve(mass=allm[order], time=ti)
-        X.append(np.asarray(r["position"])[inv][3:]); xf.append(r["heat_position"]); xs.append(r["shock_position"])
-    X, xf, xs = np.array(X) * 1e4, np.ravel(xf) * 1e4, np.ravel(xs) * 1e4
+        X.append(np.asarray(r["position"])[inv][3:]); xf.append(float(np.ravel(r["heat_position"])[0])); xs.append(float(np.ravel(r["shock_position"])[0]))
+    w, r0 = R["sh"].omega, R["sh"].rho0; x0 = ((1 - w) * masses / r0)**(1 / (1 - w))      # at rest until the shock arrives
+    X = np.vstack([x0, X]); xf = np.r_[0.0, xf]; xs = np.r_[0.0, xs]; T = np.r_[0.0, t] / NS
+    late = t_max > 1e-8; units = (("mm", 10.0) if late else (r"{\mu}m", 1e4), (r"{\mu}m", 1e4))
     with plt.rc_context(RC):
-        fig, ax = plt.subplots(1, 2, figsize=(W, 2.9), gridspec_kw=dict(wspace=0.3))
-        for a in ax:
-            a.plot(X, t / NS, c="0.55", lw=0.5, zorder=1)
-            a.plot(F["x_yc"](t) * 1e4, t / NS, ":", c="purple", lw=1.8, label=f"$y={YC}$", zorder=3)
-            a.plot(xf, t / NS, c="red", lw=2.0, label="$x_f$", zorder=3); a.plot(xs, t / NS, c="blue", lw=2.0, label="$x_s$", zorder=3)
-            a.set_xlabel(ps.lab("x", r"\mu m")); a.set_ylabel(ps.lab("t", "ns")); a.set_ylim(0, t_max / NS)
-        ax[0].legend(loc="upper left")
-        ax[1].set_xlim(min(xf.min(), 0) - 0.5, 1.15 * xs.max())
+        fig, ax = plt.subplots(1, 3, figsize=(W, 2.35), gridspec_kw=dict(wspace=0.27, width_ratios=[1.12, 1, 1]))
+        fig.subplots_adjust(left=0.06, right=0.985, bottom=0.17, top=0.87)
+        for a, (unit, f) in zip(ax, units):
+            a.plot(X * f, T, c="0.55", lw=0.45, zorder=1)
+            a.plot(xf * f, T, c="red", lw=1.8, label="$x_f$", zorder=3); a.plot(xs * f, T, c="blue", lw=1.8, label="$x_s$", zorder=3)
+            a.set_xlabel(ps.lab("x", unit)); a.set_ylabel(ps.lab("t", "ns")); a.set_ylim(0, t_max / NS)
+        lo = float(np.nanmin(X)) * units[0][1]
+        ax[0].set_xlim(1.02 * lo, max(0.12 * abs(lo), 1.6 * xs.max() * units[0][1])); ax[0].xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5, steps=[1, 2, 2.5, 5, 10]))
+        ax[0].legend(loc="lower left", handlelength=1.5, borderpad=0.35)
+        ax[1].set_xlim(-0.06 * xs.max() * 1e4, 1.15 * xs.max() * 1e4); ax[1].xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(4))
+        c = ax[2]; tt = np.geomspace(1e-3 if not late else 1e-2, t_max / NS, 300) * NS
+        c.semilogx(tt / NS, h.Tbath(time=tt) / KPH, c="red", label=r"$T_{\mathrm{bath}}$")
+        c.semilogx(tt / NS, h.Tb * tt**h.tau / KPH, "--", c="black", label=r"$T_s$")
+        c.set_xlabel(ps.lab("t", "ns")); c.set_ylabel(ps.lab("T", "HeV")); c.legend(loc="upper right" if k != 2 else "upper left", handlelength=1.8, borderpad=0.35)
+        c.set_xlim(tt[0] / NS, tt[-1] / NS); y1, y2 = c.get_ylim(); c.set_ylim(y1 - 0.05 * (y2 - y1), y2 + 0.04 * (y2 - y1)); c.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(6, steps=[1, 2, 5, 10]))
         for i, a in enumerate(ax): _letter(a, i)
-        _title(fig, R["meta"]["name"], y=1.06)
+        _title(fig, f"Test {k}", y=0.93)
         fig.savefig(path); plt.close(fig)
 
 if __name__ == "__main__":
@@ -213,14 +222,15 @@ if __name__ == "__main__":
     Rs = {}
     for k in ks:
         R = Rs[k] = compute(k)
+        paths_figure(R, os.path.join(PAPER_FIGS, f"Test{k}_tracers.pdf"))
+        if os.environ.get("ONLY") == "tracers":
+            print(f"Test {k}: tracers done", flush=True); continue
         if k in (1, 2, 5, 6):
             fits_figure(R, os.path.join(PAPER_FIGS, f"Test{k}_fits.pdf"))
         if k in (1, 2):
             fronts_figure(R, os.path.join(PAPER_FIGS, f"Test{k}_fronts.pdf"))
             profiles_x_figure(R, os.path.join(PAPER_FIGS, f"Test{k}_profiles_x.pdf"))
-            tbath_figure(R, os.path.join(PAPER_FIGS, f"Test{k}_Tbath.pdf"))
-            tracers_figure(R, os.path.join(PAPER_FIGS, f"Test{k}_tracers.pdf"))
         print(f"Test {k}: done", flush=True)
-    if 3 in Rs and 4 in Rs:
+    if 3 in Rs and 4 in Rs and os.environ.get("ONLY") != "tracers":
         shock_fits_figure([Rs[3], Rs[4]], os.path.join(PAPER_FIGS, "Test34_shock_fits.pdf"))
         print("Tests 3-4 shock fits: done")

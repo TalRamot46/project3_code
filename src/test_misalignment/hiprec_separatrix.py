@@ -40,9 +40,14 @@ from test_misalignment import final_tests_figures as M  # noqa: E402
 
 CACHE = M.SOLVER_CACHE
 
+# The shot starts at xi_f (1 - EPS_FRONT) from the leading-order front asymptotics.  The neglected next order shifts xi_f
+# and P_f by ~ EPS_FRONT^delta, delta = 1/q.  With the former 1e-6 the shift was 4e-5 in gold (delta = 0.46), 5e-4 in copper
+# (0.31) and 6e-3 in aluminum (0.19).  At 1e-60 it is below 1e-11 in all tests; the precision must exceed 60 digits.
+EPS_FRONT = "1e-60"
+
 
 class HiPrecHeatWave:
-    def __init__(self, h, prec=200, tol=1e-40):
+    def __init__(self, h, prec=320, tol=1e-40):
         flint.ctx.prec = prec
         self.prec = prec
         A = lambda v: arb(float(v))
@@ -154,7 +159,7 @@ class HiPrecHeatWave:
         return "end", t, y, out
 
     # ---- one shot from the front to y_end = xi_end / xi_f
-    def shot(self, Pf, xsi_f, y_end, record_y=None, eps=1e-6):
+    def shot(self, Pf, xsi_f, y_end, record_y=None, eps=EPS_FRONT):
         # exact midpoints throughout: arb trims a midpoint's precision to its radius, which would add noise
         Pf, xsi_f, eps = Pf.mid(), xsi_f.mid(), arb(eps)
         xi_star = (xsi_f * (1 - eps)).mid()
@@ -167,7 +172,7 @@ class HiPrecHeatWave:
         recA = recB = None
         if record_y is not None:
             ys = [arb(float(v)) for v in record_y]
-            eps_f = float(eps)
+            eps_f = max(float(eps), 1e-13)
             recA = sorted(((xsi_f - v * xsi_f).log().mid() for v in ys if float(v) > 0.5 and float(v) < 1 - 2 * eps_f), key=float)
             recB = sorted(((v * xsi_f).log().mid() for v in ys if float(v) < 0.5), key=float, reverse=True)
         verdict, t, y, outA = self.integrate(wa0, wa1, y0, XA, dXA, H=arb("0.1"), record=recA)
@@ -199,7 +204,7 @@ class HiPrecHeatWave:
         return verdict, (t, y), rows
 
 
-def separatrix(test, prec=200, y_end=1e-8, y_class=1e-14, verbose=True, xsi_f=None, width=None, Pf_guess=None):
+def separatrix(test, prec=320, y_end=1e-8, y_class=1e-10, verbose=True, xsi_f=None, width=None, Pf_guess=None):
     """Bisect P_f until the two bracketing shots leave the separatrix only below y_class, then tabulate both down to
     y_end and return the upper one; their difference is the error estimate."""
     h = M.tight_solver(test).heat_solver
@@ -216,7 +221,7 @@ def separatrix(test, prec=200, y_end=1e-8, y_class=1e-14, verbose=True, xsi_f=No
         return v
 
     lo = hi = None
-    for e in (1e-12, 1e-10, 1e-8, 1e-6, 1e-4):
+    for e in (1e-12, 1e-10, 1e-8, 1e-6, 1e-4, 1e-3, 1e-2):
         a, b = (Pf0 * (1 - arb(e))).mid(), (Pf0 * (1 + arb(e))).mid()
         va, vb = classify(a), classify(b)
         if verbose:
@@ -242,7 +247,7 @@ def separatrix(test, prec=200, y_end=1e-8, y_class=1e-14, verbose=True, xsi_f=No
                   f"{depart[float(lo)]:.1e} (below) / {depart[float(hi)]:.1e} (above)  ({time.time()-t0:.0f}s)", flush=True)
     if verbose:
         print(f"  final: (hi-lo)/Pf = {float((hi-lo)/Pf0):.2e}, departures at y = {depart[float(lo)]:.1e} / {depart[float(hi)]:.1e}")
-    ygrid = np.unique(np.r_[np.geomspace(y_end, 0.5, 1600), 1 - np.geomspace(0.5, 3e-6, 400)])
+    ygrid = np.unique(np.r_[np.geomspace(y_end, 0.5, 1600), 1 - np.geomspace(0.5, 1e-9, 700)])
 
     def table(Pf):
         _, _, rows = hp.shot(Pf, xsi_f, y_end, record_y=ygrid)
@@ -272,7 +277,7 @@ def separatrix(test, prec=200, y_end=1e-8, y_class=1e-14, verbose=True, xsi_f=No
     return res
 
 
-def surface_T(test, xsi_f, Pf_guess, prec=200):
+def surface_T(test, xsi_f, Pf_guess, prec=320):
     """T on the separatrix at y = 1e-5 (where it has levelled off), for a given xi_f; P_f bisected to 1e-32."""
     r = separatrix(test, prec=prec, y_end=1e-5, y_class=1e-7, verbose=False, xsi_f=xsi_f, width=1e-32,
                    Pf_guess=Pf_guess)
@@ -287,7 +292,7 @@ def scaling_exponents(h):
     return aV, bP, (bP + float(h.k) * aV) / float(h.beta)
 
 
-def refine_xsi_f(test, prec=200, tol=1e-10, verbose=True, method="scaling", verify=False):
+def refine_xsi_f(test, prec=320, tol=1e-10, verbose=True, method="scaling", verify=False):
     """xi_f such that T_surface = 1 (the condition SubsonicHeatWave.find_xsi_f imposes in double precision).
     method="scaling": one separatrix at the double-precision xi_f, then the exact rescaling (verify=True re-shoots
     at the rescaled xi_f and repeats while |T_s - 1| > tol; Test 1 lands at T_s - 1 = 7e-13 after one step);
@@ -314,7 +319,7 @@ def refine_xsi_f(test, prec=200, tol=1e-10, verbose=True, method="scaling", veri
     return x1, P1
 
 
-def _refine_xsi_f_scaling(test, h, prec=200, tol=1e-10, verbose=True, verify=False, maxit=4):
+def _refine_xsi_f_scaling(test, h, prec=320, tol=1e-10, verbose=True, verify=False, maxit=4):
     aV, bP, theta = scaling_exponents(h)
     x, Pg = float(h.xsi_f), float(h.Pf)
     for it in range(maxit):
@@ -332,6 +337,20 @@ def _refine_xsi_f_scaling(test, h, prec=200, tol=1e-10, verbose=True, verify=Fal
     return x, Pg
 
 
+def rescale(res, h):
+    """The separatrix table at an arbitrary xi_f, mapped by the exact scaling symmetry onto the one with T(surface) = 1
+    (T is taken at the first table point, y = y_end, where T - 1 < 1e-9)."""
+    aV, bP, theta = scaling_exponents(h)
+    lam = float(res["T"][0]) ** (-1.0 / theta)
+    out = dict(res)
+    for key, p in (("xsi_f", 1.0), ("xi", 1.0), ("Pf", bP), ("P", bP), ("Pp", bP - 1), ("V", aV), ("Vp", aV - 1), ("U", aV + 1)):
+        out[key] = res[key] * lam ** p
+    out["T"] = res["T"] / res["T"][0]
+    out["Pf_str"] = repr(out["Pf"])
+    out["lam"] = lam
+    return out
+
+
 def path_for(test):
     return CACHE / f"separatrix_{FF.SOLVER_PKL[test]}.npz"
 
@@ -339,14 +358,18 @@ def path_for(test):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("tests", nargs="+")
-    ap.add_argument("--prec", type=int, default=200)
+    ap.add_argument("--prec", type=int, default=320)
     ap.add_argument("--y-end", type=float, default=1e-8)
-    ap.add_argument("--xsi-f-method", choices=("scaling", "shooting"), default="scaling")
+    ap.add_argument("--xsi-f-method", choices=("rescale", "scaling", "shooting"), default="rescale",
+                    help="rescale: one shooting at the double-precision xi_f, mapped by the scaling symmetry")
     ap.add_argument("--verify-xsi-f", action="store_true", help="scaling: re-shoot at the rescaled xi_f to confirm T_s = 1")
     a = ap.parse_args(argv)
     for test in a.tests:
-        xf, Pg = refine_xsi_f(test, prec=a.prec, method=a.xsi_f_method, verify=a.verify_xsi_f)
-        res = separatrix(test, prec=a.prec, y_end=a.y_end, xsi_f=xf, Pf_guess=Pg)
+        if a.xsi_f_method == "rescale":
+            res = rescale(separatrix(test, prec=a.prec, y_end=a.y_end), M.tight_solver(test).heat_solver)
+        else:
+            xf, Pg = refine_xsi_f(test, prec=a.prec, method=a.xsi_f_method, verify=a.verify_xsi_f)
+            res = separatrix(test, prec=a.prec, y_end=a.y_end, xsi_f=xf, Pf_guess=Pg)
         res["xsi_f_double"] = float(M.tight_solver(test).heat_solver.xsi_f)
         np.savez(path_for(test), **res)
         print(f"  wrote {path_for(test)}  ({res['seconds']:.0f} s)")

@@ -1,0 +1,18 @@
+{
+ "test": "test3",
+ "run": "long_cold_imc1_keepab_ic",
+ "mean_of": [
+  "long_cold_imc_keepab_ic_s51",
+  "long_cold_imc_keepab_ic_s52"
+ ],
+ "packets": {
+  "imc_n_emission": 20000,
+  "imc_n_bath": 20000,
+  "imc_max_census": 50000,
+  "imc_absorption": "implicit",
+  "imc_census_comb": "cells"
+ },
+ "max_dt_rel": 0.00016892222039310845,
+ "max_dm_rel": 4.440892098500626e-16,
+ "command": "uv run python -m test_misalignment.test3_imc_highstats --mean 51 52 --low-noise"
+}

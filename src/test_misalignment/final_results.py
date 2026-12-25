@@ -15,6 +15,7 @@ Run names: <start>_<physics>[_<bath>]
           the solver's one-temperature limit, to t_seed; from its state on with the physics named)
   physics 2T (diffusion, chi = 1) | chi1000 (diffusion, coupling x 1000) | imc1..imc5 (IMC seeds)
   bath    (paper, default) | tcal (temperature-calibrated) | fcal (flux-calibrated)
+          milne (transport runs of the paper since 24 Dec 2026): B_bath x 0.7104/(2/3) = 1.066, SimulationConfig.bath_extrapolation
 
     uv run python -m test_misalignment.final_results --list
     uv run python -m test_misalignment.final_results --run test5 seeded_2T --run test5 seeded_imc1
@@ -117,14 +118,16 @@ EXISTING = {
                                                                     "seeded_chi1000")},
               **{f"seeded_imc{k}": f"misalignment/cu_long/runs/seeded_imc{k}.npz" for k in (1, 2, 3)},
               **{f"cold_imc{k}": f"misalignment/cu_long/runs/cold_imc{k}.npz" for k in (1, 2, 3)},
-              "cold_sn8": "misalignment/cu_long/runs/cold_sn8.npz"},
+              "cold_sn8": "misalignment/cu_long/runs/cold_sn8.npz",
+              **{f"cold_{p}_milne": f"misalignment/cu_long/runs/cold_{p}_milne.npz" for p in ("sn8", "imc1")}},
     "test6": {"cold_2T": "misalignment/al_long/runs/cold_2T.npz",
               "cold_chi1000": "misalignment/al_long/runs/cold_chi1000.npz",
               "seeded_2T": "misalignment/al_long/runs/seeded_2T.npz",
               "seeded_chi1000": "misalignment/al_long/runs/seeded_chi1000.npz",
               **{f"seeded_imc{k}": f"misalignment/al_long/runs/seeded_imc{k}.npz" for k in (1, 2, 3)},
               **{f"cold_imc{k}": f"misalignment/al_long/runs/cold_imc{k}.npz" for k in (1, 2, 3)},
-              "cold_sn8": "misalignment/al_long/runs/cold_sn8.npz"},
+              "cold_sn8": "misalignment/al_long/runs/cold_sn8.npz",
+              **{f"cold_{p}_milne": f"misalignment/al_long/runs/cold_{p}_milne.npz" for p in ("sn8", "imc1")}},
 }
 # Phase C runs (cold, paper / calibrated baths, 300 K, the fine default meshes): the "before"
 PHASE_C = {"test1": "test1_fine", "test2": "test2_fine", "test3": "test3_smooth", "test4": "test4_fine",
@@ -132,6 +135,12 @@ PHASE_C = {"test1": "test1_fine", "test2": "test2_fine", "test3": "test3_smooth"
 PHASE_C_DIRS = {"paper": "imc_vs_diffusion", "tcal": "imc_vs_diffusion_calibrated",
                 "fcal": "imc_vs_diffusion_calibrated_flux"}
 BATH_OF = {"tcal": "calibrated", "fcal": "calibrated_flux"}
+MILNE = 0.710446             # extrapolation length of the Milne problem [mean free paths]; the Marshak condition has 2/3
+
+
+def paper_run(physics: str) -> str:
+    """The run of the paper for this physics: transport (sn8, imc1) with the bath of the Milne problem, diffusion as it is."""
+    return f"{physics}_milne" if physics in ("sn8", "imc1") else physics
 
 
 def solver_masses(test: str, t: float):
@@ -193,6 +202,8 @@ def case_and_config(test: str, name: str, t_end: float | None = None):
     case = replace(base, x_max=x_max, T_initial_Kelvin=T_TARGET, t_sec_end=t_end)
     cfg = dict(store_every=spec.store_every, show_plot=False, energy_diagnostics=True, dt_ramp_max=hc.dt_max,
                bath_drive=BATH_OF.get(bath, "paper"), **ivd.HYDRO_MATCHED)
+    if "milne" in parts[2:]:
+        cfg["bath_extrapolation"] = MILNE
     if start == "relay":
         cfg.update(initial_state_path=str(relay_state(test)))
         case = replace(case, initial_condition="from_state", t_sec_start=spec.t_seed)

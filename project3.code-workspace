@@ -23,7 +23,37 @@
 			"**/.venv/**": true,
 			"**/build/**": true
 		},
-		"python.analysis.indexing": false
+		"python.analysis.indexing": false,
+		"latex-workshop.latex.tools": [
+			{
+				"name": "latexmk (perl)",
+				"command": "C:/Strawberry/perl/bin/perl.exe",
+				"args": [
+					"C:/Users/TLP-001/AppData/Local/Programs/MiKTeX/scripts/latexmk/latexmk.pl",
+					"-pdf",
+					"-interaction=nonstopmode",
+					"-synctex=1",
+					"-file-line-error",
+					"-cd",
+					"%DOC%"
+				],
+				"env": {}
+			}
+		],
+		"latex-workshop.latex.recipes": [
+			{
+				"name": "latexmk (perl)",
+				"tools": [
+					"latexmk (perl)"
+				]
+			}
+		],
+		"latex-workshop.latex.recipe.default": "first",
+		"latex-workshop.latex.outDir": "%DIR%",
+		"latex-workshop.latex.autoBuild.run": "onSave",
+		"latex-workshop.view.pdf.viewer": "tab",
+		"latex-workshop.view.pdf.internal.synctex.keybinding": "ctrl-click",
+		"latex-workshop.synctex.afterBuild.enabled": true
 	},
 	"name": "project3"
 }

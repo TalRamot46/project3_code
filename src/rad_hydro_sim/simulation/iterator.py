@@ -1,3 +1,4 @@
+import copy
 import csv
 import os
 from functools import lru_cache
@@ -808,6 +809,10 @@ def simulate_rad_hydro(
     if (rad_hydro_case.scenario != "hydro_only" and rad_hydro_case.bc_type in ["Marshak", "Marshak_Menahem"]
             and not getattr(rad_hydro_case, "bath_table", None)):
         solver, dimensionless_boundary_flux = get_dimensionless_boundary_flux(rad_hydro_case)
+        extrapolation = getattr(simulation_config, "bath_extrapolation", 2.0 / 3.0)
+        if abs(extrapolation - 2.0 / 3.0) > 1e-12:      # the solver object is cached: change a copy
+            solver = copy.copy(solver)
+            solver.bath_B = solver.bath_B * extrapolation / (2.0 / 3.0)
 
     case_name = rad_hydro_case.title or rad_hydro_case.scenario or "rad_hydro_run"
 

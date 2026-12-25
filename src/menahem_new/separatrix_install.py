@@ -41,7 +41,7 @@ def install(h, npz):
     spl = {"V": CubicSpline(lx, np.log(d["V"])), "P": CubicSpline(lx, np.log(d["P"])),
            "Vp": CubicSpline(lx, np.log(-d["Vp"])), "Pp": CubicSpline(lx, np.log(d["Pp"])),
            "U": CubicSpline(lx, d["U"])}
-    xi_lo, xi_hi = float(d["xi"][0]), float(d["xi"][-1])
+    xi_lo, xi_hi = float(d["xi"][0]) * (1 - 1e-12), float(d["xi"][-1])   # (round-off at y = y_end)
 
     def profiles(self, *, xsi_vec, xsi_f=None, Pf=None):
         xsi_vec = np.asarray(xsi_vec, float)

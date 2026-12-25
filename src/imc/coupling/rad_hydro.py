@@ -103,6 +103,8 @@ class IMCSolver:
             n_emission=config.imc_n_emission, n_bath=config.imc_n_bath,
             max_census=config.imc_max_census, max_events=10**6,
             left_bc="vacuum", right_bc="vacuum",
+            absorption=getattr(config, "imc_absorption", "analog"),
+            census_comb=getattr(config, "imc_census_comb", "global"),
         )
         a, c = self.material.a, self.material.c
         if getattr(case, "bath_table", None):

@@ -13,13 +13,14 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from imc.core import population, sources, transport
+from imc.core import population, population_cells, sources, transport, transport_implicit
 from imc.core.material import PowerLawMaterial
 from imc.core.mesh import Mesh
 from imc.core.particles import Particles
 from imc.core.tallies import EnergyLedger, StepTallies
 
 BC = {"vacuum": transport.VACUUM, "reflecting": transport.REFLECTING}
+KERNEL = {"analog": transport.transport_step, "implicit": transport_implicit.transport_step}
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,12 @@ class IMCSettings:
     left_bc: str = "vacuum"      # the bath, if any, enters through the left face
     right_bc: str = "vacuum"
     fleck_mode: str = "implicit"  # "explicit" sets f = 1 (M2a)
+    absorption: str = "analog"   # "implicit": implicit capture, continuous absorption (transport_implicit.py)
+    census_comb: str = "global"  # "cells": every cell gets its own packets (population_cells.py, M7a)
+
+    def __post_init__(self):
+        if self.absorption not in KERNEL or self.census_comb not in ("global", "cells"):
+            raise ValueError(f"absorption={self.absorption!r}, census_comb={self.census_comb!r}")
 
 
 @dataclass
@@ -83,7 +90,7 @@ def imc_step(
     allp = Particles.concatenate([state.census, emission, bath_parts])
 
     (cx, cmu, cw, ccell, deposited, face_plus, face_minus, track,
-     esc_l, esc_r, n_coll, n_capped) = transport.transport_step(
+     esc_l, esc_r, n_coll, n_capped) = KERNEL[settings.absorption](
         allp.x, allp.mu, allp.w, allp.t, allp.cell,
         mesh.edges, k_a, k_s, fleck, material.c, t1,
         BC[settings.left_bc], BC[settings.right_bc], settings.max_events,
@@ -109,7 +116,11 @@ def imc_step(
         census_before=census_before, census_after=census_after,
         n_particles=allp.size, n_collisions=n_coll, n_capped=n_capped,
     )
-    new_state = IMCState(T_new, population.comb(census, settings.max_census), t1, state.ledger)
+    if settings.census_comb == "cells":
+        kept = population_cells.comb_cells(census, mesh.n_cells, settings.max_census)
+    else:
+        kept = population.comb(census, settings.max_census)
+    new_state = IMCState(T_new, kept, t1, state.ledger)
     new_state.ledger.add(tallies)
     return new_state, tallies
 

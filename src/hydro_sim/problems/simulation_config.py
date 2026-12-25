@@ -137,6 +137,8 @@ class SimulationConfig:
     imc_n_bath: int = 20000          # bath packets per step
     imc_max_census: int = 200000     # comb trigger
     imc_seed: int = 1
+    imc_absorption: str = "analog"  # "implicit": implicit capture (imc/core/transport_implicit.py)
+    imc_census_comb: str = "global"  # "cells": per-cell comb (imc/core/population_cells.py)
     # S_N radiation solver (radiation_solver="sn", src/sn/hydro_step.py; md/plans/full_plan_sn_comparison.md).
     sn_n_mu: int = 16                    # number of ordinates (even)
     sn_quadrature: str = "double-gauss"  # or "gauss"
@@ -160,6 +162,11 @@ class SimulationConfig:
     # follows the T_s(t) the semi-analytic solution imposes), or "calibrated_flux"
     # (a table made so the net energy flux into the slab follows the solution's s(0, t)).
     bath_drive: str = "paper"
+    # Distance [mean free paths] outside the surface at which E_r extrapolates to the value of the bath.  2/3 is the
+    # Marshak condition (diffusion codes: they apply the same condition at the boundary).  A transport code (IMC, S_N)
+    # solves the layer near the surface exactly and needs the constant of the Milne problem, MILNE = 0.710446:
+    # B_bath is multiplied by bath_extrapolation / (2/3) = 1.0657.  Paper, App. C and G.
+    bath_extrapolation: float = 2.0 / 3.0
     # Lagrangian mesh: "default" (make_nodes: uniform for omega = 0, graded for
     # omega != 0) or "uniform_mass" (every cell the same initial mass; planar).
     mesh: str = "default"

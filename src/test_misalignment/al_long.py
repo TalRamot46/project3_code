@@ -9,6 +9,7 @@ Cu (Test 5) the same with LONG_MAT=cu: seeded at 1.5 ns (t/t_eq 7.9, surface 4.1
 
 Runs (30 K target, paper bath, to T_END):
   <start>_<physics>   start: cold (t = 0) | seeded (solver at 2 ns, shock on a face, smeared)
+                      (sn8 too; suffix _milne: B_bath x 1.066, the transport runs of the paper)
                       physics: 2T (chi = 1) | chi1000 (2T, coupling x1000) | imc1..imc3 (IMC, seeds 1-3, 5000 + 5000 packets per step)
 
     python -m test_misalignment.al_long --run cold_2T seeded_2T
@@ -66,7 +67,7 @@ TEXT = {"2T": r"2T diffusion, $\chi$ = 1", "chi1000": r"2T diffusion, $\chi$ = 1
 
 
 def case_and_config(name: str, t_end: float = T_END):
-    start, physics = name.split("_")
+    start, physics, *opt = name.split("_")
     if MAT == "be":
         from test_misalignment import light_analytic_start as L
         L._register()
@@ -75,6 +76,8 @@ def case_and_config(name: str, t_end: float = T_END):
     case = replace(base, x_max=DOMAIN_MASS / base.rho0, T_initial_Kelvin=T_TARGET, t_sec_end=t_end)
     cfg = dict(N=1000, store_every=50, show_plot=False, energy_diagnostics=True, dt_ramp_max=float(os.environ.get("LONG_DTMAX", M.get("dt_max", spec.dt_max))),
                bath_drive="paper", **ivd.HYDRO_MATCHED)
+    if "milne" in opt:                        # B_bath x 1.066 for transport runs (SimulationConfig.bath_extrapolation)
+        cfg["bath_extrapolation"] = 0.710446
     cfg.update(dict(MESH_SEEDED if start == "seeded" else MESH_COLD))
     if start == "seeded":
         case = replace(case, initial_condition="analytic_ablation", t_sec_start=T_SEED)
@@ -131,7 +134,7 @@ def main(argv=None):
     import logging
     logging.disable(logging.INFO)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run", nargs="+", choices=RUNS)
+    ap.add_argument("--run", nargs="+")
     ap.add_argument("--t-end", type=float, default=T_END)
     ap.add_argument("--tag", default="")
     ap.add_argument("--store-every", type=int)

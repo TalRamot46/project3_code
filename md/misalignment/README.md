@@ -1,5 +1,7 @@
 # Misalignment: why IMC and diffusion miss the semi-analytic solver, and what fixes it
 
+**The interactive master guide** (25 Dec 2026): https://claude.ai/artifact/QB7xZksSZ8uxiN9QAAe93D. All derivations, the six tests, the comparison with the runs. Source: `master_guide/` (index.html, tests.json; data from `src/test_misalignment/chain_2026-12-25/export_guide_data.py`). The docs below are the lab notes behind it.
+
 **Start here.** This page is the whole investigation (3–20 Nov 2026) at summary level: the causes, how they were found, and where everything is. The topic docs are numbered by when their question first came up; each elaborates one part of this page without repeating the others, with its figures in place:
 
 | doc | began → last added | elaborates |
@@ -13,6 +15,8 @@
 | [07_final_results.md](07_final_results.md) | 20 Nov | the final protocol (30 K, graded mesh, relay start, late times) and the final tables of every test; `final_results.py`, `final_figures.py` |
 | [08_photon_leakage.md](08_photon_leakage.md) | 24 Nov | Test 3 to 50 ns: no radiative conduction past the front; the shocked region's density error is the adiabat set at shock passage by the early non-equilibrium front (C, quantified); resolution excluded (h/2); the A ↔ ρ, T mapping |
 | [09_omega_memory.md](09_omega_memory.md) | 1 Dec | Why Test 3 (ω = +0.5) keeps the coupling imprint and Test 4 (ω = −0.5) does not: the layer and its t/t_eq are ω-free; ω sets only the shocked mass and the surviving window t·(m_f/m_s)^(1/a); the P_a → entropy kernel R(x), R(0) = 2/(2+k), predicts Test 3's deficit to 0.4 point |
+| [12_closed_chain.md](12_closed_chain.md) | 25 Dec | **The closed chain**: from t/t_eq and Pi - 1 to the lag and the density error through one function phi(t); what is exact, calculated and fitted |
+| [10_causes_all_tests.md](10_causes_all_tests.md) | 24 Dec | **The short answer for all six tests**: the shock lag divided among patching, equilibration and transport; what is not a cause, checked in every test and not only in Test 3; what is still open in the theory |
 
 **The answer in four lines.**
 1. The codes are right. IMC and diffusion agree with each other, and the hydro reproduces the solver's own shock to 0.1% when given the same problem.
@@ -106,9 +110,19 @@ Paths relative to `src/rad_hydro_sim/` unless they start with `src/`.
 - Report Tests 5–6 as the limit of the one-temperature solution, and Test 4 as the limit of the patch.
 - Compare IMC with the solver where both hold: Au seeded or at χ = 100, Al seeded at 2 ns at late times.
 
+- **In the paper since 24 Dec 2026** (green, waiting for approval): Sec. V, "Validity of the solution", treats Π − 1 (cause B) and t/t_eq (causes A and C) as the two parameters of the solution. Code: `src/paper_validity.py` (`--table` prints every number). The paper evaluates t_eq at y = m/m_f = 0.05, which gives nearly the median over the hot plasma of the tables here: 7.0 in gold at 0.1 ns (here 6.7), 82 at 2 ns (79), 7.5 in Al at 2 ns (7.5). Its condition for equilibrium is the same, t/t_eq ≳ 7: 0.1 ns in gold, 1.2 ns in Cu, 1.9 ns in Al.
+- New there: t/t_eq = K 𝒯² exactly at a fixed y; the shock lag beyond the χ = 1000 run is 0.25 (t/t_eq)^(-2/3) within 20% in the uniform tests (0.18 in Test 3, 0.16 in Test 4). `results/final/test2/runs/cold_chi1000.npz` was missing and was rerun (same configuration, 244410 steps).
+
+- **Checked against Sec. V, 24 Dec 2026.** Same causes and mechanisms. Differences to know about:
+  - *Definitions.* Here 𝒯 counts only plasma hotter than T_s/2 (gold at 2 ns: 8.8); the paper integrates the whole layer (11.7). t/t_eq: median here, y = 0.05 in the paper (same values to 5%).
+  - *Correction to [01 § 2](01_surface_equilibrium.md).* "t/t_eq is 𝒯 times a factor O(1)" is not right: t/t_eq ∝ 𝒯². With the tables here, t/t_eq = 1.02 𝒯² for gold from 10 ps to 2 ns.
+  - *Front pressure* of the χ = 1000 runs, extrapolated to the front, at 2 ns: 1.015, 1.126, 1.016 and 1.005 p_f in Tests 1, 4, 5 and 6 (Π = 1.027, 1.201, 1.030, 1.059): between p_f and Π p_f, as in [02 § 2](02_patching.md).
+  - *Drive deficit*, χ = 1 over χ = 1000, is nearly one function of t/t_eq (y = 0.05) in gold, Cu and Al: 0.92-0.93 at 2.5, 0.96-0.985 at 7, above 0.99 beyond 20.
+  - *Tail of the kernel R(x)* ([09 § 4](09_omega_memory.md), measured x^-0.55 to x^-0.59): conservation of the missing momentum gives x^-(1+τ_s) = x^-0.552.
+
 ## 8. Open
 
-- IMC's velocity −1% and shock −0.6%, with equal starts, unchanged by 4× packets.
+- ~~IMC's velocity −1% and shock −0.6%, with equal starts, unchanged by 4× packets.~~ Transport, not noise: S8 gives the same. 55-70% of it is the diffusion coefficient 2/3 in the bath, where transport needs 0.7104 ([10](10_causes_all_tests.md), 24 Dec).
 - The pressure-to-entropy lag is described, not derived. [08 § 4](08_photon_leakage.md) quantifies it (the created entropy follows the front pressure retarded by 0.525 t, to 2–3 %); the kernel of the linearised self-similar piston is measured in [09 § 4](09_omega_memory.md) (step response R(x); R(0) = 2/(2+k) exactly; closed form still open).
 - IMC's own leakage past the front (net-flux tally). Late IMC: rerun from the 2 ns checkpoints with the ablated layer left unmerged ([08 § 6](08_photon_leakage.md)).
 - 1T energy conservation is not measured; the 1T run was not repeated on the fine mesh.

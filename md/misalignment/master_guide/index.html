@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Misalignment master guide</title>
+<meta name="claude:search" content="Interactive master guide to why simulations of a radiation-driven ablation shock miss the patched self-similar solution. Derives the shock lag and the density error step by step from one function, the deficit of the front pressure, and its two causes, the patching and the slow equilibration. Live plots, six test cases, comparison with diffusion and transport runs, symbols and equation map.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* Two causes, two colours everywhere: patching = teal, equilibration = vermilion. Deep petrol hero, white page. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1618);--ink:light-dark(#14201f,#e6eeec);--mute:light-dark(#4f5f5d,#a0b2af);--zone:light-dark(#edf3f1,#172124);--line:light-dark(#c9d6d3,#304144);--pat:light-dark(#0a736e,#46c9bf);--eq:light-dark(#c63a14,#ff8460);--tr:light-dark(#6a6394,#b3abe0);--link:light-dark(#0a5f9e,#7cc0f2);--t1:light-dark(#2a78d6,#6aa9f5);--t2:light-dark(#12915f,#3fcf97);--t3:light-dark(#b57900,#eab042);--t4:light-dark(#d03b3b,#ff7f7a);--t5:light-dark(#4a3aa7,#a99bff);--t6:light-dark(#1b1b1b,#f1f1f1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+h1,h2,h3,h4,button,select,label,nav,th,.ui{font-family:Archivo,"Helvetica Neue",Arial,sans-serif}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;margin:0 0 14px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}h2{font-size:clamp(26px,3vw,36px);line-height:1.12;margin:0 0 14px;font-weight:700;text-wrap:balance}h3{font-size:20px;line-height:1.25;margin:34px 0 8px;font-weight:600}h4{font-size:16px;margin:22px 0 4px;font-weight:600}
+p,ul,ol{margin:0 0 14px;max-width:70ch}li{margin-bottom:5px}a{color:var(--link)}small,.small{font-size:14.5px;line-height:1.5;color:var(--mute)}
+.pat{color:var(--pat);font-weight:600}.eq{color:var(--eq);font-weight:600}.tr{color:var(--tr);font-weight:600}
+table{border-collapse:collapse;font-size:15.5px;line-height:1.4;margin:6px 0 18px;width:100%}th{font-weight:600;font-size:14px;text-align:start;border-bottom:2px solid var(--ink);padding:6px 10px 6px 0;vertical-align:bottom}td{border-bottom:1px solid var(--line);padding:7px 10px 7px 0;vertical-align:top}.num td:not(:first-child),.num th:not(:first-child){text-align:end;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}.katex{font-size:1.1em}.katex-display{max-width:76ch;overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:14px 0}
+button,select{font-size:15px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--eq)}:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:640px){body{font-size:16.5px}table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font:600 13px Archivo,sans-serif;color:var(--mute)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+
+<style>
+.hero{background:#0f2f2f;color:#f1f7f5;padding:clamp(28px,4vw,52px) max(5vw,16px)}.hero>div{max-width:1240px;margin:auto}.hero p{max-width:66ch;color:#d3e2de}
+.hero button{background:transparent;color:#f1f7f5;border-color:#4d7170}.hero button[aria-pressed=true]{background:#f1f7f5;color:#0f2f2f;border-color:#f1f7f5}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hero .time{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin:8px 0 4px;max-width:720px}.hero output{font:600 18px Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#strip{width:100%;height:250px;display:block;margin:10px 0 6px}
+.chain{display:grid;grid-template-columns:1.1fr 1fr 1.25fr;gap:14px 34px;margin-top:14px;font-family:Archivo,sans-serif}.chain>div{border-top:3px solid #6f908e;padding-top:8px;position:relative}.chain b{display:block;font-size:clamp(22px,2.6vw,32px);line-height:1.15;font-variant-numeric:tabular-nums}.chain span{display:block;font-size:14.5px;line-height:1.4;color:#c4d6d2}.chain .p{border-color:#46c9bf}.chain .e{border-color:#ff8460}.chain .mid{grid-row:1/3;grid-column:2;border-color:#f1f7f5;align-self:center}.chain .p{grid-column:1}.chain .e{grid-column:1}.chain .l,.chain .d{grid-column:3}.chain .l{grid-row:1}.chain .d{grid-row:2}
+.chain .p::after,.chain .e::after,.chain .mid::after{content:"→";position:absolute;right:-28px;top:10px;font-size:22px;color:#9fbab6}
+@media(max-width:640px){.chain{grid-template-columns:minmax(0,1fr)}.chain>div{grid-column:1!important;grid-row:auto!important}.chain>div::after{display:none}}
+#warn{min-height:1.5em;color:#ffc2ad;font:500 14.5px Archivo,sans-serif;margin:8px 0 0}
+</style>
+<header class="hero"><div>
+<h1>Why the simulations miss the solution</h1>
+<p>The solution pushes its shock with a pressure that a simulation does not reach. The shock of the simulation therefore lags behind, and the matter behind it is too dense. Choose a test and move the time: the strip shows both errors to scale, and the numbers below show where they come from.</p>
+<div class="row" id="hTests" role="group" aria-label="Test"></div>
+<div class="time"><label for="hT" style="position:absolute;left:-9999px">Time</label><input type="range" id="hT" min="-1" max="1.7" step="0.01" value="0.301"><output id="hTo" for="hT">2 ns</output></div>
+<svg id="strip" role="img" aria-label="Solution and simulation in the mass coordinate, to scale"></svg>
+<div class="chain">
+<div class="p"><span>Cause 1, the patching: Π − 1</span><b id="cP"></b><span id="cPs"></span></div>
+<div class="e"><span>Cause 2, the equilibration: t / t<sub>eq</sub></span><b id="cE"></b><span id="cEs"></span></div>
+<div class="mid"><span>One quantity: φ, the missing part of the front pressure now</span><b id="cF"></b><span>Its whole history sets the two errors.</span></div>
+<div class="l"><span>Shock lag</span><b id="cL"></b><span id="cLs"></span></div>
+<div class="d"><span>Density error, oldest shocked matter</span><b id="cD"></b><span id="cDs"></span></div>
+</div><p id="warn" role="status"></p>
+</div></header>
+
+<style>
+.page{display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;max-width:1240px;margin:auto;padding:0 max(3vw,16px)}
+#toc{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:34px 0;font-size:14.5px}#toc a{display:block;color:var(--mute);text-decoration:none;padding:5px 0 5px 12px;border-left:3px solid var(--line);line-height:1.3}#toc a.on{color:var(--ink);border-color:var(--eq);font-weight:600}
+main section{padding:clamp(34px,4.5vw,60px) 0;border-bottom:1px solid var(--line)}
+@media(max-width:980px){.page{display:block}#toc{display:flex;gap:4px;overflow-x:auto;max-height:none;padding:8px 0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}#toc a{flex:none;border:0;padding:10px}#toc a.on{box-shadow:inset 0 -3px var(--eq)}}
+.key{background:var(--zone);padding:16px 20px;margin:18px 0;max-width:76ch}.key p:last-child,.key .katex-display:last-child{margin-bottom:0}
+.steps{list-style:none;counter-reset:s;padding:0;max-width:76ch}.steps>li{counter-increment:s;position:relative;padding:0 0 10px 44px;margin:0}.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font:600 14px/28px Archivo,sans-serif;text-align:center}.steps>li:not(:last-child)::after{content:"";position:absolute;left:13px;top:34px;bottom:-2px;width:2px;background:var(--line)}.steps b.h{font-family:Archivo,sans-serif;font-weight:600;display:block}
+.lab{background:var(--zone);padding:18px 20px;margin:20px 0}.lab h4{margin-top:0;font-size:18px}.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 24px;margin:6px 0 10px}.ctl label{font-size:14.5px;font-weight:500;display:block}.ctl output{font-weight:700;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:18px 26px}figure{margin:20px 0}figcaption{font-size:15px;line-height:1.5;color:var(--mute);max-width:78ch;margin-top:6px}figcaption b{color:var(--ink)}
+.ch{position:relative;width:100%}.ch svg{display:block;width:100%;overflow:visible}.ch text{font:500 13px Archivo,sans-serif;fill:var(--mute)}.ch .al{fill:var(--ink)}.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font:500 13px/1.35 Archivo,sans-serif;padding:5px 8px;border-radius:3px;white-space:nowrap;opacity:0;z-index:3}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font:500 14px Archivo,sans-serif;margin:4px 0}.lg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}.lg i.d{border-top-style:dashed}.lg i.o{width:10px;height:10px;border:0;border-radius:50%}
+.read{font:600 15.5px/1.45 Archivo,sans-serif;font-variant-numeric:tabular-nums;margin:8px 0 0;max-width:none}
+details{border-bottom:1px solid var(--line);max-width:76ch}summary{cursor:pointer;padding:12px 0;font:600 16px/1.4 Archivo,sans-serif}details>div{padding-bottom:12px}
+</style>
+<div class="page"><nav id="toc" aria-label="Sections"></nav><main>
+
+<section id="compared"><h2>What is compared, and how the causes are separated</h2>
+<p>A strong radiation source heats the surface of a target. The heated matter evaporates toward the source (the <b>ablated region</b>), and its recoil pushes a shock into the cold matter (the <b>shocked region</b>). We follow both in the mass coordinate \(m\), the mass per area measured from the surface. The heat front is at \(m_f(t)\) and the shock at \(m_s(t)\).</p>
+<p><b>The solution</b> is self-similar and simplified in two ways. It solves the two regions separately and glues them at the heat front (the <span class="pat">patching</span>), and it gives the matter and the radiation one temperature (the assumption of <span class="eq">equilibrium</span>). <b>The simulations</b> make neither simplification.</p>
+<p>The misalignment has two parts that last:</p>
+<div class="key"><p><b>Shock lag</b>, the fraction of the mass that the shock has not reached yet: \(\;\ell_s=1-m_s^{\rm sim}/m_s\).</p><p><b>Density error</b> of the shocked matter: \(\;\rho^{\rm sim}/\rho-1\), at the same mass \(m\).</p></div>
+<h3>Four calculations, each one step apart</h3>
+<p>The runs differ from each other in one property at a time, so each difference isolates one cause.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Calculation</th><th>What it assumes</th><th>What the difference from the line above shows</th></tr></thead><tbody>
+<tr><td>Solution</td><td>Patched regions, one temperature</td><td></td></tr>
+<tr><td>One-temperature run</td><td>Full motion of the front. The matter–radiation coupling is multiplied by 1000, so that both have one temperature.</td><td><span class="pat">Patching</span></td></tr>
+<tr><td>Diffusion run</td><td>The physical coupling: two temperatures</td><td><span class="eq">Equilibration</span></td></tr>
+<tr><td>Transport run (S<sub>N</sub>, IMC)</td><td>Photons with directions instead of diffusion</td><td><span class="tr">Transport</span>, mainly the bath temperature</td></tr></tbody></table></div>
+<p>All runs start cold, at 30 K, at \(t=0\). The one-temperature run and the diffusion run have the same patching error, so it cancels when we compare them.</p>
+<p class="small"><b>Percentage points.</b> A lag of 6.0% that is made of 1.5% from one cause and 4.5% from another is a sum of percentage points. “4.5% of the lag” would be a different and much smaller thing.</p>
+<h3>Are these two the only errors?</h3>
+<p>In the shocked region they are the only two that <i>last</i>. This is copper, the diffusion run compared with the one-temperature run (median over the shocked matter):</p>
+<div class="scroll"><table class="num"><thead><tr><th>Time</th><th>Pressure</th><th>Velocity</th><th>Density</th><th>Temperature</th></tr></thead><tbody><tr><td>2 ns</td><td>−2.2%</td><td>−1.3%</td><td>+6.6%</td><td>−5.6%</td></tr><tr><td>49 ns</td><td>−0.1%</td><td>0.0%</td><td>+2.2%</td><td>−1.4%</td></tr></tbody></table></div>
+<p>The pressure and the velocity recover. The density and the temperature do not, and they are one error, not two (<a href="#density">see the density error</a>). The ablated region has an error of its own: in the diffusion runs it is denser than the solution by up to 12% between 0.1 and 1 mg/cm², and by up to 22% closer to the surface.</p>
+</section>
+
+<section id="channel"><h2>Everything passes through the front pressure</h2>
+<p>The shocked matter is cold and opaque. No radiation enters it. It feels the hot side only through the pressure at the heat front, exactly like a gas in front of a piston. So every error of the shocked region is an error of that pressure, now or in the past.</p>
+<div class="key"><p>Definition. \(\phi(t)\) is the fraction by which the pressure at the heat front of a simulation is lower than the pressure that drives the shock of the solution:</p>$$\phi(t)=1-\frac{p^{\rm sim}_{\rm front}(t)}{p^{\rm solution}_{\rm driving}(t)}$$</div>
+<p><b>How we know that nothing else matters.</b> We simulated the shocked region alone, without radiation, and gave it only the front mass and the front pressure of each run. This reproduces the shock of the one-temperature, diffusion and S<sub>N</sub> runs of all six tests at 2 ns to 0.1 percentage points.</p>
+<p>The rest of the guide has two halves. First, what a given \(\phi(t)\) does to the shocked region (the lag and the density error). Then, where \(\phi(t)\) comes from (the two causes).</p>
+</section>
+
+<section id="lag"><h2>From the front pressure to the shock lag</h2>
+<p>The idea in one line: <b>the shocked matter carries the momentum that the front pressure gave it. Less pressure, less momentum, a shock that is behind.</b></p>
+<ol class="steps">
+<li><b class="h">Newton’s law for the shocked region</b>The matter ahead of the shock is at rest and its pressure is negligible. The only force per area is the front pressure, so the momentum is its impulse \(J\): $$\int u\,dm=J(t),\qquad J(t)=\int_0^t p\,dt'$$</li>
+<li><b class="h">The velocity is nearly uniform</b>In the solution the mean velocity of the shocked region is 0.92–0.99 of the velocity \(u_s\) just behind the shock. We replace the integral by \(m_su_s\approx J\).</li>
+<li><b class="h">Strong shock relations</b>The shock moves with speed \(D\) into matter of density \(\rho_0\). Mass, momentum and energy across it are \(\rho_1(D-u_s)=\rho_0D\), \(p_1=\rho_0Du_s\) and \(e_1=u_s^2/2\), with \(p=(\gamma-1)\rho e\). Solving them gives $$u_s=\frac{2D}{\gamma+1},\qquad \frac{\rho_1}{\rho_0}=\frac{\gamma+1}{\gamma-1},\qquad p_1=\frac{2\rho_0D^2}{\gamma+1}$$ The density jump does not depend on the strength of the shock. This matters later.</li>
+<li><b class="h">The swept mass</b>The shock sweeps \(\dot m_s=\rho_0D\). Therefore \(u_s=\dfrac{2\,\dot m_s}{(\gamma+1)\,\rho_0(m_s)}\).</li>
+<li><b class="h">The initial density in the mass coordinate</b>For \(\rho_0\propto x^{-\omega}\), the mass is \(m\propto x^{1-\omega}\), so that $$\rho_0(m)=B\,m^{-n},\qquad n=\frac{\omega}{1-\omega}$$</li>
+<li><b class="h">Insert and integrate</b>\(m_su_s=J\) becomes \(m_s^{1+n}\,\dot m_s=\tfrac12(\gamma+1)B\,J\). Integrating over time, with \(I(t)=\int_0^tJ\,dt'\): $$\frac{m_s^{2+n}}{2+n}=\frac{\gamma+1}{2}B\,I\quad\Rightarrow\quad m_s\propto I^{\,b},\qquad b=\frac{1}{2+n}=\frac{1-\omega}{2-\omega}$$ This gives the exact power of time of the solution. Its prefactor is low by 0.5–5%, because of step 2.</li>
+<li><b class="h">Compare a simulation with the solution</b>Both have the same target, so \(B\) and the small error of the prefactor cancel in the ratio: $$\frac{m_s^{\rm sim}}{m_s}=\Big(1-\frac{\Delta I}{I}\Big)^{b}\approx1-b\,\frac{\Delta I}{I}\quad\Rightarrow\quad \ell_s=b\,\frac{\Delta I}{I}$$ The factor \(b\) is 1/2 in a uniform target, 1/3 in Test 3 and 3/5 in Test 4.</li>
+<li><b class="h">Write it with φ</b>The missing pressure is \(p\,\phi\). Hence \(\Delta J=\int_0^tp\,\phi\,dt'\), and exchanging the order of the double integral, \(\Delta I=\int_0^t(t-t')\,p\,\phi\,dt'\). In the solution \(p\propto t^{\tau_s}\), so \(J=\dfrac{p\,t}{1+\tau_s}\) and \(I=\dfrac{p\,t^2}{(1+\tau_s)(2+\tau_s)}\). With \(t'=zt\), the two missing fractions are averages of \(\phi\) over the past: $$\bar\phi_1=\frac{\Delta J}{J}=(1+\tau_s)\int_0^1\phi(zt)\,z^{\tau_s}dz$$ $$\bar\phi_2=\frac{\Delta I}{I}=(1+\tau_s)(2+\tau_s)\int_0^1\phi(zt)\,z^{\tau_s}(1-z)\,dz$$</li>
+</ol>
+<div class="key"><p><b>Result.</b> The lag is an average of \(\phi\) over the whole history, times a number that depends only on the shape of the target:</p>$$\boxed{\;\ell_s(t)=\frac{1-\omega}{2-\omega}\;\bar\phi_2(t)\;}$$</div>
+<p>The weight \(z^{\tau_s}(1-z)\) is zero at the present (\(z=1\)): a pressure that is missing right now has not moved the shock yet. For \(\tau_s=-0.45\) it grows toward early times. The early history counts.</p>
+</section>
+
+<section id="density"><h2>From the front pressure to the density error</h2>
+<p>The idea in one line: <b>a weak shock gives the right density but too little entropy. When the pressure recovers, the entropy does not, and the matter ends up too dense.</b></p>
+<ol class="steps">
+<li><b class="h">What the shock writes into each element</b>Use the entropy function \(\Sigma=p\,\rho^{-\gamma}\). Behind a strong shock \(p\propto\rho_0D^2\) and \(\rho\propto\rho_0\), so \(\Sigma\propto\rho_0^{\,1-\gamma}D^2\).</li>
+<li><b class="h">It is frozen</b>No radiation enters the shocked region, and sound does not change entropy. In the runs the entropy of an element changes by less than 0.2% after the shock has passed.</li>
+<li><b class="h">Compare at the same mass</b>The element \(m\) has the same \(\rho_0\) in both calculations, so \(\Sigma^{\rm sim}/\Sigma=(D^{\rm sim}/D)^2\). Since \(D=\dot m_s/\rho_0\), we need the ratio of the mass rates <i>at the same mass</i>, not at the same time.</li>
+<li><b class="h">The delay</b>With \(m_s\propto t^{a_s}\), the solution reaches the element at \(t_s\) and the simulation at \(t_s+\delta\), where \((1+\delta/t_s)^{a_s}(1-\ell_s)=1\), that is, \(\delta/t_s=\ell_s/a_s\).</li>
+<li><b class="h">Two small factors</b>At equal times, \(\dot m_s^{\rm sim}=\dot m_s\big[1-\ell_s-\tfrac{1}{a_s}\tfrac{d\ell_s}{d\ln t}\big]\). During the delay \(\dot m_s\propto t^{a_s-1}\) changes by \(1+(a_s-1)\ell_s/a_s\). Their product is $$\frac{D^{\rm sim}}{D}=1-\frac1{a_s}\Big(\ell_s+\frac{d\ell_s}{d\ln t}\Big)_{t_s}\quad\Rightarrow\quad\frac{\Sigma^{\rm sim}}{\Sigma}=1-\frac2{a_s}\Big(\ell_s+\frac{d\ell_s}{d\ln t}\Big)_{t_s}$$</li>
+<li><b class="h">Insert the lag</b>From the definitions, \(d\bar\phi_2/d\ln t=(2+\tau_s)(\bar\phi_1-\bar\phi_2)\), and \(a_s=b\,(2+\tau_s)\). The bracket becomes \(b\,[(2+\tau_s)\bar\phi_1-(1+\tau_s)\bar\phi_2]\).</li>
+<li><b class="h">Back to the density</b>By definition \(\rho=(p/\Sigma)^{1/\gamma}\). The low entropy makes the matter too dense. A pressure that is still too low now, by \(\phi(t)\), makes it a little less dense: $$\frac{\rho^{\rm sim}}{\rho}=\Big[\frac{1-\phi(t)}{\Sigma^{\rm sim}/\Sigma}\Big]^{1/\gamma}$$</li>
+</ol>
+<div class="key"><p><b>Result.</b> The first term is the entropy. It depends on \(\phi\) up to the moment \(t_s\) at which the element was shocked, and never changes afterwards. The second term is the pressure that is still missing now:</p>$$\boxed{\;\frac{\rho^{\rm sim}}{\rho}-1=\frac2\gamma\Big[\bar\phi_1-\frac{1+\tau_s}{2+\tau_s}\,\bar\phi_2\Big]_{t_s}-\frac{\phi(t)}{\gamma}\;}$$ $$t_s=t\Big(\frac{m}{m_s}\Big)^{1/a_s}$$<p>For the equilibration the second term soon vanishes, and Eq. (92) of the paper leaves it out. For the patching it does not vanish, because \(\Pi-1\) falls slowly.</p></div>
+<p><b>A quick check.</b> For a constant \(\phi\), both averages equal \(\phi\), and the first term is \(2\phi/[\gamma(2+\tau_s)]\), which is about \(\phi\). Matter that was shocked while the pressure was 16% too low is about 16% too dense once the pressure has recovered.</p>
+<h3>Why density and temperature are one error</h3>
+<p>From \(e=fT^\beta v^{\mu}\) and \(p=(\gamma-1)e/v\), at a given pressure \(T\propto v^{(1-\mu)/\beta}\). With \(v\propto\Sigma^{1/\gamma}\), \(T^{\rm sim}/T=(\Sigma^{\rm sim}/\Sigma)^{(1-\mu)/(\beta\gamma)}\). In gold the power is 0.43. In Test 3 an entropy that is 18% too low gives a density 17% too high and a temperature 8% too low.</p>
+<h3>Why the pressure recovers and the entropy does not</h3>
+<p>Sound tells the shocked matter that the front pressure has changed. A sound wave crosses the region in a fixed fraction of \(t\). The mass flux of sound behind a strong shock is \(\rho_1c_1=\rho_0D/M_2\) with \(M_2=\sqrt{(\gamma-1)/(2\gamma)}\), so the crossing time is about \(m_s/(\rho_1c_1)=M_2\,t/a_s\).</p>
+<div class="scroll"><table class="num"><thead><tr><th>Crossing time / t</th><th>Test 1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody><tr><td>Estimate M₂/aₛ</td><td>0.41</td><td>0.34</td><td>0.61</td><td>0.34</td><td>0.48</td><td>0.43</td></tr><tr><td>Exact profile, 2 ns</td><td>0.56</td><td>0.34</td><td>0.53</td><td>0.36</td><td>0.62</td><td>0.48</td></tr></tbody></table></div>
+<p>So the pressure follows the front pressure of the recent past, and a deficit of the first 0.1 ns is forgotten by 2 ns. The entropy has no such messenger.</p>
+<h3>The two memories are separate</h3>
+<p>Three simulations of the shocked region alone show it. The first number is for Test 3, the second for Test 1, both at 2 ns.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>What we did</th><th>Extra lag (points)</th><th>Density of the matter shocked before 0.1 ns</th></tr></thead><tbody><tr><td>Pressure 15% too low before 0.1 ns</td><td>1.6 / 2.5</td><td>18% / 18% too high</td></tr><tr><td>The same, and the lost impulse given back right after</td><td>0.16 / 0.26</td><td>still 16% / 14% too high</td></tr><tr><td>Only the entropy lowered by hand</td><td>0.01 / 0.04</td><td>17% / 17% too high</td></tr></tbody></table></div>
+<p><b>The lag remembers the momentum. The density remembers the entropy.</b></p>
+</section>
+
+<section id="history"><h2>Two simple histories, and a lab for any history</h2>
+<p>Two limits cover most of what happens in the tests. Both are the averages above, worked out for a simple \(\phi\).</p>
+<div class="two"><div><h3 class="pat">φ falls slowly: the lag follows it</h3><p>Take \(\phi\propto t^{-q}\) with \(q<1+\tau_s\). The average of a power is the same power times a number:</p>$$\ell_s=b\,\frac{(1+\tau_s)(2+\tau_s)}{(1+\tau_s-q)(2+\tau_s-q)}\,\phi(t)$$<p>Only the present \(\phi(t)\) seems to matter, but the fraction in front <i>is</i> the averaging. This is the patching: \(\Pi-1\) falls only as \(t^{-0.19}\) to \(t^{-0.27}\).</p></div>
+<div><h3 class="eq">φ falls fast: the lag remembers</h3><p>If \(q>1+\tau_s\), the integral is dominated by early times. The lost impulse \(\Delta J\) stops growing, \(\Delta I\approx\Delta J\,t\), and \(I=Jt/(2+\tau_s)\):</p>$$\ell_s=b\,(2+\tau_s)\,\frac{\Delta J}{J(t)}\;\propto\;t^{-(1+\tau_s)}$$<p>The loss is never recovered, but it becomes a smaller part of the total. This is the equilibration.</p></div></div>
+<p>In the second case the pressure has recovered, and the density error follows from today’s lag alone: \(\dfrac{\rho^{\rm sim}}{\rho}-1\approx\dfrac{-2\tau_s}{\gamma a_s}\,\ell_s(t)\Big(\dfrac{m}{m_s}\Big)^{-(1+\tau_s)/a_s}\). It is largest next to the heat front, in the matter that was shocked first. If \(\tau_s=0\) it vanishes: the shock is only delayed and moves at the right speed.</p>
+<div class="lab"><h4>Lab: choose a history of the pressure</h4>
+<div class="row" id="labKind" role="group" aria-label="History"></div>
+<div class="ctl"><div id="labQw"><label for="labQ">Power q of the decay: <output id="labQo"></output></label><input type="range" id="labQ" min="0" max="1.6" step="0.02" value="0.26"></div><div><label for="labT">Look at the density at time: <output id="labTo"></output></label><input type="range" id="labT" min="-1.3" max="1.7" step="0.02" value="0.3"></div></div>
+<div class="two"><div><div class="lg"><span><i style="color:var(--ink)"></i>Pressure deficit φ</span><span><i style="color:var(--t1)"></i>Shock lag</span></div><div class="ch" id="labA"></div></div><div><div class="lg"><span><i style="color:var(--t4)"></i>Density error now</span><span><i class="d" style="color:var(--t4)"></i>Once the pressure has recovered</span></div><div class="ch" id="labB"></div></div></div>
+<p class="read" id="labR"></p><p class="small">Uniform gold target with the exponents of Test 1: τₛ = −0.448, aₛ = 0.776, γ = 1.25. In the power law, φ is 10% at 1 ns and is not allowed above 20%.</p></div>
+</section>
+
+<section id="patching"><h2 class="pat">Cause 1. The patching, and how ρ₀ sets Π − 1</h2>
+<p>The ablated region does not know the initial density: \(\rho_0\) does not appear in its equations. So \(p_f(t)\) and \(m_f(t)\) are identical in Tests 1, 3 and 4. What differs is how the solution <i>uses</i> \(p_f\).</p>
+<p>The solution puts the piston at \(m=0\). In reality the ablation pressure acts at the heat front, \(m=m_f\). The matter between 0 and \(m_f\) is counted twice, once as ablated plasma and once as shocked matter. At \(m_f\) the pressure of the shocked solution is not \(p_f\) but \(\Pi p_f\):</p>
+$$\Pi(t)=\frac{p_{\rm sh}(m_f,t)}{p_{\rm sh}(0,t)}$$
+<ol class="steps">
+<li><b class="h">Why the pressure changes with depth</b>Newton’s law inside the shocked region is \(\partial p/\partial m=-\partial u/\partial t\). If the matter slows down, the pressure rises toward the shock. If its velocity is constant, the pressure is flat.</li>
+<li><b class="h">From 0 to m<sub>f</sub></b>For a thin layer, \(p(m_f)-p_f\approx-m_f\,\dfrac{du_0}{dt}\), where \(u_0\) is the velocity of the piston.</li>
+<li><b class="h">How fast the piston slows down</b>\(u\propto\dot m_s/\rho_0(m_s)\) and \(m_s\propto t^{a_s}\) give \(u_0\propto t^{\,n_u}\) with $$n_u=\frac{a_s}{1-\omega}-1=\frac{\omega+\tau_s}{2-\omega}$$ so that \(du_0/dt=n_u\,u_0/t\).</li>
+<li><b class="h">Replace the velocity by the pressure</b>The momentum law is \(m_su_0\approx J=p_ft/(1+\tau_s)\), hence \(u_0/t\approx p_f/[(1+\tau_s)m_s]\).</li>
+</ol>
+<div class="key"><p><b>Result.</b> The density profile enters twice: through the slowing down (first factor) and through the swept mass \(m_s\) (second factor).</p>$$\boxed{\;\Pi-1\;\approx\;-\frac{\omega+\tau_s}{(2-\omega)(1+\tau_s)}\;\frac{m_f}{m_s}\;}$$<p>It vanishes for \(\omega=-\tau_s\), where the shocked matter keeps a constant velocity.</p></div>
+<div class="scroll"><table class="num"><thead><tr><th>At 2 ns</th><th>ω</th><th>First factor</th><th>m<sub>f</sub>/m<sub>s</sub></th><th>Formula</th><th>Exact Π − 1</th></tr></thead><tbody id="piTab"></tbody></table></div>
+<div class="lab"><h4>Lab: pressure across the shocked region</h4>
+<div class="row" id="omD" role="group" aria-label="Drive"></div>
+<div class="ctl"><div><label for="omW">Density profile ω: <output id="omWo"></output></label><input type="range" id="omW" min="-0.6" max="0.7" step="0.05" value="0"></div><div><label for="omY">Mass ratio m<sub>f</sub>/m<sub>s</sub>: <output id="omYo"></output></label><input type="range" id="omY" min="0.005" max="0.35" step="0.005" value="0.07"></div></div>
+<div class="ch" id="omA"></div><p class="read" id="omR"></p><p class="small">ω &gt; 0: dense at the surface (Test 3). ω &lt; 0: dilute at the surface (Test 4). The gray strip is the mass that is counted twice. In a real target the mass ratio also changes with ω; here you move them separately.</p></div>
+<h3>From Π − 1 to the lag, and where 0.6 comes from</h3>
+<p>If the front of a simulation pressed with exactly \(p_f\), then \(\phi=\Pi-1\). The slow formula then gives a lag of 1.2, 0.7, 1.1 and 1.0 times \((\Pi-1)\) in Tests 1, 2, 5 and 6, with no fit. A simulation of the shocked region alone, with a piston at \(m_f\) that presses with \(p_f\), gives 1.0, 0.7, 1.0 and 0.8.</p>
+<p>The one-temperature runs give only 0.5–0.6 in Tests 1, 5 and 6. The reason is that the heat front slows down. The ablated layer moves with it, and its inertia keeps pushing. The front pressure is therefore above \(p_f\) by 0.3–0.4 \((\Pi-1)\), and only the rest is missing:</p>
+$$\phi_{\rm patching}\approx0.6\,(\Pi-1)$$
+<p>The theory gives the size. The number 0.6 is measured in the runs.</p>
+<figure><div class="lg" id="lgA"></div><div class="ch" id="fA"></div><figcaption><b>The patching alone.</b> Lag of the one-temperature runs, which have no other error, against |Π − 1|. Each line is one test, and time runs to the left. Large symbols: 2 ns. The gray band is 0.5–1 times |Π − 1|. Test 3 stands apart because its Π − 1 is practically zero, and what remains is numerical error. (Fig. 18a of the paper.)</figcaption></figure>
+</section>
+
+<section id="equilibration"><h2 class="eq">Cause 2. The equilibration, and what t/t<sub>eq</sub> means</h2>
+<p>Radiation heats the matter only by being absorbed, and this takes time. As long as the matter lags behind, it is colder than the radiation.</p>
+<h3>The equilibration time</h3>
+<ol class="steps">
+<li><b class="h">Power gained</b>One gram absorbs \(c\kappa_RE_r\) and emits \(c\kappa_RaT^4\). If the matter is colder than the radiation by a small \(\Delta T\), the net gain is \(4ac\,\kappa_RT^3\Delta T\).</li>
+<li><b class="h">Energy missing</b>To close the gap it needs \((\partial e/\partial T)_\rho\,\Delta T\).</li>
+<li><b class="h">Their ratio</b>$$t_{\rm eq}=\frac{1}{4ac\,\kappa_RT^3}\Big(\frac{\partial e}{\partial T}\Big)_{\!\rho}=\frac{\beta fg}{4ac}\,T^{\alpha+\beta-4}\rho^{-(\lambda+\mu)}$$ With \(T\) in units of 100 eV and \(\rho\) in g/cm³ this is \(4.6\,T^{-0.9}\rho^{-0.34}\) ps in gold, \(21\,T^{-0.44}\rho^{-0.43}\) ps in copper and \(44\,T^{0.3}\rho^{-0.37}\) ps in aluminum.</li>
+</ol>
+<p>The parameter is \(x=t/t_{\rm eq}\), taken from the solution at \(m=0.05\,m_f\). Large is good. The density in it is that of the expanded plasma, not the initial one, so Tests 1, 3 and 4 have the same \(x\).</p>
+<h3>It is the square of the optical depth</h3>
+<p>The flux that enters is \(s\sim acT^4/\mathcal T\), where \(\mathcal T\sim\kappa_Rm_f\) is the optical depth of the ablated layer. In the time \(t\) it pays for the energy of the layer, \(st\sim m_fe\). This gives \(t\sim\mathcal T^2\,e/(ac\,\kappa_RT^4)\), whereas \(t_{\rm eq}\sim e/(ac\,\kappa_RT^4)\). Therefore</p>
+$$\frac{t}{t_{\rm eq}}=K\,\mathcal T^2,\qquad K=0.60\ (\text{Tests 1, 3, 4}),\ 0.89\ (2),\ 0.69\ (5),\ 1.09\ (6)$$
+<p>A young layer is thin and transparent, so it is out of equilibrium. It grows opaque and equilibrates.</p>
+<h3>The temperature gap</h3>
+<p>The heat that the matter needs is exactly the heat that it absorbs. By energy conservation it is \(-\partial s/\partial m=\partial e/\partial t+p\,\partial v/\partial t\), and all of it is known from the solution. Dividing by \(c\kappa_RaT^4=\beta e/(4t_{\rm eq})\):</p>
+$$\frac{E_r}{aT^4}-1=\frac{G(y)}{x},\qquad G(y)=4\Big(\frac{\partial\ln T}{\partial\ln t}\Big)_{\!m}+\frac{4(\mu+\gamma-1)}{\beta}\Big(\frac{\partial\ln v}{\partial\ln t}\Big)_{\!m}$$
+<p>\(G\) says how many times its own energy an element has to absorb in the time \(t\). Near the surface \(T\) is almost constant and \(v\) grows about as \(t\), so \(G\approx4\tau+4(\mu+\gamma-1)/\beta\): 0.98 in gold, 1.6 in copper, 1.0 in aluminum. With \(E_r=aT_r^4\), the matter is colder than the radiation by</p>
+$$1-\frac{T}{T_r}=1-\Big(1+\frac Gx\Big)^{-1/4}\approx\frac{G}{4x}$$
+<div class="scroll"><table class="num"><thead><tr><th></th><th>Tests 1, 3, 4</th><th>Test 2</th><th>Test 5 (Cu)</th><th>Test 6 (Al)</th></tr></thead><tbody><tr><td>G at y = 0.05</td><td>1.06</td><td>1.65</td><td>1.72</td><td>1.01</td></tr><tr><td>Gap at x = 7</td><td>3.5%</td><td>5.1%</td><td>5.3%</td><td>3.3%</td></tr><tr><td>x = 7 is reached at</td><td>0.10 ns</td><td>0.14 ns</td><td>1.2 ns</td><td>1.9 ns</td></tr><tr><td>x at 2 ns</td><td>82</td><td>98</td><td>10.4</td><td>7.5</td></tr></tbody></table></div>
+<p>We call the ablated region equilibrated when \(x\gtrsim7\). This is a choice, not a sharp transition.</p>
+<h3>Why the gap does not simply decay as e<sup>−t/t<sub>eq</sub></sup></h3>
+<p>If the radiation temperature and the density were fixed, the absorbed power and the missing energy would both be proportional to \(\Delta T\), so \(d\Delta T/dt=-\Delta T/t_{\rm eq}\), an exponential decay. But the plasma keeps expanding and has to absorb heat all the time, and this reopens the gap:</p>
+$$\frac{d\,\Delta T}{dt}=-\frac{\Delta T}{t_{\rm eq}}+\frac{\dot Q}{(\partial e/\partial T)_\rho},\qquad\dot Q=-\frac{\partial s}{\partial m}$$
+<p>The initial gap is forgotten exponentially. What remains is the balance of the two terms, which is \(G/(4x)\) again and falls only as a power of time.</p>
+<div class="lab"><h4>Lab: the gap forgets its start, but does not vanish</h4>
+<div class="ctl"><div><label for="gap0">Gap at x = 0.5: <output id="gap0o"></output></label><input type="range" id="gap0" min="0" max="60" step="1" value="50"></div><div><label for="gapM">Material</label><select id="gapM"><option value="1">Gold (Tests 1, 3, 4)</option><option value="2">Gold, constant flux (Test 2)</option><option value="5">Copper</option><option value="6">Aluminum</option></select></div></div>
+<div class="lg"><span><i style="color:var(--eq)"></i>Gap in the flow</span><span><i class="d" style="color:var(--ink)"></i>Balance, G/(4x)</span><span><i class="d" style="color:var(--t1)"></i>Only exponential decay</span></div><div class="ch" id="gapA"></div><p class="read" id="gapR"></p><p class="small">Linear equation for a small gap, \(t\,d\delta/dt=-x\,\delta+G/4\) with \(\delta=\Delta T/T\) and \(x\propto t^{\,2|\eta_{\rm bath}|}\). For large gaps it is only a sketch.</p></div>
+</section>
+
+<section id="recoil"><h2 class="eq">From the temperature gap to the front pressure</h2>
+<h3>It is not a local effect</h3>
+<p>It is tempting to say that colder matter has a lower pressure at the same place. The runs show the opposite. At \(x=7\) and \(m=0.05\,m_f\), the diffusion runs of Tests 1, 5 and 6 compared with the one-temperature runs:</p>
+<div class="scroll"><table class="num"><thead><tr><th>Temperature</th><th>Density</th><th>Local pressure</th><th>Pressure at the front</th></tr></thead><tbody><tr><td style="text-align:start">3–5% lower</td><td>10–14% higher</td><td>4–6% <b>higher</b></td><td>2–3% lower</td></tr></tbody></table></div>
+<p>The front pressure is the <b>recoil of the blow-off</b>, like the thrust of a rocket. By conservation of momentum, the impulse \(J\) that pushes the shock is also the momentum of the plasma that flies away, \(J\sim m_fc_T\), where \(c_T\propto e^{1/2}\) is its sound speed. A colder plasma expands more slowly, carries less momentum, and pushes less.</p>
+<h3>Why φ depends only on t/t<sub>eq</sub></h3>
+<p>Take a target so dense that \(m_f\ll m_s\), and neglect the energy of the radiation, as the solution does. The initial density then drops out. The constants \(f,\ \kappa_0,\ ac,\ T_0\) and the time form only one dimensionless group in addition to \(m/m_f\), and we can take it to be \(x\). The excess of the bath temperature is not a new group, because it is set by the optical depth, which is \(\sqrt{x/K}\). So for a given material and drive</p>
+$$\phi_{\rm equilibration}=F(x),\qquad x=\frac{t}{t_{\rm eq}}$$
+<h3>How F is measured</h3>
+<p>Dimensional analysis does not give the shape of \(F\). We read it from pairs of runs: the pressure just beyond the heat front (at 1.1 times its mass) in the diffusion run, divided by the same pressure in the one-temperature run. Gold, copper and aluminum fall close to one curve, and we fit it by</p>
+$$F(x)=\frac{0.2}{(1+x/4)^2}$$
+<p>0.2 is the largest deficit, at very early times. 4 is the value of \(x\) at which the deficit has fallen to a quarter of that. The form is a simple choice that fits. Only the pressure is used in this fit, not the lag and not the density, so comparing those with the runs remains a real test.</p>
+<div class="lab"><h4>Lab: fit F yourself</h4>
+<div class="ctl"><div><label for="fitA">Largest deficit: <output id="fitAo"></output></label><input type="range" id="fitA" min="0.05" max="0.35" step="0.005" value="0.2"></div><div><label for="fitX">Scale of x: <output id="fitXo"></output></label><input type="range" id="fitX" min="1" max="12" step="0.1" value="4"></div></div>
+<div class="row"><button id="fitB">Back to 0.2 and 4</button><button id="fitZ" aria-pressed="false">Show the one-zone model</button></div>
+<div class="lg" id="lgF"></div><div class="ch" id="fitC"></div><p class="read" id="fitR"></p>
+<div class="scroll"><table class="num"><thead><tr><th>Lag from the equilibration at 2 ns</th><th>Test 1</th><th>2</th><th>3</th><th>5</th><th>6</th></tr></thead><tbody id="fitT"></tbody></table></div></div>
+<h3>Can F be calculated without a fit? The one-zone model</h3>
+<p>Yes, roughly. Treat the whole ablated layer as uniform, and let a hat denote the ratio of a quantity to its value in the one-temperature solution at the same time. \(\theta\) and \(\theta_r\) are these ratios for the matter and radiation temperatures, \(\hat X=\hat m_f\hat v\) is the thickness and \(\hat e=\theta^\beta\hat v^\mu\) the specific energy.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Physics</th><th>Equation</th></tr></thead><tbody>
+<tr><td>The layer expands at the sound speed</td><td>\(\dfrac{d\ln\hat X}{d\ln t}=n_X\Big(\dfrac{\hat e^{1/2}}{\hat X}-1\Big)\)</td></tr>
+<tr><td>The flux pays for the energy</td><td>\(\dfrac{d\ln(\hat m_f\hat e)}{d\ln t}=n_E\Big(\dfrac{\hat s}{\hat m_f\hat e}-1\Big),\quad \hat s=\dfrac{\theta_r^4\theta^\alpha\hat v^\lambda}{\hat m_f}\)</td></tr>
+<tr><td>The bath drives the surface</td><td>\(\theta_r^4+\mathcal B\,\hat s=1+\mathcal B\)</td></tr>
+<tr><td>The temperature gap</td><td>\(\theta_r^4-\theta^4=\dfrac1x\,\hat e\,\theta^\alpha\hat v^\lambda\Big[G+4\dfrac{d\ln\theta}{d\ln t}+\dfrac{4(\mu+\gamma-1)}{\beta}\dfrac{d\ln\hat v}{d\ln t}\Big]\)</td></tr>
+<tr><td>Recoil gives the pressure</td><td>\(1-F=\hat J\Big[1+\dfrac{1}{1+\tau_s}\dfrac{d\ln\hat J}{d\ln t}\Big],\quad\hat J=\hat m_f\hat e^{1/2}\)</td></tr></tbody></table></div>
+<p>Here \(n_X,n_E\) are the powers of time of the thickness and the energy in the solution, \(\mathcal B=T_{\rm bath}^4/T_s^4-1\) and \(G=G(0.05)\). Nothing is fitted. It gives lags of 1.1, 0.9, 0.7, 5.9 and 6.5% in Tests 1, 2, 3, 5 and 6 at 2 ns, where the runs give 1.4, 1.0, 1.0, 4.5 and 6.0%. The physics is right. For numbers, the measured \(F\) is better.</p>
+<h3>The lag as a formula in t/t<sub>eq</sub></h3>
+<p>Put \(F\) into the average. At late times (\(x\gg4\)) the integral can be done, and the lag becomes a power of \(x\):</p>
+$$\ell_s\approx C\,x^{-k},\qquad k=\frac{1+\tau_s}{2|\eta_{\rm bath}|},\qquad C=b\,(2+\tau_s)\,k\;0.2\cdot4^{k}\,\frac{\pi(1-k)}{\sin\pi k}$$
+<div class="scroll"><table class="num"><thead><tr><th></th><th>Test 1</th><th>2</th><th>3</th><th>5</th><th>6</th></tr></thead><tbody><tr><td>k</td><td>0.67</td><td>0.89</td><td>0.67</td><td>0.73</td><td>0.68</td></tr><tr><td>C</td><td>0.32</td><td>0.59</td><td>0.21</td><td>0.36</td><td>0.33</td></tr></tbody></table></div>
+<p>The \(-2/3\) in the paper’s quick rule is this \(-k\), rounded. It is derived, not fitted.</p>
+<figure><div class="lg" id="lgB"></div><div class="ch" id="fB"></div><figcaption><b>The equilibration alone.</b> Extra lag of the diffusion runs over the one-temperature runs, against t/t<sub>eq</sub>. Symbols: runs. Lines: the average of F, with no further fit. Dotted: the quick rule 0.25 x<sup>−2/3</sup>, which is good only for x above about 20. (Compare Fig. 18b of the paper.)</figcaption></figure>
+</section>
+
+<section id="transport"><h2 class="tr">The third cause, only in transport runs</h2>
+<p>The bath temperature that drives all runs is derived with the diffusion (Marshak) condition, in which the radiation energy extrapolates to the bath value at 2/3 of a mean free path outside the surface. The exact transport answer (the Milne problem) is 0.7104. A transport run that is driven by the diffusion bath is therefore slightly colder below the surface, and its front pressure is slightly lower.</p>
+<p>To get the right surface temperature in transport, the excess \(\mathcal B_{\rm bath}\) has to be multiplied by \(0.7104/(2/3)=1.066\). In additional runs of Tests 1, 5 and 6 this removes 55–70% of the difference between transport and diffusion. We attribute the rest to the finite optical depth of the layer. This cause adds 0.2–2.4 points to the lag. It is a wrong input of the simulation, not an error of the solution or of the transport codes.</p>
+</section>
+
+<section id="onepage"><h2>The whole theory on one page</h2>
+<div class="key">$$\phi(t)=\underbrace{0.6\,(\Pi-1)}_{\text{patching}}+\underbrace{\frac{0.2}{(1+x/4)^2}}_{\text{equilibration}},\qquad x=\frac{t}{t_{\rm eq}}$$ $$\bar\phi_1=(1+\tau_s)\int_0^1\phi(zt)\,z^{\tau_s}dz,\qquad\bar\phi_2=(1+\tau_s)(2+\tau_s)\int_0^1\phi(zt)\,z^{\tau_s}(1-z)\,dz$$ $$\ell_s=\frac{1-\omega}{2-\omega}\,\bar\phi_2(t),\qquad\frac{\rho^{\rm sim}}{\rho}-1=\frac2\gamma\Big[\bar\phi_1-\frac{1+\tau_s}{2+\tau_s}\bar\phi_2\Big]_{t_s}-\frac{\phi(t)}\gamma$$</div>
+<p><b>Two causes, one channel.</b> The causes are independent, because each can be changed alone. The initial density changes \(\Pi-1\) and leaves \(x\) as it is (Tests 1, 3, 4). The coupling changes \(x\) and leaves \(\Pi-1\) as it is (the one-temperature runs). But both act only through \(\phi\).</p>
+<h3>What is derived and what is taken from the runs</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Step</th><th>Status</th><th>Comment</th></tr></thead><tbody>
+<tr><td>ρ₀, m<sub>f</sub> → Π − 1</td><td>Derived</td><td>Exact from the solution. The short formula is within 8% in all tests.</td></tr>
+<tr><td>Π − 1 → φ</td><td><b>Measured: 0.6</b></td><td>It would be 1 if the front pressed with exactly p<sub>f</sub>.</td></tr>
+<tr><td>Material → t/t<sub>eq</sub>, temperature gap</td><td>Derived</td><td>To first order in 1/x.</td></tr>
+<tr><td>φ depends on t/t<sub>eq</sub> alone</td><td>Derived</td><td>For one material and drive, with m<sub>f</sub> ≪ m<sub>s</sub> and no radiation energy.</td></tr>
+<tr><td>Shape of F</td><td><b>Fitted: 0.2 and 4</b></td><td>To the front pressures of five tests. Close to one curve for the three metals.</td></tr>
+<tr><td>φ → lag, density error</td><td>Derived</td><td>First order in φ, and a uniform velocity. The entropy of the shocked matter agrees with the runs to about 4%.</td></tr></tbody></table></div>
+<h3>The quick rule of the paper</h3>
+$$\ell_s\approx0.6\,(\Pi-1)+0.25\,x^{-2/3}$$
+<p>It is the late-time form of the theory with rounded numbers. The 0.25 is fitted to the runs in the range \(20\lt x\lt250\). Earlier it is too large (17% instead of 9% in copper at 0.3 ns), and the averages should be used.</p>
+<h3>Where the theory stops</h3>
+<ul><li><b>Test 4.</b> \(m_f/m_s\) is not small, and before 0.094 ns the patched solution does not exist. The averages would give a lag of 21% at 2 ns, where the run gives 13%. The quick rule happens to be close.</li><li><b>The two causes are simply added.</b> Their product is neglected.</li><li><b>Early times.</b> For \(x<5\) the measured pressures scatter around \(F\) by up to 5 points, mostly in Tests 1 and 2.</li><li><b>Other materials.</b> \(F\) was fitted to gold, copper and aluminum. It is untested elsewhere.</li></ul>
+</section>
+
+<section id="comparison"><h2>The comparison with the simulations</h2>
+<h3>How large is each cause?</h3>
+<figure><div class="row" id="budT" role="group" aria-label="Time"></div><div class="lg"><span><i style="color:var(--pat)"></i>Patching</span><span><i style="color:var(--eq)"></i>Equilibration</span><span><i style="color:var(--tr)"></i>Transport</span><span><i class="o" style="background:var(--ink)"></i>Theory for the first two together</span></div><div id="budget"></div><figcaption><b>The lag of the transport run, divided among its causes</b>, in percentage points (Table VI of the paper). The dot is the theory for patching and equilibration, so compare it with the end of the vermilion bar. Test 4 has no dot, because the theory does not cover it.</figcaption></figure>
+<h3>Does the front pressure explain the lag?</h3>
+<figure><div class="ch" id="fP"></div><figcaption><b>Each symbol is one cause in one test at one time.</b> Horizontal: its lag in the runs. Vertical: the lag calculated only from the front pressures of the runs. On the diagonal the momentum law is exact, and the band is ±25%. Circles: equilibration. Squares: transport. Only Test 4 falls outside, where the lags are small and the two regions separate late. (Fig. 17a.)</figcaption></figure>
+<h3>Does it explain the density?</h3>
+<figure><div class="row" id="denT" role="group" aria-label="Time"></div><div class="lg" id="lgD"></div><div class="ch" id="fD"></div><figcaption><b>Density error caused by the equilibration</b>, across the shocked matter, at equal pressure (that is, from the entropy). The shock is at the right end, the oldest matter on the left. Solid: runs. Dashed: the theory, in which only F was fitted. In Test 3 the matter at m/m<sub>s</sub> &lt; 0.05 was shocked in the first 6 ps, when the pressure of the run was less low than F. (Figs. 17b and 26c.)</figcaption></figure>
+<div class="scroll"><table class="num"><thead><tr><th>Lag of the diffusion run</th><th>Test 1</th><th>2</th><th>3</th><th>5</th><th>6</th></tr></thead><tbody id="totTab"></tbody></table></div>
+</section>
+
+<section id="tests"><h2>The six tests, and why each one is there</h2>
+<p>All six are targets heated to 100 eV. Choose one. The plot opens with each run divided by the solution, so 1 means no error. Switch off “Divide by the solution” to see the profiles themselves.</p>
+<div class="row" id="tTests" role="group" aria-label="Test"></div>
+<div id="tText"></div>
+<div class="lab"><div class="row"><div class="row" id="tTime" role="group" aria-label="Time"></div><select id="tQ" aria-label="Quantity"><option value="0">Density</option><option value="1">Pressure</option><option value="2">Velocity</option><option value="3">Temperature</option><option value="4">Entropy function</option></select><button id="tR" aria-pressed="true">Divide by the solution</button></div>
+<div class="row lg" id="tCurves" style="margin-top:10px"></div><div class="ch" id="tC"></div><p class="read" id="tN"></p></div>
+<h3>The parameters of the tests</h3>
+<div class="scroll"><table class="num" style="min-width:640px"><thead><tr><th></th><th>Test 1</th><th>Test 2</th><th>Test 3</th><th>Test 4</th><th>Test 5</th><th>Test 6</th></tr></thead><tbody>
+<tr><td>Material</td><td>Au</td><td>Au</td><td>Au</td><td>Au</td><td>Cu</td><td>Al</td></tr><tr><td>ω (ρ₀ ∝ x<sup>−ω</sup>)</td><td>0</td><td>0</td><td>1/2</td><td>−1/2</td><td>0</td><td>0</td></tr><tr><td>τ (T<sub>s</sub> ∝ t<sup>τ</sup>)</td><td>0</td><td>0.123</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>τ<sub>s</sub> (p<sub>f</sub> ∝ t<sup>τs</sup>)</td><td>−0.448</td><td>−0.125</td><td>−0.448</td><td>−0.448</td><td>−0.428</td><td>−0.422</td></tr><tr><td>a<sub>s</sub> (m<sub>s</sub> ∝ t<sup>as</sup>)</td><td>0.776</td><td>0.938</td><td>0.517</td><td>0.931</td><td>0.786</td><td>0.789</td></tr><tr><td>b = (1−ω)/(2−ω)</td><td>1/2</td><td>1/2</td><td>1/3</td><td>3/5</td><td>1/2</td><td>1/2</td></tr><tr><td>γ</td><td>1.25</td><td>1.25</td><td>1.25</td><td>1.25</td><td>1.4</td><td>1.3</td></tr><tr><td>β, μ</td><td>1.6, 0.14</td><td>1.6, 0.14</td><td>1.6, 0.14</td><td>1.6, 0.14</td><td>1.35, 0.14</td><td>1.2, 0</td></tr><tr><td>α, λ</td><td>1.5, 0.2</td><td>1.5, 0.2</td><td>1.5, 0.2</td><td>1.5, 0.2</td><td>2.21, 0.29</td><td>3.1, 0.37</td></tr></tbody></table></div>
+</section>
+
+<section id="map"><h2>When can the solution be trusted?</h2>
+<p>The two parameters follow from the solution alone, before any simulation. They place every test on one map. The good corner is the upper left: little patching error and good equilibrium. All tests move toward it with time.</p>
+<div class="lab"><div class="ctl"><div><label for="mapT">Time: <output id="mapTo"></output></label><input type="range" id="mapT" min="-1" max="1.7" step="0.01" value="0.301"></div></div><div class="lg" id="lgM"></div><div class="ch" id="mapC"></div><p class="small">Gray lines: lag of 1, 3 and 10% according to the quick rule. Dotted: x = 7. Test 4 starts at 0.3 ns. (Fig. 18d.)</p></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Accuracy of the shock</th><th>Needs</th><th>Reached by</th></tr></thead><tbody><tr><td>About 1%</td><td>Π − 1 ≲ 0.01 and t/t<sub>eq</sub> ≳ 100</td><td>Tests 2 and 3 at late times</td></tr><tr><td>A few percent</td><td>Π − 1 of a few 0.01 and t/t<sub>eq</sub> ≳ 25</td><td>Tests 1, 5 and 6 at late times</td></tr><tr><td>Only qualitative</td><td>One of the two fails</td><td>Test 4 until several tens of ns, copper and aluminum in the first ns</td></tr></tbody></table></div>
+<p><b>Equilibrium now is not enough.</b> \(x>7\) means that the ablated region is in equilibrium <i>now</i>. The shock still carries the loss of the time before, so percent accuracy needs \(x\) of about 100.</p>
+</section>
+
+<section id="notcause"><h2>What does not cause the misalignment</h2>
+<p>Each of these was a real suspect and was checked on its own.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Suspect</th><th>Check</th><th>Verdict</th></tr></thead><tbody>
+<tr><td>Radiation that passes the heat front</td><td>Flux just beyond the front, entropy of each element</td><td>Below 10⁻⁴ of the surface flux after 0.03 ns (1 ns in Test 4). The entropy changes by less than 0.2%.</td></tr>
+<tr><td>A shocked region that is transparent early</td><td>Its optical depth in the runs</td><td>Above 200 after 0.03 ns. In Test 4, 100 after 1 ns. The transparent layer is the ablated one.</td></tr>
+<tr><td>A heat front in the wrong place</td><td>Pressure of one run on the front of another</td><td>Moving the front alone changes the lag by 0.3 points at most (Tests 1–3, 5, 6).</td></tr>
+<tr><td>Monte Carlo noise</td><td>IMC against S<sub>N</sub></td><td>The lags agree to 0.1 points.</td></tr>
+<tr><td>The mesh</td><td>Twice as many cells</td><td>The shock mass changes by 0.2% at most.</td></tr>
+<tr><td>The hydrodynamics code</td><td>The solution’s own pressure at m = 0</td><td>Reproduces the shock of the solution to 0.1%.</td></tr>
+<tr><td>A warm target</td><td>300 K against 30 K</td><td><b>This one was real</b> in Test 3: 0.7% initial pressure makes the shocked matter 6% less dense. All final runs start at 30 K.</td></tr></tbody></table></div>
+</section>
+
+<section id="story"><h2>How it was found</h2>
+<p>The order of discovery helps to see why each piece of the theory is needed.</p>
+<ol class="steps">
+<li><b class="h">3–6 November. Tests 1–3 agree, Tests 4–6 miss by 5–15%</b>Copper and aluminum have radiation hotter than the matter at the surface: the first sign of slow equilibration. In Test 4 the shock is 12.5% behind whatever the bath is, and the size follows \(m_f/m_s\): the patching.</li>
+<li><b class="h">7 November. Test 3 has the right pressure and the wrong density</b>So the error must be old: the density records the entropy of an early time. Part of it was numerical, because the first cell was thicker than the ablated layer.</li>
+<li><b class="h">10–14 November. Is the shocked region pure hydrodynamics?</b>Yes. The run’s front pressure alone reproduces it. The target at 300 K was found to matter.</li>
+<li><b class="h">14–15 November. The real early deficit</b>With a resolved surface, the excess turns into a 17% deficit of entropy. Multiplying the coupling by 100 or more removes it. The cause is the lack of equilibrium in the first 0.1 ns.</li>
+<li><b class="h">17–20 November. The parameter t/t<sub>eq</sub></b>Opaque gold is out of equilibrium early because its expanded plasma is thin. Evaluated on the solution itself, \(t/t_{\rm eq}\) says when each material recovers.</li>
+<li><b class="h">24 November – 1 December. No leakage, and the role of ω</b>Test 3 to 50 ns shows no heating behind the front. The ablated layer, and so \(t/t_{\rm eq}\), does not depend on \(\omega\). The density profile only sets how much of the early matter survives.</li>
+<li><b class="h">24 December. The budget</b>Three causes for all six tests, and two separate memories: momentum for the lag, entropy for the density.</li>
+<li><b class="h">25 December. One function</b>\(\phi(t)\) joins both causes, and the averages give both errors for any history. The short formula for \(\Pi-1\) shows how \(\rho_0\) enters.</li></ol>
+</section>
+
+<section id="reverse"><h2>Using it in reverse: correcting the solution</h2>
+<p>If we can calculate the lag, we can also remove it: multiply the shock mass of the solution by \(1-\ell_s\), and its density by one plus the density error. For the shock, this is what remains:</p>
+<figure><div class="lg"><span><i style="color:var(--line)"></i>Error of the solution</span><span><i style="color:var(--t1)"></i>Error after the correction</span></div><div id="corr"></div><figcaption><b>Error of the shock mass against the diffusion runs</b>, before and after the correction, in percent.</figcaption></figure>
+<p>What this does and does not show:</p><ul><li>It works for the tests to which \(F\) was fitted. For a new material it would be a prediction, and it has not been tested.</li><li>It fails in Test 4, where the patching error is not small.</li><li>A corrected solution is a new model. The validity section of the paper only evaluates how far the present solution is from the simulations.</li><li>The other direction is possible too, but only in part. The lag is a single number and cannot give back the whole \(\phi(t)\). The density profile can say more, because every element stores the moment at which it was shocked.</li></ul>
+</section>
+
+<section id="check"><h2>Check yourself</h2><p>Answer first, then open.</p><div id="qa"></div></section>
+
+<section id="symbols" style="border:0"><h2>Symbols, and where it is in the paper</h2>
+<div class="two"><div><table><tbody id="sym"></tbody></table></div><div><table class="num"><thead><tr><th>In the paper</th><th>Now</th><th>Green version</th></tr></thead><tbody id="eqs"></tbody></table><p class="small">“Now” is the working version of 25 December, with the purple text. The green version is commit 73f3e1f. Only in this guide: the short formula for Π − 1, the formula for C, and the term −φ(t)/γ of the density error.</p></div></div>
+</section>
+</main></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),V=i=>`var(--t${i})`,SH=['','●','■','▲','▼','◆','⬟'];
+const tex=el=>window.renderMathInElement&&renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});
+tex(document.querySelector('main'));
+// contents
+const heads=[...document.querySelectorAll('main section')];
+const short={compared:'What is compared',channel:'One channel',lag:'Shock lag',density:'Density error',history:'Histories and lab',patching:'Cause 1: patching',equilibration:'Cause 2: equilibration',recoil:'From the gap to φ',transport:'Transport runs',onepage:'Theory on one page',comparison:'Against the runs',tests:'The six tests',map:'When to trust it',notcause:'What is not a cause',story:'How it was found',reverse:'Correcting the solution',check:'Check yourself',symbols:'Symbols and equations'};
+$('toc').innerHTML=heads.map(s=>`<a href="#${s.id}">${short[s.id]}</a>`).join('');
+const spy=()=>{let k=0;heads.forEach((s,i)=>{if(s.getBoundingClientRect().top<140)k=i});[...$('toc').children].forEach((a,i)=>{const on=i===k;if(on&&!a.classList.contains('on')&&innerWidth<981)$('toc').scrollTo({left:a.offsetLeft-40});a.classList.toggle('on',on)})};addEventListener('scroll',spy,{passive:true});spy();
+// chart helper: axes {log,min,max,label,fmt}, series {pts,c,w,dash,mk,name}
+const nice=(a,b,n)=>{const s=(b-a)/n,p=10**Math.floor(Math.log10(s)),m=s/p,st=(m>5?10:m>2?5:m>1?2:1)*p,o=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+1e-9*st;v+=st)o.push(+v.toPrecision(10));return o};
+const lticks=(a,b,narrow)=>{const o=[],few=Math.log10(b/a)<(narrow?1.7:2.6);for(let e=Math.floor(Math.log10(a));e<=Math.log10(b)+.01;e++)for(const k of few?[1,2,5]:[1]){const v=k*10**e;if(v>=a*.999&&v<=b*1.001)o.push(v)}return o};
+const sb=t=>`<tspan dy="3" font-size="10">${t}</tspan><tspan dy="-3"> </tspan>`,num=v=>{const a=Math.abs(v);return a===0?'0':a>=1e4||a<1e-3?v.toExponential(0).replace('e+','e').replace('-','−'):String(+v.toPrecision(3)).replace('-','−')};
+const reg=new Map();
+const ro=new ResizeObserver(es=>es.forEach(e=>{const r=reg.get(e.target);r&&Math.abs(r.w-e.target.clientWidth)>1&&draw(e.target,r.o)}));
+function draw(el,o){const w=el.clientWidth||600,h=o.h||Math.max(260,Math.min(400,w*.52)),L=54,Rm=14,Tm=10,B=46,X=o.x,Y=o.y,nw=w<460;
+ const sc=(a,p,q)=>{const f=a.log?Math.log10:v=>v,m=f(a.min),M=f(a.max);return v=>p+(f(v)-m)/(M-m)*(q-p)},sx=sc(X,L,w-Rm),sy=sc(Y,h-B,Tm),id='c'+(el.id||Math.random());
+ let s=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${(o.aria||Y.label+' against '+X.label).replace(/<[^>]+>/g,'')}"><clipPath id="${id}"><rect x="${L}" y="${Tm-4}" width="${w-L-Rm+4}" height="${h-B-Tm+8}"/></clipPath>`;
+ for(const v of X.log?lticks(X.min,X.max,nw):nice(X.min,X.max,nw?4:7))s+=`<path d="M${sx(v)} ${Tm}V${h-B}" stroke="var(--line)" stroke-width="1"/><text x="${sx(v)}" y="${h-B+17}" text-anchor="middle">${(X.fmt||num)(v)}</text>`;
+ for(const v of Y.log?lticks(Y.min,Y.max):nice(Y.min,Y.max,5))s+=`<path d="M${L} ${sy(v)}H${w-Rm}" stroke="var(--line)" stroke-width="1"/><text x="${L-7}" y="${sy(v)+4}" text-anchor="end">${(Y.fmt||num)(v)}</text>`;
+ s+=`<path d="M${L} ${Tm}V${h-B}H${w-Rm}" fill="none" stroke="var(--ink)" stroke-width="1.5"/><text class="al" x="${(L+w-Rm)/2}" y="${h-6}" text-anchor="middle">${X.label}</text><text class="al" transform="translate(13 ${(h-B+Tm)/2}) rotate(-90)" text-anchor="middle">${Y.label}</text><g clip-path="url(#${id})">`;
+ const ok=p=>p[0]!=null&&p[1]!=null&&(!X.log||p[0]>0)&&(!Y.log||p[1]>0);
+ for(const b of o.bands||[])s+=`<path d="${b.lo.map((p,i)=>(i?'L':'M')+sx(p[0])+' '+sy(p[1])).join('')}${b.hi.slice().reverse().map(p=>'L'+sx(p[0])+' '+sy(p[1])).join('')}Z" fill="${b.c||'var(--line)'}" opacity="${b.op||.55}"/>`;
+ for(const v of o.v||[])s+=`<path d="M${sx(v.x)} ${Tm}V${h-B}" stroke="${v.c||'var(--mute)'}" stroke-width="${v.w||1.5}" stroke-dasharray="${v.dash??'2 4'}"/>`+(v.t?`<text x="${sx(v.x)+(v.dx??5)}" y="${Tm+(v.dy||14)}" text-anchor="${v.a||'start'}">${v.t}</text>`:'');
+ for(const v of o.hl||[])s+=`<path d="M${L} ${sy(v.y)}H${w-Rm}" stroke="${v.c||'var(--mute)'}" stroke-width="1.5" stroke-dasharray="${v.dash??'2 4'}"/>`+(v.t?`<text x="${w-Rm-4}" y="${sy(v.y)-5}" text-anchor="end">${v.t}</text>`:'');
+ for(const q of o.s){if(q.line!==false){let d='',pen=0;for(const p of q.pts){if(!ok(p)){pen=0;continue}d+=(pen?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1);pen=1}s+=`<path d="${d}" fill="none" stroke="${q.c}" stroke-width="${q.w||2.2}" stroke-linejoin="round" stroke-dasharray="${q.dash||''}"/>`}
+  if(q.mk)for(const p of q.pts)if(ok(p)){const x=sx(p[0]),y=sy(p[1]),r=q.r||4.5;s+=q.mk==='sq'?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" fill="${q.c}" stroke="var(--bg)"/>`:`<circle cx="${x}" cy="${y}" r="${r}" fill="${q.c}" stroke="var(--bg)"/>`}}
+ for(const t of o.t||[])s+=`<text x="${sx(t.x)+(t.dx||0)}" y="${sy(t.y)+(t.dy||0)}" text-anchor="${t.a||'start'}" ${t.c?`style="fill:${t.c};font-weight:600"`:''}>${t.s}</text>`;
+ s+='</g></svg><div class="tip"></div>';el.innerHTML=s;reg.set(el,{o,w});ro.observe(el);
+ const tip=el.lastChild,mv=e=>{const r=el.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let bd=38,bp,bq;for(const q of o.s)if(q.name)for(const p of q.pts)if(ok(p)){const d=Math.hypot(sx(p[0])-mx,(sy(p[1])-my)*.6);if(d<bd){bd=d;bp=p;bq=q}}
+  if(!bp){tip.style.opacity=0;return}tip.textContent=`${bq.name}: ${(o.tip||((x,y)=>`${num(x)}, ${num(y)}`))(bp[0],bp[1],bp[2])}`;tip.style.opacity=1;tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,sx(bp[0])-tip.offsetWidth/2))+'px';tip.style.top=(sy(bp[1])-36)+'px'};
+ el.onpointermove=mv;el.onpointerdown=mv;el.onpointerleave=()=>tip.style.opacity=0}
+const btns=(el,items,cur,fn)=>{el.innerHTML=items.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v==cur}">${t}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;[...el.children].forEach(c=>c.setAttribute('aria-pressed',c===b));fn(b.dataset.v)}};
+const p2=v=>(Math.abs(v)<1e-3?v.toFixed(4):v.toPrecision(2)).replace('-','−'),pc=(v,n=1)=>(100*v).toFixed(n).replace('-','−')+'%',tm=t=>(t<1?+t.toPrecision(2):+t.toPrecision(3))+' ns';
+const lerp=(X,Y,x)=>{if(x<=X[0])return Y[0];const n=X.length-1;if(x>=X[n])return Y[n];let a=0,b=n;while(b-a>1){const m=a+b>>1;X[m]>x?b=m:a=m}return Y[a]+(Y[b]-Y[a])*(x-X[a])/(X[b]-X[a])};
+const geo=(a,b,n)=>Array.from({length:n},(_,i)=>a*(b/a)**(i/(n-1)));
+// theory
+const F0=x=>.2/(1+x/4)**2;
+const avg=(phi,ts,t)=>{const N=260,S=24;let a=0,b=0;for(let i=0;i<=N;i++){const s=S*(i/N)**2,ds=2*S*i/N/N,w=(i===N?.5:1)*ds,f=phi(t*Math.exp(-s))*Math.exp(-(1+ts)*s)*w;a+=f;b+=f*(1-Math.exp(-s))}return[(1+ts)*a,(1+ts)*(2+ts)*b]};
+const dErr=(phi,ts,g,t)=>{const[a,b]=avg(phi,ts,t);return 2/g*(a-(1+ts)/(2+ts)*b)};
+const dTot=(d,phi,t,z)=>dErr(phi,d.ts,d.g,t*z**(1/d.a))-phi(t)/d.g;
+const story={
+1:['The reference case','Uniform gold at a constant surface temperature. Everything is moderate, so it shows how the two causes add. At 2 ns the front is at 7% of the shock mass, Π − 1 is 0.027 and t/t<sub>eq</sub> is 82.','<b>What to look for:</b> neither cause dominates. The patching gives 1.6 points and the equilibration 1.4, although the ablated region has been in equilibrium since 0.1 ns. That is the memory of the lost momentum. The entropy is low by about 3.5% from the patching alone and by 6.7% with both.'],
+2:['A small mass ratio is not the only way to a good patch','Uniform gold, but the surface temperature rises so that the flux is constant. The front pressure falls slowly (τ<sub>s</sub> = −0.125), the shocked matter keeps nearly the same velocity, and its pressure is almost flat.','<b>What to look for:</b> the mass ratio is 0.08, as in copper, and yet Π − 1 is five times smaller (0.006). This proves that m<sub>f</sub>/m<sub>s</sub> alone is not the parameter. The loss is also forgotten faster, as t<sup>−0.88</sup> instead of t<sup>−0.55</sup>. Late in time it is one of the two best benchmarks.'],
+3:['The patching switched off: pure memory','Gold that is dense at the surface (ω = 1/2). The shock sweeps much mass, m<sub>f</sub>/m<sub>s</sub> is only 0.005, and ω is close to −τ<sub>s</sub>, so the pressure is flat. Π − 1 is −0.0003.','<b>What to look for:</b> the one-temperature run lies on the solution. Everything that the diffusion run adds is equilibration. The shock sweeps the mass so fast early on that 21% of the shocked matter at 2 ns was shocked before 0.1 ns, when t/t<sub>eq</sub> was below 7. Next to the front it is up to 17% too dense, at the right pressure. The lag is small, because its factor b is 1/3.'],
+4:['The patching at its worst','Gold that is dilute at the surface (ω = −1/2). The shock is fast but sweeps little mass, m<sub>f</sub>/m<sub>s</sub> is 0.28 at 2 ns, and the matter slows down strongly. Π − 1 is 0.20.','<b>What to look for:</b> the one-temperature run already lags by 12%, and the other causes add little. The front pressure of the run is 1.13 p<sub>f</sub>, between p<sub>f</sub> and Πp<sub>f</sub>. The early stage leaves no trace, because all the matter shocked before 0.5 ns has been ablated by 2 ns. This test shows the limit of the solution. The theory gives only an estimate here.'],
+5:['Slow equilibration in a real metal','Uniform copper. It is less opaque than gold, and t/t<sub>eq</sub> reaches 7 only at 1.2 ns.','<b>What to look for:</b> the patch is as good as in Test 1 (Π − 1 = 0.029), so the difference between them is the material. At 2 ns the equilibration gives 4.5 of the 6.0 points of lag, and 64% of the shocked matter was shocked before equilibrium. By 50 ns both causes have fallen to 1.0 point. That is why this test is compared at 50 ns.'],
+6:['Both causes large','Uniform aluminum, the least opaque of the three. At 2 ns t/t<sub>eq</sub> is only 7.5, and m<sub>f</sub>/m<sub>s</sub> is 0.16.','<b>What to look for:</b> the largest equilibration error, 6.0 points at 2 ns, and twice the patching error of copper. At 2 ns 93% of the shocked matter was shocked before equilibrium. At 50 ns the patching (1.9) is larger than the equilibration (1.2), because the patching falls slowly and the memory falls faster.']};
+const budget={2:[[1,1.6,1.4,.8,3.8],[2,.5,1.0,.8,2.3],[3,.1,1.0,.6,1.7],[4,12.1,.8,.6,13.5],[5,1.5,4.5,1.9,7.9],[6,2.8,6.0,2.4,11.2]],50:[[3,.1,.3,.2,.6],[4,4.8,.2,.2,5.2],[5,1.0,1.0,.7,2.7],[6,1.9,1.2,.8,4.0]]};
+const NM={1:'Test 1 (Au)',2:'Test 2 (Au, constant flux)',3:'Test 3 (Au, ω = ½)',4:'Test 4 (Au, ω = −½)',5:'Test 5 (Cu)',6:'Test 6 (Al)'};
+const legend=(el,L,x='')=>el.innerHTML=L.map(i=>`<span><i class="o" style="background:${V(i)}"></i>${NM[i]}</span>`).join('')+x;
+// static text parts
+$('qa').innerHTML=[
+['Tests 1, 3 and 4 have the same front pressure. Why do their shocks lag differently?','The patching error depends on Π − 1, which depends on the density profile through the slowing down of the shocked matter and through m<sub>f</sub>/m<sub>s</sub>. The equilibration part is also multiplied by b = (1−ω)/(2−ω).'],
+['At 2 ns gold has t/t<sub>eq</sub> = 82, far above 7. Why is there still a lag from the equilibration?','Because the lag is an average over the past. The momentum that was lost in the first 0.1 ns never comes back. It only becomes a smaller part of the total, as t<sup>−0.55</sup>.'],
+['The pressure of the shocked matter in Test 3 is right to 1%. How can its density be wrong by 17%?','Pressure and density are linked by the entropy, ρ = (p/Σ)<sup>1/γ</sup>. The shock was too weak when it passed, so Σ is too low, and nothing changes Σ afterwards.'],
+['Which numbers of the theory come from the simulations?','0.6 in the patching term, and 0.2 and 4 in F. The powers of time, the averages, b and the density formula are derived. The 0.25 of the quick rule is a fit, but the averages do not need it.'],
+['Is the plasma pressure lower wherever the plasma is colder?','No. Inside the ablated layer it is even slightly higher, because the colder plasma is denser. The pressure at the front is lower because it is the recoil of the whole blow-off.'],
+['For which density profile would the patching error vanish?','For ω = −τ<sub>s</sub>. The shocked matter then moves with a constant velocity, its pressure is flat, and it does not matter where the piston stands. For gold at a constant temperature this is ω = 0.448, close to Test 3.'],
+['Why does the slow formula contain only the present φ(t)?','Because the average of a power law is the same power law times a number. The averaging is in that number.'],
+['The front pressure is 10% too low at this very moment, and was right until now. What is the lag?','Zero. The weight of the present in φ̄₂ is zero. The shock first has to receive less momentum, and then fall behind.']
+].map(([q,a])=>`<details><summary>${q}</summary><div>${a}</div></details>`).join('');
+$('sym').innerHTML=[['\\(m\\)','Mass per area from the surface'],['\\(m_f,\\ m_s\\)','Mass of the heat front and of the shock'],['\\(p_f\\)','Ablation pressure of the solution, \\(\\propto t^{\\tau_s}\\)'],['\\(\\phi\\)','Missing fraction of the front pressure'],['\\(\\bar\\phi_1,\\ \\bar\\phi_2\\)','Averages of φ: missing part of \\(J\\) and of \\(I\\)'],['\\(J,\\ I\\)','Impulse of the front pressure, and its time integral'],['\\(\\Pi\\)','Pressure of the shocked solution at \\(m_f\\), divided by \\(p_f\\)'],['\\(x=t/t_{\\rm eq}\\)','Time over the equilibration time, at \\(m=0.05m_f\\)'],['\\(\\mathcal T\\)','Optical depth of the ablated region'],['\\(G\\)','Heat absorbed in the time \\(t\\), over the energy'],['\\(\\Sigma\\)','Entropy function \\(p\\rho^{-\\gamma}\\)'],['\\(\\omega\\)','Density profile, \\(\\rho_0\\propto x^{-\\omega}\\)'],['\\(b\\)','\\((1-\\omega)/(2-\\omega)\\)'],['\\(a_s\\)','\\(m_s\\propto t^{a_s}\\), \\(a_s=b(2+\\tau_s)\\)'],['\\(t_s\\)','Time at which an element was shocked'],['\\(k\\)','Power of the late lag, \\((1+\\tau_s)/(2|\\eta_{\\rm bath}|)\\)']].map(r=>`<tr><td style="white-space:nowrap">${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+$('eqs').innerHTML=[['Definition of Π','(82)','(82)'],['Equilibration time','(84)','(85)'],['t/t<sub>eq</sub> = K𝒯²','(85)','(86)'],['Temperature gap','(86)','(87)'],['Condition x ≳ 7','(87)','(88)'],['φ from both causes','(88)','new'],['Lag from the impulse','(89)','(90)'],['Averages','(90)','new'],['Lag from φ','(91)','new'],['Density from φ','(92)','new'],['Quick rule','(93)','(95)'],['Formula for G','(235)','new'],['m<sub>s</sub> from the impulse','(237)','(89)'],['Slow history','(238)','(91)'],['Fast history','(239)','(92)'],['Entropy from the lag','(240)','(93)'],['Density from today’s lag','(241)','(94)'],['One-zone model','(242), (243)','new'],['Budget of the lag','Table VI','Table VI'],['Parameters and errors','Table VII','Table VII'],['Response to the pressure','Fig. 17','Fig. 17'],['Two parameters and the map','Fig. 18','Fig. 18'],['The whole chain','Fig. 26','new']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+tex($('sym'));
+
+fetch('tests.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(start).catch(()=>{$('warn').textContent='The run data did not load. Reload the page to see the plots.'});
+function start(D){
+const T=D.tests,yh=(d,t)=>d.mf1/d.ms1*t**(d.nm-d.a),Pi=(d,t)=>{const y=Math.min(yh(d,t),1);return y<d.Py[0]?1+(d.P[0]-1)*y/d.Py[0]:lerp(d.Py,d.P,y)},X=(d,t)=>d.x1*t**d.q,bb=d=>(1-d.om)/(2-d.om);
+const fp=d=>t=>.6*Math.max(Pi(d,t)-1,0),fe=(d,F=F0)=>t=>F(X(d,t)),ft=d=>t=>fp(d)(t)+fe(d)(t);
+const TV={1:{2:[.016,.030],20:[.011,.014]},2:{2:[.005,.015],20:[.005,.006]},3:{2:[.001,.011],50:[null,.004]},4:{2:[.121,.129],50:[.048,.050]},5:{2:[.015,.060],50:[.010,.020]},6:{2:[.028,.087],50:[.019,.032]}};
+const lagOf=(d,phi,t)=>bb(d)*avg(phi,d.ts,t)[1];
+const run=(d,k,t)=>{const v=lerp(d.lt.map(Math.log),d[k],Math.log(t));return t<d.lt[0]*.98||t>d.lt.at(-1)*1.06?null:v};
+// hero
+let hi=5;const hero=()=>{const d=T[hi],t=10**+$('hT').value,P=Pi(d,t)-1,x=X(d,t),lp=hi===4?.6*(Pi(d,t)-1):lagOf(d,fp(d),t),le=lagOf(d,fe(d),t),l=lp+le,y=yh(d,t),yc=Math.min(y,1),z0=Math.min(Math.max(y*1.1,.004),1),phiT=ft(d),de=z=>hi===4?0:Math.max(0,dTot(d,phiT,t,z)),D0=de(z0);
+ $('hTo').textContent=tm(t);$('cP').textContent=p2(P);$('cPs').textContent=`The front is at ${pc(yc,yc<.02?1:0)} of the shock mass.`;$('cE').textContent=x<10?x.toFixed(1):Math.round(x);$('cEs').textContent=x>=7?'Above 7: in equilibrium now.':'Below 7: not in equilibrium.';
+ $('cF').textContent=pc(ft(d)(t));$('cL').textContent=pc(l);const r=run(d,'l2',t);$('cLs').textContent=`Patching ${pc(lp)}, equilibration ${pc(le)}.`+(r!=null?` Diffusion run: ${pc(r)}.`:'');$('cD').textContent=hi===4?'not covered':'+'+pc(D0,0);$('cDs').textContent=hi===4?'In the run at 2 ns the entropy is 23% too low.':'Next to the heat front. It falls toward the shock.';
+ $('warn').textContent=y>=1?'The solution does not exist at this time: its heat front would be ahead of its shock.':hi==4?'Test 4 is outside the range of the theory. Its lag here is the quick estimate 0.6 (Π − 1) plus the equilibration.':x<1?'For t/teq below 1 the theory is only an estimate.':'';
+ const s=$('strip'),w=s.clientWidth,h=250,mx=1.1,sx=m=>m/mx*w,ls=1-l;s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ const row=(yy,lab,sh,err)=>{let o=`<rect x="0" y="${yy}" width="${w}" height="62" fill="#4a6361"/>`;o+=`<rect x="0" y="${yy}" width="${sx(sh)}" height="62" fill="#2fa79d"/>`;if(err&&sh>yc)o+=`<linearGradient id="dg">${Array.from({length:25},(_,i)=>{const z=(yc+(sh-yc)*i/24)/sh;return`<stop offset="${i/24}" stop-color="#08201f" stop-opacity="${Math.min(.78,Math.max(0,de(Math.max(z,.003)))*3.4).toFixed(3)}"/>`}).join('')}</linearGradient><rect x="${sx(yc)}" y="${yy}" width="${sx(sh-yc)}" height="62" fill="url(#dg)"/>`;
+  o+=`<rect x="0" y="${yy}" width="${Math.max(2,sx(yc))}" height="62" fill="#ff7a4d"/><path d="M${sx(sh)} ${yy-5}v72" stroke="#fff" stroke-width="3"/><text x="0" y="${yy-10}" style="font:600 15px Archivo,sans-serif;fill:#f1f7f5">${lab}</text>`;return o};
+ const tx=(x,y,t,a='start',c='#f1f7f5')=>`<text x="${x}" y="${y}" text-anchor="${a}" style="font:500 14px Archivo,sans-serif;fill:${c}">${t}</text>`;
+ let o=row(26,'Solution',1,0)+row(132,w<520?'Simulation (theory)':'Simulation, as the theory predicts it',ls,1);
+ o+=`<path d="M${sx(1)} 93V206" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M${sx(ls)} 203v8H${sx(1)}v-8" fill="none" stroke="#fff" stroke-width="2"/>`+tx(sx(1),230,'lag '+pc(l),'end')+(sx(yc)>74?tx(8,62,'Ablated'):'')+tx(sx(.55),62,'Shocked matter','middle')+(sx(ls-yc)>230&&hi!==4?tx(sx(yc)+10,168,'darker = too dense'):'')+(w>560?tx(w-4,62,'Cold','end','#d7e4e1'):'')+tx(0,230,w<520?'Mass →':'Mass from the surface →','start','#c4d6d2');
+ s.innerHTML=o};
+btns($('hTests'),[1,2,3,4,5,6].map(i=>[i,'Test '+i+(i==5?' Cu':i==6?' Al':'')]),hi,v=>{hi=+v;hero()});$('hT').oninput=hero;hero();const roS=new ResizeObserver(hero);roS.observe($('strip'));
+// history lab
+let kind='pow';const ts1=T[1].ts,g1=1.25,a1=T[1].a;
+const lab=()=>{const q=+$('labQ').value,t0=10**+$('labT').value;$('labQo').textContent=q.toFixed(2);$('labTo').textContent=tm(t0);$('labQw').style.visibility=kind==='pow'?'visible':'hidden';
+ const phi=kind==='pow'?t=>Math.min(.2,.1*t**-q):kind==='hole'?t=>t<.1?.15:0:kind==='const'?()=>.1:fe(T[1]);const t=geo(.01,50,90),lg=t.map(v=>[v,.5*avg(phi,ts1,v)[1]]);
+ draw($('labA'),{x:{log:1,min:.01,max:50,label:'Time (ns)'},y:{min:0,max:.22,label:'Fraction',fmt:v=>pc(v,0)},v:[{x:t0,t:'now',c:'var(--ink)'}],s:[{pts:t.map(v=>[v,phi(v)]),c:'var(--ink)',name:'φ'},{pts:lg,c:V(1),name:'Lag'}],tip:(x,y)=>`${tm(x)}, ${pc(y)}`});
+ const z=geo(.01,1,60);draw($('labB'),{x:{log:1,min:.01,max:1,label:'Position m / mₛ (shock at 1)'},y:{min:0,max:.22,label:'Too dense by',fmt:v=>pc(v,0)},s:[{pts:z.map(v=>[v,dErr(phi,ts1,g1,t0*v**(1/a1))]),c:V(4),dash:'6 4',w:1.8,name:'Once the pressure has recovered'},{pts:z.map(v=>[v,dErr(phi,ts1,g1,t0*v**(1/a1))-phi(t0)/g1]),c:V(4),w:3,name:'Now'}],tip:(x,y)=>`m/mₛ ${num(x)}, ${pc(y)}`});
+ const l=.5*avg(phi,ts1,t0)[1],mem=q>1+ts1;$('labR').innerHTML=`At ${tm(t0)}: φ now ${pc(phi(t0))}, lag ${pc(l)}. `+(kind==='pow'?(mem?`q is above 1+τₛ = 0.55: the lag remembers and falls as t<sup>−0.55</sup>.`:`q is below 1+τₛ = 0.55: the lag follows φ, with the factor ${(.5*(1+ts1)*(2+ts1)/((1+ts1-q)*(2+ts1-q))).toFixed(2)}.`):kind==='hole'?'The pressure is right since 0.1 ns, but the lag and the density error of the old matter remain.':kind==='const'?'A constant deficit: the lag is half of it. Now the matter is only slightly too dense, because its pressure is low too. If the pressure recovered, it would be about 10% too dense.':'The equilibration of gold: a loss in the first 0.1 ns that is felt for a long time.')};
+btns($('labKind'),[['pow','Power law'],['hole','15% low until 0.1 ns'],['const','Constant 10%'],['gold','Equilibration of gold']],kind,v=>{kind=v;lab()});$('labQ').oninput=$('labT').oninput=lab;lab();
+// Pi table and omega lab
+$('piTab').innerHTML=[1,2,3,4,5,6].map(i=>{const d=T[i],c=-(d.om+d.ts)/((2-d.om)*(1+d.ts)),y=yh(d,2);return`<tr><td>${NM[i]}</td><td>${num(d.om)}</td><td>${num(+c.toFixed(2))}</td><td>${p2(y)}</td><td>${p2(c*y)}</td><td>${p2(Pi(d,2)-1)}</td></tr>`}).join('');
+let dr='au';const om=()=>{const O=D.omega[dr],w=+$('omW').value,y=+$('omY').value,k=O.L.reduce((b,l)=>Math.abs(l[0]-w)<Math.abs(b[0]-w)?l:b),Y=Array.from({length:41},(_,i)=>.002+.998*i/40),P=k[2],p=lerp(Y,P,y),c=-(w+O.ts)/((2-w)*(1+O.ts)),nu=(w+O.ts)/(2-w);
+ $('omWo').textContent=w.toFixed(2).replace('-','−');$('omYo').textContent=y.toFixed(3);
+ draw($('omA'),{x:{min:0,max:1,label:'Position m / mₛ (piston at 0, shock at 1)'},y:{min:.55,max:1.95,label:'Pressure / p'+sb('f')},bands:[{lo:[[0,.55],[y,.55]],hi:[[0,1.95],[y,1.95]]}],hl:[{y:1}],s:[...O.L.filter((l,i)=>i%6===0&&Math.abs(l[0]-w)>.03).map(l=>({pts:Y.map((v,i)=>[v,l[2][i]]),c:'var(--line)',w:1.5,name:'ω = '+num(l[0])})),{pts:Y.map((v,i)=>[v,P[i]]),c:'var(--pat)',w:3,name:'ω = '+num(w)},{pts:[[y,p]],c:'var(--ink)',mk:1,line:false,r:6,name:'Π'}],t:[{x:y,y:p,dx:-2,dy:-16,s:'Π = '+p.toFixed(3),c:'var(--ink)'}]});
+ $('omR').innerHTML=`Velocity of the shocked matter ∝ t<sup>${num(+nu.toFixed(2))}</sup>: it ${nu<-.02?'slows down, so the pressure rises toward the shock':nu>.02?'speeds up, so the pressure falls toward the shock':'is almost constant, so the pressure is flat'}. Π − 1 = ${num(+(p-1).toFixed(3))}, formula ${num(+(c*y).toFixed(3))}.`};
+btns($('omD'),[['au','Constant temperature (τₛ = −0.448)'],['t2','Constant flux (τₛ = −0.125)']],dr,v=>{dr=v;om()});$('omW').oninput=$('omY').oninput=om;om();
+// 18a
+legend($('lgA'),[1,2,3,4,5,6]);const ax=geo(2e-4,.7,30);
+draw($('fA'),{x:{log:1,min:2e-4,max:.6,label:'|Π − 1|'},y:{log:1,min:6e-4,max:.3,label:'Lag, one temperature',fmt:v=>num(100*v)+'%'},bands:[{lo:ax.map(v=>[v,.5*v]),hi:ax.map(v=>[v,v])}],s:[1,2,3,4,5,6].flatMap(i=>{const d=T[i],p=d.lt.map((t,k)=>[Math.abs(Pi(d,t)-1),d.l1[k],t]).filter(q=>q[2]>(i%2||i===6?.095:.5));return[{pts:p,c:V(i),name:NM[i]},{pts:[[Math.abs(Pi(d,2)-1),run(d,'l1',Math.min(2,d.lt.at(-1)))]],c:V(i),mk:1,line:false,r:6}]}),tip:(x,y,t)=>`${tm(t)}, |Π−1| ${num(+x.toPrecision(2))}, lag ${pc(y,2)}`});
+// gap lab
+const gap=()=>{const d=T[$('gapM').value],g0=+$('gap0').value/100,G=d.G05,x0=.5;$('gap0o').textContent=pc(g0,0);let x=x0,de=g0,ex=g0;const A=[],E=[],n=1400,r=(80/x0)**(1/n);for(let i=0;i<=n;i++){if(i%14===0){A.push([x,de]);E.push([x,ex])}const dl=Math.log(r)/d.q,xm=x*Math.sqrt(r),k=Math.exp(-xm*dl);de=de*k+G/4/xm*(1-k);ex*=k;x*=r}
+ draw($('gapA'),{x:{log:1,min:.5,max:80,label:'t / t'+sb('eq')},y:{log:1,min:5e-4,max:.7,label:'Matter colder by',fmt:v=>num(100*v)+'%'},v:[{x:7,t:'x = 7'}],s:[{pts:E,c:V(1),dash:'6 5',name:'Decay only'},{pts:geo(.5,80,40).map(v=>[v,G/4/v]),c:'var(--ink)',dash:'6 5',name:'Balance'},{pts:A,c:'var(--eq)',w:3,name:'Gap'}],tip:(x,y)=>`x ${num(x)}, ${pc(y,2)}`});
+ const at=(P,v)=>lerp(P.map(p=>p[0]),P.map(p=>p[1]),v);$('gapR').textContent=`At x = 7: gap ${pc(at(A,7),1)}, balance ${pc(G/28,1)}, exponential decay alone ${pc(at(E,7),2)}.`};
+$('gap0').oninput=$('gapM').onchange=gap;gap();
+// fit lab
+const FT=[1,2,3,5,6];let oz=false;legend($('lgF'),FT,'<span><i style="color:var(--ink)"></i>F(x)</span>');const lagE={};FT.forEach(i=>{lagE[i]={1:.014,2:.010,3:.010,5:.045,6:.060}[i]});
+const fit=()=>{const A=+$('fitA').value,B=+$('fitX').value,F=x=>A/(1+x/B)**2;$('fitAo').textContent=pc(A,1);$('fitXo').textContent=B.toFixed(1);let s=0,n=0;FT.forEach(i=>T[i].fx.forEach((x,k)=>{if(x<61){s+=(F(x)-T[i].fy[k])**2;n++}}));
+ draw($('fitC'),{x:{log:1,min:.28,max:70,label:'x = t / t'+sb('eq')},y:{min:-.01,max:.26,label:'Pressure deficit φ',fmt:v=>pc(v,0)},s:[...(oz?[1,5,6].map(i=>({pts:D.oz.x.map((x,k)=>[x,D.oz.y[i][k]]),c:V(i),dash:'6 4',w:1.6,name:'One-zone, '+NM[i]})):[]),{pts:geo(.28,70,60).map(x=>[x,F(x)]),c:'var(--ink)',w:3,name:'F'},...FT.map(i=>({pts:T[i].fx.map((x,k)=>[x,T[i].fy[k]]),c:V(i),mk:1,line:false,name:NM[i]}))],tip:(x,y)=>`x ${num(x)}, φ ${pc(y)}`});
+ $('fitR').textContent=`Typical distance from the runs: ${(100*Math.sqrt(s/n)).toFixed(1)} percentage points.`;
+ $('fitT').innerHTML=`<tr><td>With this F</td>${FT.map(i=>`<td>${pc(lagOf(T[i],fe(T[i],F),2))}</td>`).join('')}</tr><tr><td>In the runs</td>${FT.map(i=>`<td>${pc(lagE[i])}</td>`).join('')}</tr>`};
+$('fitA').oninput=$('fitX').oninput=fit;$('fitB').onclick=()=>{$('fitA').value=.2;$('fitX').value=4;fit()};$('fitZ').onclick=e=>{oz=!oz;e.currentTarget.setAttribute('aria-pressed',oz);fit()};fit();
+// 18b
+legend($('lgB'),FT);draw($('fB'),{x:{log:1,min:.8,max:1200,label:'t / t'+sb('eq')},y:{log:1,min:8e-4,max:.2,label:'Extra lag, diffusion',fmt:v=>num(100*v)+'%'},v:[{x:7,t:'x = 7'}],s:[{pts:geo(.8,1200,30).map(x=>[x,.25*x**(-2/3)]),c:'var(--mute)',dash:'2 5'},...FT.flatMap(i=>{const d=T[i],t=geo(Math.max(d.lt[0],.03),d.lt.at(-1),40);return[{pts:t.map(v=>[X(d,v),lagOf(d,fe(d),v)]),c:V(i),name:'Theory, '+NM[i]},{pts:d.lt.map((v,k)=>[X(d,v),1-(1-d.l2[k])/(1-d.l1[k]),v]).filter((p,k)=>k%3===0),c:V(i),mk:1,line:false,name:NM[i]}]})],tip:(x,y,t)=>`${t?tm(t)+', ':''}x ${num(x)}, ${pc(y,2)}`});
+// budget
+let bt=2;const bud=()=>{const R=budget[bt],mx=bt==2?14:5.6;$('budget').innerHTML=R.map(([i,p,e,r,tot])=>{const d=T[i],th=100*lagOf(d,ft(d),bt);return`<div style="display:grid;grid-template-columns:92px minmax(0,1fr) 52px;gap:10px;align-items:center;margin:9px 0" class="ui"><b style="font-weight:600;font-size:15px">Test ${i}</b><div style="position:relative;height:30px;background:var(--zone)">${[[p,'pat'],[e,'eq'],[r,'tr']].reduce((a,[v,c])=>{a.h+=`<span title="${v}" style="position:absolute;left:${a.x/mx*100}%;width:${v/mx*100}%;top:0;bottom:0;background:var(--${c})"></span>`;a.x+=v;return a},{x:0,h:''}).h}<span ${i===4?'hidden':''} style="position:absolute;left:calc(${Math.min(th/mx*100,99)}% - 7px);top:8px;width:14px;height:14px;border-radius:50%;background:var(--ink);border:2px solid var(--bg)"></span></div><span style="font-variant-numeric:tabular-nums;font-size:15px;text-align:end">${tot.toFixed(1)}</span></div>`}).join('')};
+btns($('budT'),[[2,'2 ns'],[50,'50 ns']],2,v=>{bt=+v;bud()});bud();
+// parity
+{const L=geo(.05,10,20);draw($('fP'),{h:400,x:{log:1,min:.12,max:9,label:'Lag in the runs (points)'},y:{log:1,min:.06,max:9,label:'Lag from the front pressure'},bands:[{lo:L.map(v=>[v,v/1.25]),hi:L.map(v=>[v,v*1.25])}],s:[{pts:L.map(v=>[v,v]),c:'var(--mute)',w:1.5},...D.parity.map(([i,t,n,r,c])=>({pts:[[r,c]],c:V(i),mk:n==='eq'?1:'sq',line:false,r:6,name:`Test ${i}, ${t} ns, ${n==='eq'?'equilibration':'transport'}`}))],tip:(x,y)=>`runs ${x.toFixed(2)}, calculated ${y.toFixed(2)}`})}
+// density
+let dt='e';const den=()=>{const S=dt==='e'?[1,2,3,5,6].map(i=>[i,2]):[[1,20],[5,50],[6,50]];legend($('lgD'),S.map(s=>s[0]),'<span><i class="d" style="color:var(--ink)"></i>Theory</span>');draw($('fD'),{x:{log:1,min:.01,max:1,label:'Position m / mₛ (shock at 1)'},y:{min:0,max:dt==='e'?.25:.1,label:'Too dense by',fmt:v=>pc(v,0)},s:S.flatMap(([i,t])=>{const d=T[i],q=d.dens[t];if(!q)return[];return[{pts:q[0].map((x,k)=>[x,q[1][k]/100]),c:V(i),w:3,name:NM[i]},{pts:geo(q[0][0],q[0].at(-1),40).map(z=>[z,dErr(fe(d),d.ts,d.g,t*z**(1/d.a))]),c:'var(--ink)',dash:'6 4',w:1.6,name:'Theory, '+NM[i]}]}),tip:(x,y)=>`m/mₛ ${num(+x.toPrecision(2))}, ${pc(y)}`})};
+btns($('denT'),[['e','2 ns'],['l','20 or 50 ns']],dt,v=>{dt=v;den()});den();
+const TT=i=>[2,i<3?20:50],tl=(i,t)=>lagOf(T[i],ft(T[i]),t),rl=(i,t)=>TV[i][t][1];
+$('totTab').innerHTML=[['Theory, 2 ns',i=>pc(tl(i,2))],['Run, 2 ns',i=>pc(rl(i,2))],['Theory, 20 or 50 ns',i=>pc(tl(i,TT(i)[1]))],['Run, 20 or 50 ns',i=>pc(rl(i,TT(i)[1]))]].map(([n,f])=>`<tr><td>${n}</td>${FT.map(i=>`<td>${f(i)}</td>`).join('')}</tr>`).join('');
+// tests explorer
+let ti=3,tt='2',rat=true;const CN={sol:['Solution','var(--ink)'],'1T':['One temperature','var(--pat)'],'2T':['Diffusion','var(--eq)'],SN:['Transport (Sₙ)','var(--tr)']},on={sol:1,'1T':1,'2T':1,SN:1};
+const tst=()=>{const d=T[ti],s=story[ti],times=Object.keys(d.prof);if(!d.prof[tt])tt=times[0];btns($('tTime'),times.map(t=>[t,t+' ns']),tt,v=>{tt=v;plot()});
+ $('tText').innerHTML=`<h3 style="color:${V(ti)}">${NM[ti]}: ${s[0].toLowerCase()}</h3><p>${s[1]}</p><p>${s[2]}</p>`;plot()};
+const plot=()=>{const d=T[ti],p=d.prof[tt],q=+$('tQ').value,ent=c=>c[1].map((v,k)=>v==null||!c[0][k]?null:v*c[0][k]**-d.g),get=n=>q===4?ent(p.c[n]):p.c[n][q],av=Object.keys(p.c),sol=get('sol'),t=+tt;
+ $('tCurves').innerHTML=av.map(n=>`<label style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:36px"><input type="checkbox" id="cv-${n}" data-n="${n}" ${on[n]?'checked':''} style="width:20px;height:20px;accent-color:${CN[n][1]}"><i style="color:${CN[n][1]}"></i>${CN[n][0]}</label>`).join('');
+ $('tCurves').onchange=e=>{on[e.target.dataset.n]=e.target.checked;plot()};
+ const m=p.m,inS=k=>m[k]>p.mf*1.02&&m[k]<p.ms*.995,un=['Density (g/cm³)','Pressure (Mbar)','Velocity (km/s)','Temperature (100 eV)','Entropy function p ρ^−γ (rel.)'][q],lab=['Density','Pressure','Velocity','Temperature','Entropy function'][q];
+ let S=av.filter(n=>on[n]&&!(rat&&n==='sol')).map(n=>{const y=get(n);return{pts:m.map((x,k)=>[x,rat?(sol[k]&&y[k]!=null&&(q!==2||inS(k))&&m[k]<p.ms*(ti===4?.84:ti===6?.87:.9)&&(m[k]<p.mf*.8||m[k]>p.mf*1.13)?y[k]/sol[k]:null):y[k]]),c:CN[n][1],w:n==='sol'?3:2.2,name:CN[n][0]}});
+ if(rat&&(q===0||q===4)&&ti!=4&&on['2T']){const ph=ft(d),f=z=>q?(1+dErr(ph,d.ts,d.g,t*z**(1/d.a)))**-d.g:1+dTot(d,ph,t,z);S.push({pts:m.filter((x,k)=>x>p.mf*1.15&&x<p.ms*.9).map(x=>[x,f(x/p.ms)]),c:'var(--ink)',dash:'6 4',w:2,name:'Theory'})}
+ const vals=S.flatMap(s=>s.pts.map(z=>z[1])).filter(v=>v!=null&&isFinite(v)),lg=!rat&&(q===0||q===4||q===3),pos=vals.filter(v=>v>0);let lo=lg?Math.min(...pos):Math.min(...vals),hi2=Math.max(...vals);if(rat){lo=Math.max(.6,Math.min(lo,.95)-.02);hi2=Math.min(1.5,Math.max(hi2,1.05)+.02)}else if(lg){lo=Math.max(lo*.8,hi2*(q===3?3e-3:1e-6));hi2*=1.4}else{const r=hi2-lo;lo-=q===2?r*.04:0;hi2+=r*.06;if(q===1)lo=0}
+ draw($('tC'),{h:Math.max(300,Math.min(430,$('tC').clientWidth*.5)),x:{log:1,min:m[0],max:m.at(-1),label:'Mass from the surface (mg/cm²)'},y:{log:lg,min:lo,max:hi2,label:rat?lab+' / solution':un},hl:rat?[{y:1,c:'var(--ink)',dash:''}]:[],v:[{x:p.mf,t:'heat front',a:'end',dx:-5},{x:p.ms,t:'shock',a:'end',dx:-5,dy:30}],s:S,tip:(x,y)=>`${num(x)} mg/cm², ${rat?pc(y-1):num(y)}`});
+ const[r1,r2]=TV[ti][t];$('tN').innerHTML=`At ${tt} ns: Π − 1 = ${p2(Pi(d,t)-1)}, t/t<sub>eq</sub> = ${num(+X(d,t).toPrecision(3))}, m<sub>f</sub>/m<sub>s</sub> = ${p2(yh(d,t))}. `+(rat&&(q===0||q===4)?ti==4?'No theory curve here, because Π − 1 is not small.':'Dashed: the theory for the diffusion run, with both causes.':r2!=null||r1!=null?`Lag of the shock: ${r1!=null?'one temperature '+pc(r1)+(r2!=null?', ':''):''}${r2!=null?'diffusion '+pc(r2):''}.`:'')};
+btns($('tTests'),[1,2,3,4,5,6].map(i=>[i,'Test '+i]),ti,v=>{ti=+v;tst()});$('tQ').onchange=plot;$('tR').onclick=e=>{rat=!rat;e.currentTarget.setAttribute('aria-pressed',rat);plot()};tst();
+// map
+legend($('lgM'),[1,2,3,4,5,6]);const mapf=()=>{const t=10**+$('mapT').value;$('mapTo').textContent=tm(t);const iso=l=>geo((.25/l)**1.5*1.0001,4000,120).map(x=>[(l-.25*x**(-2/3))/.6,x]).filter(p=>p[0]>1.5e-4);
+ draw($('mapC'),{h:Math.max(330,Math.min(470,$('mapC').clientWidth*.6)),x:{log:1,min:2e-4,max:.7,label:'Patching parameter |Π − 1|'},y:{log:1,min:.6,max:3000,label:'t / t'+sb('eq')},hl:[{y:7,t:'x = 7'}],s:[...[.01,.03,.1].map(l=>({pts:iso(l),c:'var(--mute)',w:1.5})),...[1,2,3,4,5,6].flatMap(i=>{const d=T[i],u=geo(i==4?.3:.1,50,30),tt=Math.max(t,i==4?.3:.1);return[{pts:u.map(v=>[Math.abs(Pi(d,v)-1),X(d,v),v]),c:V(i),w:2.5,name:NM[i]},{pts:[[Math.abs(Pi(d,tt)-1),X(d,tt),tt]],c:V(i),mk:1,line:false,r:8}]})],t:[[.01,'1%'],[.03,'3%'],[.1,'10%']].map(([l,s])=>({x:8e-4,y:((l-.6*8e-4)/.25)**-1.5,dy:-5,s})),tip:(x,y,t)=>`${tm(t)}, |Π−1| ${num(+x.toPrecision(2))}, x ${num(+y.toPrecision(2))}`})};$('mapT').oninput=mapf;mapf();
+// correction
+$('corr').innerHTML=FT.flatMap(i=>TT(i).map(t=>[i,t])).map(([i,t])=>{const r=rl(i,t),e=Math.abs((1-tl(i,t))/(1-r)-1),z=1/(1-r)-1;return`<div class="ui" style="display:grid;grid-template-columns:116px minmax(0,1fr) 118px;gap:10px;align-items:center;margin:8px 0;font-size:15px"><span>Test ${i}, ${t} ns</span><div style="background:var(--zone);height:26px;position:relative"><span style="position:absolute;inset:0 auto 0 0;width:${z/.1*100}%;background:var(--line)"></span><span style="position:absolute;inset:6px auto 6px 0;width:${Math.max(e/.1*100,.4)}%;background:var(--t1)"></span></div><span style="text-align:end;font-variant-numeric:tabular-nums">${pc(z)} → ${pc(e)}</span></div>`}).join('');
+}
+}
+</script></body></html>

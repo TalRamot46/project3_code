@@ -361,7 +361,52 @@ state (`long_cold_imc1_keepab`, 1.3→50 ns in 4.7 h, 5.9 M steps; energy error 
 - What remains is noise. Just behind the front (1.5–10 m_f) IMC noise drives sound waves of ±20 % in P that come and
   go on a ~1 ns scale (time average 30–50 ns: 0.96–0.98); the 50 ns snapshot sits in a trough (~0.8). The unmerged
   surface cells also make the near-surface T noisier (±10 %).
-- The paper figure (results/final_tests, Test 3) now uses this run.
+- The paper figure used this run until 23 Dec 2026.
+
+**High-statistics continuation, 40 → 50 ns (23 Dec 2026): the trough was noise.** `test3_imc_highstats.py` restarts the run
+from its 40 ns state with two independent seeds and 40 000 emission + 40 000 bath packets per step, census 100 000
+(20 ×, 20 ×, 5 × the original 2000 / 2000 / 20 000); 1280 cells, ~5 h per seed on one cloud core, energy error ≤ 1e-10.
+
+| p/p_sol | S_8, same cells | original IMC | seed 21 | seed 22 | average |
+|---|---|---|---|---|---|
+| 10–200 mg/cm², at 50 ns | 0.989 | 0.840 | 0.997 | 1.020 | 1.008 |
+| behind the front (1.3 m_f – 0.13 m_s), mean over 43–50 ns (S_8: 40–50 ns) | 0.992 | 0.925 | 1.014 | 1.018 | 1.016 |
+| same, fluctuation in time | 0.01 | 0.068 | 0.025 | 0.020 | 0.016 |
+
+- S_8 has the same transport physics and the same cells, so the 16 % trough was neither physics nor the mesh.
+- The average stays 1–2 % above the solver and ~2.5 % above S_8 over 43–50 ns.  Not explained; part of it can be waves
+  that were already in the 40 ns state.
+- At exactly 50 ns seed 22 has a narrow sound pulse behind the front (0.76 Mbar at 8.1 mg/cm²).  It is absent 0.05 ns
+  earlier and in seed 21; 3 of the 282 frames after 43 ns have a front maximum above 0.65 Mbar.
+  **Cause: one photon packet.**  An exact replay of that piece (bit-identical, `runs/replay_hi_s22.py`) shows cell 427, the
+  cell at the foot of the front, jump from 1.58 to 2.02 eV 3 ps before 50 ns; it gains 4.68e5 erg/cm², and one census
+  packet carries 4.77e5.  The jump drives the pulse.  The same replay continued past 50 ns has the same pulse, so neither the
+  stop at 50 ns nor the restart at 40 ns causes it.  The packet weight is (radiation energy of the blow-off)/(census) and
+  grows with time: in the original run 6e4 erg/cm² at 2 ns, 3.8e5 at 10 ns, 1.4e6 at 32 ns.  That run has no frame above
+  1.4 p_sol at the front before 15 ns and one (1.74) before 40 ns, at 32.1 ns, far from any restart.
+- Sound from the front reaches ~720 mg/cm² in 10 ns, so the profile beyond that still carries waves made before 40 ns.
+- The paper figure showed the average of these seeds (`long_cold_imc1_keepab_hi`) until 23 Dec, 13:00.
+
+**Low-noise method, 40 → 50 ns (23 Dec 2026): no pulse, no time average.** `test3_imc_highstats.py --low-noise`, seeds 51
+and 52, with `imc_absorption="implicit"` and `imc_census_comb="cells"` (md/imc_code/imc_core.md); 20 000 + 20 000 packets,
+census 50 000 (half of the runs above), ~2 h per seed.
+
+| p/p_sol | S_8 | seeds 21, 22 (analog) | seeds 51, 52 (low noise) |
+|---|---|---|---|
+| 10–200 mg/cm², average of the seeds at 50 ns | 0.989 | 1.008 | 0.993 |
+| front maximum at 50 ns, average of the seeds | – | 1.29 | 1.04 |
+| largest front maximum of a single seed, 43–50 ns | – | 1.64, 1.60 | 1.13, 1.15 |
+| rms along the profile (1.3 m_f – 0.13 m_s), 43–50 ns | – | 0.05 | 0.026 |
+
+- From the 49 ns state with equal packet numbers, in 0.05 ns per seed: the largest single-step deposit in the front cell
+  itself (the last one above 5 eV, 10.7 eV) falls from 5.1e5 to 2.3e4 erg/cm², and the step-to-step noise of the heating in
+  the three hot cells behind it by 9–13.  Per-cell comb alone: 2.7e4 and 6–8.  Implicit capture alone: 1.9e5 and 1.3–1.4.
+  So the comb does most of it.  The cell that made the pulse of seed 22 is the next one (1.6 eV); no whole packet was
+  absorbed there in any of these short tests, so the evidence for the pulse is the full runs, which use both options.
+- With the noise gone, the adjustment to the change of method at 40 ns is visible: both seeds are 6–7 % high at 41–43 ns,
+  4 % at 43–44 ns, 2 % at 45–48 ns and within 1 % over the last ns.  This probably explains the 1–2 % excess of seeds 21, 22.
+- T/T_sol of the ablated layer, mean over 43–50 ns: 0.992–0.998 (S_8 at 50 ns: 0.995–0.999): no bias.
+- The paper figure (`paper_profiles.py`, Fig. 8) shows the average of seeds 51 and 52 at 50 ns (`long_cold_imc1_keepab_ic`).
 
 ## 7. Open
 
